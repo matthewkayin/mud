@@ -347,19 +347,15 @@ func (mob *Mob) update(world *World) {
 	conditionIndex := 0
 	for conditionIndex < len(mob.Conditions) {
 		condition := &mob.Conditions[conditionIndex]
+		mob.updateCondition(world, condition)
 
-		// Keep infinite conditions
-		if condition.TimeToLive != CONDITION_TTL_INFINITE {
+		if condition.TimeToLive == 0 {
+			// removeCondition swaps the last condition into this index, so don't advance
+			mob.removeCondition(world, conditionIndex)
 			continue
 		}
 
-		// Decrement time to live
-		condition.TimeToLive--
-		if condition.TimeToLive == 0 {
-			mob.Conditions = util.RemoveAtUnordered(mob.Conditions, conditionIndex)
-		} else {
-			conditionIndex++
-		}
+		conditionIndex++
 	}
 
 	switch mob.Mode {

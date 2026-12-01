@@ -99,7 +99,7 @@ func (parser *ScriptParser) parseCondition(table *lua.Table) *ConditionType {
 	}
 
 	// Iterate through effects
-	effectCount := effectsTable.RawLen()
+	effectCount := parser.rawLen(effectsTable)
 	conditionType.Effects = make([]ConditionEffect, 0, effectCount)
 	for index := 1; index <= effectCount; index++ {
 		// Get effect table

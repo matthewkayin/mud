@@ -14,7 +14,7 @@ room.loot = {
         drop_chance_percent = 100,
     },
     {
-        item = "Potion",
+        item = "Antidote",
         amount = 1,
         drop_chance_percent = 100,
     },

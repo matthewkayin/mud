@@ -37,8 +37,6 @@ An "author" is a user of the editor who is making content for the game.
 
 Authors browse, create, delete, rename and move script files with VS Code's explorer, and edit them in VS Code's code editor, with vim bindings if they install VSCodeVim. The map view and code editors are ordinary editor tabs, so they can be shown one at a time or side by side.
 
-Deleting a core data folder (`backgrounds`, `items`, `races`, `rooms`) can't be prevented, so the validation server reports a missing core folder as an error.
-
 ### Script errors
 
 Problems show up while the author types, including in unsaved buffers: as squiggles in open editors with the message on hover, in the Problems panel, and as colored entries in the file explorer. The validation server reports problems in world data, such as an unknown item in a loot table, on every file they affect. LuaLS reports warnings such as a misspelled `world.` function.

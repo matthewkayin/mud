@@ -70,7 +70,7 @@ Scenario tests load small worlds from `backend/scenarios/testdata/<name>/`, not 
 
 The harness (`newLayeredWorldFS`) reads the base folder, then the world folder, into one in-memory filesystem that it passes to `world.NewWorld`. A file in the world folder replaces the base file at the same path (e.g. `classes/warrior.lua`). A script at a different path that uses the same name as a base script is a duplicate and fails to load, so overriding is always deliberate. A world can't remove a base file.
 
-The combined world has the same layout as the real data folder (see [world_data.md](world_data.md)), and every core folder (`classes`, `items`, `npcs`, `races`, `rooms`, `spells`) must have at least one script between the two layers, because a missing folder is a load error. Load problems report paths within the combined world, so look in both folders to find the file.
+The combined world has the same layout as the real data folder (see [world_data.md](world_data.md)). A world only needs the folders its scenarios use, since a missing core folder loads as empty. Load problems report paths within the combined world, so look in both folders to find the file.
 
 Keep fixtures minimal and name their contents for what the test needs (e.g. a "Training Dummy" with known health and damage). When a scenario needs a different layout or different NPCs, add a new world folder with just those files rather than piling more onto an existing world. Keep the base small: everything in it is in every fixture world, so a change to it can change many scenarios at once. Never put `layout.json` in the base, so a world without its own layout fails to load.
 
@@ -78,6 +78,7 @@ Keep fixtures minimal and name their contents for what the test needs (e.g. a "T
 |---|---|
 | `base` | The human race, the warrior class and the Firebolt spell. |
 | `arena` | One room, "Arena", with no exits. It spawns one neutral "Training Dummy" (15 HP, 1 damage, worth 10 experience, drops 1 Leather). It has the Leather item. |
+| `conditions` | One room, "Pantry", with no exits, whose loot is a Moldy Apple (poisons for 10 updates) and an Antidote (removes Poison). It has the Poison condition (1 damage every 3 updates). |
 | `durability` | One room, "Arena", with no exits. It spawns a neutral "Training Dummy" (30 HP, 1 damage, 100 accuracy) and has six chests (Cracked, Worn, Scuffed, Plain, Honed and Masterwork Chest) that each hold an Iron Sword, a Wooden Shield and Leather Armor (max durability 100) at 1, 25, 50, 100, 101 and 200 durability. |
 | `combat_state` | Three rooms. "Arena" spawns a neutral "Training Dummy" (15 HP, 1 damage, 100 accuracy) and its room loot is one Leather Armor. "Hallway" (north of the Arena) is empty. "Lair" (east of the Arena) spawns a hostile "Goblin" (30 HP, 1 damage, 100 accuracy). Adds the "Troll" race (VIT +30), so a player survives long fights. |
 | `initiative` | Three rooms in a line going north, each spawning one neutral dummy (15 HP, 1 damage, 100 accuracy, drops 1 Leather). "Arena" has "Fast Dummy" (initiative 100), "Room 2" has "Dummy" (initiative 4, the same as a human warrior) and "Room 3" has "Slow Dummy" (initiative 1). |
