@@ -4,8 +4,8 @@ import (
 	"testing"
 )
 
-// The Pantry in testdata/conditions holds a Moldy Apple, which poisons whoever eats it for 10 updates, and an Antidote,
-// which removes Poison. Poison deals 1 damage every 3 updates.
+// The Pantry in testdata/conditions holds two Moldy Apples, which poison whoever eats one for 10 updates, and an
+// Antidote, which removes Poison. Poison deals 1 damage every 3 updates.
 
 func TestConditionsAntidoteCuresPoison(test *testing.T) {
 	game := newTestGame(test, "testdata/conditions", 1)
@@ -36,4 +36,40 @@ func TestConditionsAntidoteCuresPoison(test *testing.T) {
 	// Longer than the rest of the poison's duration, so any damage that continued would show up
 	game.tick(10)
 	player.expectNotSaw("damage from Poison")
+}
+
+func TestConditionsSecondMoldyAppleExtendsPoison(test *testing.T) {
+	game := newTestGame(test, "testdata/conditions", 1)
+	player := game.connect("player")
+	player.createCharacter("Hero", "human", "warrior")
+	player.login("Hero")
+
+	// Wait for the first update so that the room's loot spawns
+	game.tick(1)
+	player.do("take all")
+	player.expectSaw("You took")
+
+	// Using an item resolves on the next update
+	player.do("use moldy apple")
+	game.tick(1)
+	player.expectSaw("Hero used Moldy Apple!")
+	player.expectSaw("Hero has been poisoned!")
+
+	player.tickUntilSaw("Hero took 1 damage from Poison.", 3)
+
+	// The poison has 8 updates left. The second apple's update ticks it once more, then resets it to the apple's full 10
+	player.do("use moldy apple")
+	game.tick(1)
+	player.expectSaw("Hero used Moldy Apple!")
+	player.expectSaw("Even more poison seeps into Hero's veins!")
+	player.expectNotSaw("Hero has been poisoned!")
+
+	// Without the extension, the poison would end within these updates (7 were left). It keeps dealing damage instead
+	game.tick(9)
+	player.expectSaw("Hero took 1 damage from Poison.")
+	player.expectNotSaw("Hero is no longer poisoned.")
+
+	// It ends exactly 10 updates after the second apple
+	game.tick(1)
+	player.expectSaw("Hero is no longer poisoned.")
 }
