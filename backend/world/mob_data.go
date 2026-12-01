@@ -21,7 +21,7 @@ func (mobData *MobData) getConditionStatChanges() StatBlock {
 		for effectIndex := range len(condition.Type.Effects) {
 			effect := &condition.Type.Effects[effectIndex]
 			if effect.Type == CONDITION_EFFECT_TYPE_STAT_CHANGE {
-				stats = stats.Add(effect.Value.(StatBlock))
+				stats = stats.Add(effect.value.(StatBlock))
 			}
 		}
 	}

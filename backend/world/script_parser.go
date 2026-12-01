@@ -265,6 +265,19 @@ func (parser *ScriptParser) getString(table *lua.Table, key string) string {
 	return result
 }
 
+func (parser *ScriptParser) getOptionalString(table *lua.Table, key string) string {
+	value := parser.rawGetField(table, key)
+	if value.IsNil() {
+		return ""
+	}
+	if value.Kind() != lua.StringKind {
+		parser.addProblem(key, fmt.Errorf("invalid type for '%s'. expected %s, got %s.", key, lua.StringKind.String(), value.Kind().String()))
+		parser.markWrongTypeValueRead(value)
+	}
+	result, _ := value.AsString()
+	return result
+}
+
 func (parser *ScriptParser) getInt(table *lua.Table, key string) int {
 	value := parser.getTypedValue(table, key, lua.NumberKind)
 	result, _ := value.AsNumber()

@@ -483,10 +483,16 @@ func (mob *Mob) magicDamage(attacker *Mob, baseDamage int32) int32 {
 }
 
 // Returns the amount of HP healed
-func (mob *Mob) magicHeal(world *World, caster *Mob, baseHealing int32) int32 {
+func (mob *Mob) heal(amount int32) int32 {
 	missingHealth := mob.Stat(STAT_MAX_HEALTH) - mob.Health
-	healing := min(missingHealth, baseHealing + caster.Stat(STAT_MAGIC_DAMAGE))
+	healing := min(missingHealth, amount)
 	mob.Health += healing
+	return healing
+}
+
+// Returns the amount of HP healed
+func (mob *Mob) magicHeal(world *World, caster *Mob, baseHealing int32) int32 {
+	healing := mob.heal(baseHealing + caster.Stat(STAT_MAGIC_DAMAGE))
 
 	// Raise threat on the healer
 	// Mobs raise their threat on the healer if the person being healed is considered a threat by the enemy mob
@@ -772,14 +778,30 @@ func (mob *Mob) buildTargetHookArgs(world *World, target MobTarget) ([]lua.Value
 
 // CONDITIONS
 
-func (mob *Mob) updateCondition(condition *Condition) {
+func (mob *Mob) updateCondition(world *World, condition *Condition) {
 	// Update condition effects
 	for index := range len(condition.Type.Effects) {
 		effect := &condition.Type.Effects[index]
 
 		switch effect.Type {
-			case CONDITION_EFFECT_TYPE_DAMAGE_OVER_TIME: {
-				mob.Health -= effect.Value.(int32)
+			case CONDITION_EFFECT_TYPE_DAMAGE_OVER_TIME,
+			CONDITION_EFFECT_TYPE_HEAL_OVER_TIME: {
+				effectValue := effect.value.(ConditionEffectValueDamageOverTime)
+
+				if condition.TimeToLive % int(effectValue.rate) == 0 {
+					if effect.Type == CONDITION_EFFECT_TYPE_DAMAGE_OVER_TIME {
+						mob.Health -= effectValue.amount
+						world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> took <r>%d damage</r> from %s.", mob.Name, effectValue.amount, condition.Type.Name))
+						if mob.isDead() {
+							world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> died from %s.", mob.Name, condition.Type.Name))
+						}
+					} else {
+						healing := mob.heal(effectValue.amount)
+						if healing != 0 {
+							world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> gained <g>%d HP</g> from %s.", mob.Name, healing, condition.Type.Name))
+						}
+					}
+				}
 			}
 		}
 	}
@@ -798,18 +820,26 @@ func (mob *Mob) findCondition(conditionType *ConditionType) int {
 	})
 }
 
+func formatConditionMessage(message string, mobName string) string {
+	return strings.ReplaceAll(message, "<mob>", fmt.Sprintf("<y>%s</y>", mobName))
+}
+
 func (mob *Mob) addCondition(world *World, condition Condition) {
 	index := mob.findCondition(condition.Type)
 
 	// Add condition
 	if index == -1 {
 		mob.Conditions = append(mob.Conditions, condition)
-		if mob.IsPlayer() {
-			world.MessagePlayer(mob.Character.PlayerKey, condition.Type.StartMessage)
+		if len(condition.Type.StartMessage) != 0 {
+			world.MessageRoom(mob.Room, formatConditionMessage(condition.Type.StartMessage, mob.Name))
 		}
 
 		mob.calculateStats()
 		return
+	}
+
+	if len(condition.Type.ExtendMessage) != 0 {
+		world.MessageRoom(mob.Room, formatConditionMessage(condition.Type.ExtendMessage, mob.Name))
 	}
 
 	// Extend condition
@@ -831,8 +861,9 @@ func (mob *Mob) addCondition(world *World, condition Condition) {
 }
 
 func (mob *Mob) removeCondition(world *World, index int) {
-	if mob.IsPlayer() {
-		world.MessagePlayer(mob.Character.PlayerKey, mob.Conditions[index].Type.EndMessage)
+	condition := &mob.Conditions[index]
+	if len(condition.Type.EndMessage) != 0 {
+		world.MessageRoom(mob.Room, formatConditionMessage(condition.Type.EndMessage, mob.Name))
 	}
 
 	mob.Conditions = util.RemoveAtUnordered(mob.Conditions, index)

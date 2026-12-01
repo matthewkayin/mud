@@ -1,13 +1,15 @@
 local condition = {}
 
 condition.name = "Poison"
-condition.start_message = "You have been poisoned!"
-condition.end_message = "You are no longer poisoned."
+condition.start_message = "<mob> has been poisoned!"
+condition.extend_message = "Even more poison seeps into <mob>'s veins!"
+condition.end_message = "<mob> is no longer poisoned."
 
 condition.effects = {
     {
         type = world.ConditionEffectType.DAMAGE_OVER_TIME,
-        damage = 1,
+        amount = 1,
+        rate = 3,
     }
 }
 

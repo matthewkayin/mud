@@ -12,6 +12,7 @@ const CONDITION_TTL_INFINITE = -1
 type ConditionEffectType int
 const (
 	CONDITION_EFFECT_TYPE_DAMAGE_OVER_TIME ConditionEffectType = iota
+	CONDITION_EFFECT_TYPE_HEAL_OVER_TIME
 	CONDITION_EFFECT_TYPE_STAT_CHANGE
 	CONDITION_EFFECT_TYPE_COUNT
 )
@@ -20,6 +21,8 @@ func (effectType ConditionEffectType) String() string {
 	switch effectType {
 		case CONDITION_EFFECT_TYPE_DAMAGE_OVER_TIME:
 			return "Damage Over Time"
+		case CONDITION_EFFECT_TYPE_HEAL_OVER_TIME:
+			return "Heal Over Time"
 		case CONDITION_EFFECT_TYPE_STAT_CHANGE:
 			return "Stat Change"
 		default:
@@ -29,12 +32,20 @@ func (effectType ConditionEffectType) String() string {
 
 type ConditionEffect struct {
 	Type ConditionEffectType
-	Value any
+	value any
 }
+
+type ConditionEffectValueDamageOverTime struct {
+	amount int32
+	rate int32
+}
+// Heal over time value is just an alias for damage over time value
+type ConditionEffectValueHealOverTime ConditionEffectValueDamageOverTime
 
 type ConditionType struct {
 	Name string
 	StartMessage string
+	ExtendMessage string
 	EndMessage string
 	Effects []ConditionEffect
 }
@@ -77,8 +88,9 @@ func (parser *ScriptParser) parseCondition(table *lua.Table) *ConditionType {
 
 	// Name, description
 	conditionType.Name = parser.getString(table, "name")
-	conditionType.StartMessage = parser.getString(table, "start_message")
-	conditionType.EndMessage = parser.getString(table, "end_message")
+	conditionType.StartMessage = parser.getOptionalString(table, "start_message")
+	conditionType.ExtendMessage = parser.getOptionalString(table, "extend_message")
+	conditionType.EndMessage = parser.getOptionalString(table, "end_message")
 
 	// Get effects table
 	effectsTable := parser.getTable(table, "effects")
@@ -110,13 +122,19 @@ func (parser *ScriptParser) parseCondition(table *lua.Table) *ConditionType {
 		// Get effect value based on type
 		switch effect.Type {
 			case CONDITION_EFFECT_TYPE_DAMAGE_OVER_TIME: {
-				damage := parser.getInt32(effectTable, "damage")
-				effect.Value = damage
+				dotValue := ConditionEffectValueDamageOverTime{}
+				dotValue.amount = parser.getInt32(effectTable, "amount")
+				parser.checkInt32Positive(dotValue.amount, "amount")
+
+				dotValue.rate = parser.getInt32(effectTable, "rate")
+				parser.checkInt32Positive(dotValue.rate, "rate")
+
+				effect.value = dotValue
 			}
 
 			case CONDITION_EFFECT_TYPE_STAT_CHANGE: {
 				stats := parser.getOptionalStatBlock(effectTable, "stats")
-				effect.Value = stats
+				effect.value = stats
 			}
 		}
 
