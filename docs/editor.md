@@ -17,7 +17,7 @@ Because it is a standard language server, it works in any editor with LSP suppor
 
 ### 2. Lua definitions for the script API
 
-`backend/data/world.d.lua` is a LuaLS definition file generated from `backend/world/script_library.go` by `backend/generate/luadefs.go` (`go generate` in `backend/`, which runs `go run . -generate-lua-defs data/world.d.lua`). LuaLS uses it to complete `world.` functions and constants and to warn when a script calls one that doesn't exist.
+`backend/data/world.d.lua` is a LuaLS definition file generated from the `SCRIPT_LIBRARY` functions (merged in `backend/world/script_library.go` from the `SCRIPT_LIBRARY_*` maps in `backend/world/script_library*.go`, each documented by the comment above it) by `backend/generate/luadefs.go` (`go generate` in `backend/`, which runs `go run . -generate-lua-defs data/world.d.lua`). LuaLS uses it to complete `world.` functions and constants and to warn when a script calls one that doesn't exist.
 
 ### 3. VS Code extension
 
@@ -36,8 +36,6 @@ An "author" is a user of the editor who is making content for the game.
 ### Files and code
 
 Authors browse, create, delete, rename and move script files with VS Code's explorer, and edit them in VS Code's code editor, with vim bindings if they install VSCodeVim. The map view and code editors are ordinary editor tabs, so they can be shown one at a time or side by side.
-
-Deleting a core data folder (`backgrounds`, `items`, `races`, `rooms`) can't be prevented, so the validation server reports a missing core folder as an error.
 
 ### Script errors
 

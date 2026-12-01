@@ -9,12 +9,12 @@ room.details = {
 
 room.loot = {
     {
-        item = "Apple",
+        item = "Moldy Apple",
         amount = 1,
         drop_chance_percent = 100,
     },
     {
-        item = "Potion",
+        item = "Antidote",
         amount = 1,
         drop_chance_percent = 100,
     },

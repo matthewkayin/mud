@@ -191,15 +191,15 @@ func (world *World) scriptLoadTable(path string) (*lua.Table, error) {
 }
 
 // Runs every script in a core folder of the data folder.
-// A missing folder or a script that fails to run is reported as a problem, and failed scripts are left out
+// A missing folder has no scripts. A script that fails to run is reported as a problem and left out
 func (world *World) scriptLoadFolder(folder string) ([]scriptFile, []ScriptProblem) {
 	problems := make([]ScriptProblem, 0)
 
 	paths, err := world.scriptGetFilesFrom(folder)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, problems
+	}
 	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			err = fmt.Errorf("missing core folder '%s'", folder)
-		}
 		problems = append(problems, newScriptProblem(folder, err))
 		return nil, problems
 	}

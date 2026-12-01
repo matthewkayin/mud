@@ -10,7 +10,7 @@ The game's content is loaded from the data folder, `backend/data/`, when the ser
 
 Loading doesn't stop at the first bad file. `NewWorld` returns every problem it finds as a list of `ScriptProblem`s (`backend/world/script_problem.go`), along with the world. Each problem has:
 
-- `Path`: the file it is about, relative to the data folder (or the core folder, if the folder is missing).
+- `Path`: the file it is about, relative to the data folder (or the core folder, if the folder can't be read).
 - `Key`: the field it is about, if any (for example `item` in a loot entry). Problems inside `attributes`, `skills`, `details`, `interactions` and `loot` use that table's key. An unknown field's problem uses the unknown key itself.
 - `Line`: the line Lua reported, for syntax errors and errors raised while the script runs. 0 otherwise.
 - `RoomIndex`: for `layout.json` problems, the index of the room entry. -1 otherwise.
@@ -33,9 +33,9 @@ data/
     world.d.lua     generated LuaLS definitions for the `world` script API
 ```
 
-Files load in this order: items, npcs, races, backgrounds, rooms (including the layout). Each of these core folders must exist, or it's an error. A loader can refer to data loaded before it. For example, room loot tables name items. Every `.lua` file under a core folder is loaded, including files in subfolders. Other files are skipped.
+Files load in this order: items, npcs, races, backgrounds, rooms (including the layout). A missing core folder loads as empty. A loader can refer to data loaded before it. For example, room loot tables name items. Every `.lua` file under a core folder is loaded, including files in subfolders. Other files are skipped.
 
-Scripts run in a restricted Lua state. The base, math, string and table libraries are available, along with the `world` table (see `backend/world/script_library.go` and the generated `world.d.lua`). Reading or creating an undefined global is an error, so declare variables `local`.
+Scripts run in a restricted Lua state. The base, math, string and table libraries are available, along with the `world` table (see `backend/world/script_library*.go` and the generated `world.d.lua`). Reading or creating an undefined global is an error, so declare variables `local`.
 
 Required fields must be present. There are no defaults for them.
 

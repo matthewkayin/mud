@@ -3,7 +3,10 @@ package world
 import (
 	"fmt"
 	"log"
+	"mud/util"
 	"strings"
+	"slices"
+
 	"github.com/mmcdole/lunar"
 )
 
@@ -161,6 +164,13 @@ func (mob *Mob) DescribeToPlayer(world *World, playerKey string) {
 	}
 
 	world.MessagePlayer(playerKey, fmt.Sprintf("%s is %s.", mob.Name, strings.ToLower(mob.Condition().String())))
+	if len(mob.Conditions) != 0 {
+		conditionNames := make([]string, 0, len(mob.Conditions))
+		for index := range len(mob.Conditions) {
+			conditionNames = append(conditionNames, mob.Conditions[index].Type.Name)
+		}
+		world.MessagePlayer(playerKey, fmt.Sprintf("Their conditions are: %s.", util.CombineNames(conditionNames)))
+	}
 }
 
 // SECONDARY STATS
@@ -168,6 +178,15 @@ func (mob *Mob) DescribeToPlayer(world *World, playerKey string) {
 // Stats live on MobData. Characters calculate them from their attributes and gear, NPCs copy them from their data on spawn
 func (mob *Mob) Stat(stat Stat) int32 {
 	return mob.Stats.Values[stat]
+}
+
+func (mob *Mob) calculateStats() {
+	if mob.IsPlayer() {
+		mob.Character.calculateStats()
+		return
+	}
+
+	mob.Npc.calculateStats()
 }
 
 func (mob *Mob) InventoryCapacity() int32 {
@@ -331,6 +350,21 @@ func (mob *Mob) update(world *World) {
 	mob.alertness = max(mob.alertness - MOB_ALERTNESS_COOLDOWN_RATE, 0.0)
 	mob.tauntCooldown = max(mob.tauntCooldown - MOB_TAUNT_COOLDOWN_RATE, 0.0)
 
+	// Update conditions
+	conditionIndex := 0
+	for conditionIndex < len(mob.Conditions) {
+		condition := &mob.Conditions[conditionIndex]
+		mob.updateCondition(world, condition)
+
+		if condition.TimeToLive == 0 {
+			// removeCondition swaps the last condition into this index, so don't advance
+			mob.removeCondition(world, conditionIndex)
+			continue
+		}
+
+		conditionIndex++
+	}
+
 	switch mob.Mode {
 		// ATTACK
 
@@ -452,10 +486,16 @@ func (mob *Mob) magicDamage(attacker *Mob, baseDamage int32) int32 {
 }
 
 // Returns the amount of HP healed
-func (mob *Mob) magicHeal(world *World, caster *Mob, baseHealing int32) int32 {
+func (mob *Mob) heal(amount int32) int32 {
 	missingHealth := mob.Stat(STAT_MAX_HEALTH) - mob.Health
-	healing := min(missingHealth, baseHealing + caster.Stat(STAT_MAGIC_DAMAGE))
+	healing := min(missingHealth, amount)
 	mob.Health += healing
+	return healing
+}
+
+// Returns the amount of HP healed
+func (mob *Mob) magicHeal(world *World, caster *Mob, baseHealing int32) int32 {
+	healing := mob.heal(baseHealing + caster.Stat(STAT_MAGIC_DAMAGE))
 
 	// Raise threat on the healer
 	// Mobs raise their threat on the healer if the person being healed is considered a threat by the enemy mob
@@ -580,7 +620,7 @@ func (mob *Mob) useItem(world *World) {
 	success := false
 	switch itemType.Kind {
 		case ITEM_KIND_CONSUMABLE: {
-			consumableData := itemType.Data.(*ItemDataConsumable)
+			consumableData := itemType.Data.(ItemDataConsumable)
 			success = mob.onUseOrCast(world, MobOnUseOrCastParams {
 				targetType: consumableData.TargetType,
 				hook: consumableData.onUse,
@@ -737,4 +777,98 @@ func (mob *Mob) buildTargetHookArgs(world *World, target MobTarget) ([]lua.Value
 	}
 
 	return args, true
+}
+
+// CONDITIONS
+
+func (mob *Mob) updateCondition(world *World, condition *Condition) {
+	// Update condition effects
+	for index := range len(condition.Type.Effects) {
+		effect := &condition.Type.Effects[index]
+
+		switch effect.Type {
+			case CONDITION_EFFECT_TYPE_DAMAGE_OVER_TIME,
+			CONDITION_EFFECT_TYPE_HEAL_OVER_TIME: {
+				effectValue := effect.value.(ConditionEffectValueDamageOverTime)
+
+				if condition.TimeToLive % int(effectValue.rate) == 0 {
+					if effect.Type == CONDITION_EFFECT_TYPE_DAMAGE_OVER_TIME {
+						mob.Health -= effectValue.amount
+						world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> took <r>%d damage</r> from %s.", mob.Name, effectValue.amount, condition.Type.Name))
+						if mob.isDead() {
+							world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> died from %s.", mob.Name, condition.Type.Name))
+						}
+					} else {
+						healing := mob.heal(effectValue.amount)
+						if healing != 0 {
+							world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> gained <g>%d HP</g> from %s.", mob.Name, healing, condition.Type.Name))
+						}
+					}
+				}
+			}
+		}
+	}
+
+	// Update TTL
+	if condition.TimeToLive != CONDITION_TTL_INFINITE {
+		condition.TimeToLive--
+	}
+}
+
+// Returns the index in the condition array of the condition matching the type
+// Returns -1 if the mob does not have the condition
+func (mob *Mob) findCondition(conditionType *ConditionType) int {
+	return slices.IndexFunc(mob.Conditions, func (condition Condition) bool {
+		return condition.Type == conditionType
+	})
+}
+
+func formatConditionMessage(message string, mobName string) string {
+	return strings.ReplaceAll(message, "<mob>", fmt.Sprintf("<y>%s</y>", mobName))
+}
+
+func (mob *Mob) addCondition(world *World, condition Condition) {
+	index := mob.findCondition(condition.Type)
+
+	// Add condition
+	if index == -1 {
+		mob.Conditions = append(mob.Conditions, condition)
+		if len(condition.Type.StartMessage) != 0 {
+			world.MessageRoom(mob.Room, formatConditionMessage(condition.Type.StartMessage, mob.Name))
+		}
+
+		mob.calculateStats()
+		return
+	}
+
+	if len(condition.Type.ExtendMessage) != 0 {
+		world.MessageRoom(mob.Room, formatConditionMessage(condition.Type.ExtendMessage, mob.Name))
+	}
+
+	// Extend condition
+	existingCondition := &mob.Conditions[index]
+
+	// If the existing condition is already infinite, then nothing changes
+	if existingCondition.TimeToLive == CONDITION_TTL_INFINITE {
+		return
+	}
+
+	// If the incoming condition is infinite, then extend the existing to be infinite
+	if condition.TimeToLive == CONDITION_TTL_INFINITE {
+		existingCondition.TimeToLive = condition.TimeToLive
+		return
+	}
+
+	// Otherwise, make the TTL the max of the two
+	existingCondition.TimeToLive = max(existingCondition.TimeToLive, condition.TimeToLive)
+}
+
+func (mob *Mob) removeCondition(world *World, index int) {
+	condition := &mob.Conditions[index]
+	if len(condition.Type.EndMessage) != 0 {
+		world.MessageRoom(mob.Room, formatConditionMessage(condition.Type.EndMessage, mob.Name))
+	}
+
+	mob.Conditions = util.RemoveAtUnordered(mob.Conditions, index)
+	mob.calculateStats()
 }

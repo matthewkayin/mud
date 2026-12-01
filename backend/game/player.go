@@ -56,12 +56,19 @@ func (player *Player) sendHeartbeat(gamestate *GameState) {
 	if player.isLoggedIn() {
 		playerMob, exists := gamestate.world.Mobs.GetIfExists(player.mobHandle)
 		if exists {
+			// Sorted, since removing a condition reorders the mob's conditions
+			conditionNames := make([]string, 0, len(playerMob.Conditions))
+			for _, condition := range playerMob.Conditions {
+				conditionNames = append(conditionNames, condition.Type.Name)
+			}
+			slices.Sort(conditionNames)
 			heartbeat.Status = &SocketPlayerStatus {
 				Health: playerMob.Health,
 				MaxHealth: playerMob.Stat(world.STAT_MAX_HEALTH),
 				Mana: playerMob.Mana,
 				MaxMana: playerMob.Stat(world.STAT_MAX_MANA),
 				PendingAction: playerMob.HasPendingAction,
+				Conditions: conditionNames,
 			}
 			if player.isMinimapDirty {
 				heartbeat.Map = gamestate.GetMinimap(player.character.Room, player.character.RoomsDiscovered)
