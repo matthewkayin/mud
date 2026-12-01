@@ -22,6 +22,8 @@ type SocketPlayerStatus struct {
 	Mana int32 `json:"mp"`
 	MaxMana int32 `json:"maxMp"`
 	PendingAction bool `json:"action"`
+	// The names of the player's active conditions, sorted by name. Never nil, so no conditions is sent as []
+	Conditions []string `json:"conditions"`
 }
 
 type SocketInventoryItem struct {

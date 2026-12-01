@@ -372,6 +372,21 @@ button[type="submit"]:disabled {
     transition: width 0.3s ease;
 }
 
+/* Spans both columns below the meters. Its height is fixed and it never wraps, so conditions starting or ending
+   don't change the status bar's height (and so the view panel's bottom edge) */
+.status-conditions {
+    grid-column: 1 / -1;
+    height: 14px;
+    color: #ffffff;
+    font-family: monospace;
+    font-size: 12px;
+    line-height: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-top: 2px;
+}
+
 /* Minimap */
 
 /* The panel is as wide as the sidebar, and the viewBox scales the map to fit it. Its aspect ratio is the map's
