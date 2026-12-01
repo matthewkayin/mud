@@ -164,6 +164,13 @@ func (mob *Mob) DescribeToPlayer(world *World, playerKey string) {
 	}
 
 	world.MessagePlayer(playerKey, fmt.Sprintf("%s is %s.", mob.Name, strings.ToLower(mob.Condition().String())))
+	if len(mob.Conditions) != 0 {
+		conditionNames := make([]string, 0, len(mob.Conditions))
+		for index := range len(mob.Conditions) {
+			conditionNames = append(conditionNames, mob.Conditions[index].Type.Name)
+		}
+		world.MessagePlayer(playerKey, fmt.Sprintf("Their conditions are: %s.", util.CombineNames(conditionNames)))
+	}
 }
 
 // SECONDARY STATS
