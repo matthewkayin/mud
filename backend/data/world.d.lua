@@ -113,9 +113,16 @@ world.NpcDisposition = {
 	HOSTILE = "Hostile",
 }
 
+---@enum ConditionKind
+world.ConditionKind = {
+	AILMENT = "Ailment",
+	BOON = "Boon",
+}
+
 ---@enum ConditionEffectType
 world.ConditionEffectType = {
 	DAMAGE_OVER_TIME = "Damage Over Time",
+	HEAL_OVER_TIME = "Heal Over Time",
 	STAT_CHANGE = "Stat Change",
 }
 
@@ -231,6 +238,12 @@ function world.mob_magic_heal(caster, target, base_healing) end
 ---@param mob MobHandle
 ---@param condition string
 function world.mob_remove_condition(mob, condition) end
+
+--- Removes all conditions which match the specified condition kind
+---
+---@param mob MobHandle
+---@param kind string
+function world.mob_remove_conditions_of_kind(mob, kind) end
 
 --- Returns the NPC's disposition
 ---

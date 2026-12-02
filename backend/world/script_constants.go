@@ -110,6 +110,19 @@ func ScriptConstantTables() []ScriptConstantTable {
 		})
 	}
 
+	// Condition Kind
+	conditionKindTable := ScriptConstantTable {
+		Name: "ConditionKind",
+		Constants: make([]ScriptConstant, 0, CONDITION_KIND_COUNT),
+	}
+	for index := range CONDITION_KIND_COUNT {
+		conditionKind := ConditionKind(index)
+		conditionKindTable.Constants = append(conditionKindTable.Constants, ScriptConstant {
+			Name: strings.ReplaceAll(strings.ToUpper(conditionKind.String()), " ", "_"),
+			Value: lua.String(conditionKind.String()),
+		})
+	}
+
 	// Condition Effect Type
 	conditionEffectTypeTable := ScriptConstantTable {
 		Name: "ConditionEffectType",
@@ -131,6 +144,7 @@ func ScriptConstantTables() []ScriptConstantTable {
 		statTable,
 		skillTable,
 		npcDispositionTable,
+		conditionKindTable,
 		conditionEffectTypeTable,
 	}
 }
