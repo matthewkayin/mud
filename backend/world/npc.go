@@ -164,7 +164,7 @@ func (npc *Npc) GetAttacks() []MobAttack {
 	attacks := make([]MobAttack, 0, npc.data.attacksPerRound)
 	for _ = range npc.data.attacksPerRound {
 		attacks = append(attacks, MobAttack {
-			damage: npc.data.damage,
+			damage: npc.Stats.Values[STAT_DAMAGE],
 			penetration: npc.data.penetration,
 		})
 	}

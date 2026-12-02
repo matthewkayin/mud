@@ -1,5 +1,5 @@
-import { type CharacterSheet, type SheetValue } from './socket_message';
-import { VIEW_WIDTH, formatViewHeader } from './view_format';
+import { type CharacterSheet, type SheetValue, type SheetWeapon } from './socket_message';
+import { MAX_ITEM_NAME_WIDTH, VIEW_WIDTH, formatViewHeader, truncate } from './view_format';
 
 // Each line's label is padded to this width, so the values line up
 const LABEL_WIDTH = 'Experience'.length;
@@ -42,6 +42,36 @@ const formatStatLines = (stats: SheetValue[]): string[] => {
   return lines;
 };
 
+// A weapon's damage and penetration, and its attacks per round when it makes more than one
+const formatWeaponNumbers = (weapon: SheetWeapon): string => {
+  const numbers = [`Damage ${weapon.damage}`, `Penetration ${weapon.penetration}`];
+  if (weapon.attacks > 1) {
+    numbers.push(`Attacks ${weapon.attacks}`);
+  }
+  return numbers.join(' | ');
+};
+
+// Each weapon's slot and name on one line, with its numbers on the line below, lined up under the name
+// The unarmed attack has no name, so its numbers go on the slot's line
+const formatWeaponLines = (weapons: SheetWeapon[]): string[] => {
+  const slotWidth = Math.max(0, ...weapons.map((weapon) => weapon.slot.length));
+  const numbersIndent = ' '.repeat(2);
+
+  // Rows without the label or continuation indent
+  const rows: string[] = [];
+  weapons.forEach((weapon) => {
+    const slot = weapon.slot.padEnd(slotWidth);
+    if (weapon.name === '') {
+      rows.push(`${slot} - ${formatWeaponNumbers(weapon)}`);
+      return;
+    }
+    rows.push(`${slot} - ${truncate(weapon.name, MAX_ITEM_NAME_WIDTH)}`);
+    rows.push(numbersIndent + formatWeaponNumbers(weapon));
+  });
+
+  return rows.map((row, index) => index === 0 ? formatLabel('Weapons', row) : CONTINUATION_INDENT + row);
+};
+
 // The skills as a comma-separated list, wrapped onto more lines so none is wider than VIEW_WIDTH
 const formatSkillLines = (skills: string[]): string[] => {
   if (skills.length === 0) {
@@ -78,6 +108,8 @@ export const formatCharacterSheet = (sheet: CharacterSheet): string[] => [
   formatLabel('Attributes', sheet.attributes.map(formatSheetValue).join(' | ')),
   '\n',
   ...formatStatLines(sheet.stats),
+  '\n',
+  ...formatWeaponLines(sheet.weapons),
   '\n',
   ...formatSkillLines(sheet.skills),
 ];

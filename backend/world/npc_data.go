@@ -43,8 +43,6 @@ type NpcData struct {
 
 	// ATTACKS
 
-	damage int32
-	// armor penetration score
 	penetration int32
 	attacksPerRound int32
 
@@ -128,9 +126,6 @@ func (parser *ScriptParser) parserNpc(world *World, table *lua.Table, id string)
 	}
 
 	// Attacks
-
-	npcData.damage = parser.getOptionalInt32(table, "damage", 1)
-	parser.checkInt32NonNegative(npcData.damage, "damage")
 
 	npcData.penetration = parser.getOptionalInt32(table, "penetration", 0)
 	parser.checkInt32NonNegative(npcData.penetration, "penetration")

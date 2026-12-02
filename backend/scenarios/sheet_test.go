@@ -1,0 +1,75 @@
+package scenarios
+
+import (
+	"slices"
+	"testing"
+
+	"mud/game"
+)
+
+// The Weapon Rack in testdata/sheet holds an Iron Sword (damage 5, penetration 1), a Dagger (damage 3, penetration 2)
+// and a Greatsword (two-handed, damage 9, penetration 3). A human warrior has 10 STR, which gives a Damage stat of 5.
+
+// Fails unless the latest character sheet's weapons are exactly expected
+func expectSheetWeapons(test *testing.T, player *testClient, expected []game.SocketSheetWeapon) {
+	test.Helper()
+
+	if player.lastSheet == nil {
+		test.Fatalf("Expected a character sheet, got none.\n%s", player.transcript())
+	}
+	if !slices.Equal(player.lastSheet.Weapons, expected) {
+		test.Fatalf("Expected sheet weapons %+v, got %+v.\n%s", expected, player.lastSheet.Weapons, player.transcript())
+	}
+}
+
+func TestSheetWeapons(test *testing.T) {
+	testGame := newTestGame(test, "testdata/sheet", 1)
+	player := testGame.connect("player")
+	player.createCharacter("Hero", "human", "warrior")
+	player.login("Hero")
+
+	// Wait for the first update so that the rack's loot spawns and the first sheet is sent
+	testGame.tick(1)
+
+	damageStatIndex := slices.IndexFunc(player.lastSheet.Stats, func(stat game.SocketSheetValue) bool {
+		return stat.Name == "Damage"
+	})
+	if damageStatIndex == -1 || player.lastSheet.Stats[damageStatIndex].Value != 5 {
+		test.Fatalf("Expected Hero's Damage stat to be 5, got sheet %+v.", player.lastSheet)
+	}
+
+	// Unarmed attacks deal the Damage stat
+	expectSheetWeapons(test, player, []game.SocketSheetWeapon {
+		{ Slot: "Unarmed", Damage: 5, Penetration: 0, AttacksPerRound: 1 },
+	})
+
+	player.do("take all from weapon rack")
+	player.expectSaw("You took")
+
+	// A main hand weapon adds the Damage stat to its damage
+	player.do("equip iron sword in main hand")
+	player.expectSaw("You equipped Iron Sword")
+	testGame.tick(1)
+	expectSheetWeapons(test, player, []game.SocketSheetWeapon {
+		{ Slot: "Main Hand", Name: "Iron Sword", Damage: 10, Penetration: 1, AttacksPerRound: 1 },
+	})
+
+	// An off hand weapon deals half of its damage plus the Damage stat
+	player.do("equip dagger in off hand")
+	player.expectSaw("You equipped Dagger")
+	testGame.tick(1)
+	expectSheetWeapons(test, player, []game.SocketSheetWeapon {
+		{ Slot: "Main Hand", Name: "Iron Sword", Damage: 10, Penetration: 1, AttacksPerRound: 1 },
+		{ Slot: "Off Hand", Name: "Dagger", Damage: 4, Penetration: 2, AttacksPerRound: 1 },
+	})
+
+	// A two-handed weapon is the only weapon
+	player.do("remove from main hand")
+	player.do("remove from off hand")
+	player.do("equip greatsword")
+	player.expectSaw("You equipped Greatsword")
+	testGame.tick(1)
+	expectSheetWeapons(test, player, []game.SocketSheetWeapon {
+		{ Slot: "Both Hands", Name: "Greatsword", Damage: 14, Penetration: 3, AttacksPerRound: 1 },
+	})
+}

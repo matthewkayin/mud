@@ -64,6 +64,17 @@ type SocketSheetValue struct {
 	IsPercentage bool `json:"percent"`
 }
 
+// A weapon on the character sheet, with the damage and penetration of each of its attacks
+// Slot is "Main Hand", "Off Hand", "Both Hands" for a two-handed weapon, or "Unarmed", when Name is empty
+// AttacksPerRound is how many attacks the weapon makes each round
+type SocketSheetWeapon struct {
+	Slot string `json:"slot"`
+	Name string `json:"name"`
+	Damage int32 `json:"damage"`
+	Penetration int32 `json:"penetration"`
+	AttacksPerRound int32 `json:"attacks"`
+}
+
 // The player's character sheet, which the client formats for the view panel's stats mode
 // Experience is the experience earned toward the next level, out of ExperienceToNextLevel
 type SocketCharacterSheet struct {
@@ -75,6 +86,7 @@ type SocketCharacterSheet struct {
 	ExperienceToNextLevel int32 `json:"expNext"`
 	Attributes []SocketSheetValue `json:"attributes"`
 	Stats []SocketSheetValue `json:"stats"`
+	Weapons []SocketSheetWeapon `json:"weapons"`
 	Skills []string `json:"skills"`
 }
 

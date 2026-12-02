@@ -78,7 +78,8 @@ world.Stat = {
 	DEFLECTION = "Deflection",
 	DEFLECTION_AMOUNT = "Deflection Amount",
 	RESISTANCE = "Resistance",
-	MAGIC_DAMAGE = "Magic Damage",
+	DAMAGE = "Damage",
+	MAGIC_POWER = "Magic Power",
 	MAGIC_RESISTANCE = "Magic Resistance",
 	FOCUS = "Focus",
 }
@@ -116,6 +117,7 @@ world.NpcDisposition = {
 ---@enum ConditionEffectType
 world.ConditionEffectType = {
 	DAMAGE_OVER_TIME = "Damage Over Time",
+	HEAL_OVER_TIME = "Heal Over Time",
 	STAT_CHANGE = "Stat Change",
 }
 

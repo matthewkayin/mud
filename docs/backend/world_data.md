@@ -118,9 +118,8 @@ An NPC's ID is its script's filename without `.lua` (`npcs/happy_cow.lua` is `ha
 | `description` | string | Required. |
 | `starting_disposition` | `world.NpcDisposition.*` | Required. |
 | `stats` | table | Optional. Keys are `world.Stat.*`, values are integers (see [stats.md](stats.md)). Stats not given, or given as 0, are 0, except `MAX_HEALTH` (defaults to 1) and `DEFLECTION_AMOUNT` (defaults to 40, the percent of damage deflected on a successful deflect, from 1 to 100). No stat may be negative. |
-| `damage` | integer | Optional, defaults to 1. Not negative. |
 | `penetration` | integer | Optional, defaults to 0. Armor penetration score. Not negative. |
-| `attacks_per_round` | integer | Optional, defaults to 1. Greater than 0. Each attack deals `damage` with `penetration`. |
+| `attacks_per_round` | integer | Optional, defaults to 1. Greater than 0. Each attack deals the NPC's `world.Stat.DAMAGE` stat with `penetration`. |
 | `experience_worth` | integer | Optional, defaults to 0. Not negative. |
 | `loot` | array | Optional. Items the NPC drops, in the same format as a room's `loot`. |
 | `wares` | array | Optional. Item names the NPC sells. |
