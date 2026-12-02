@@ -8,7 +8,10 @@ const LABEL_WIDTH = 'Experience'.length;
 const CONTINUATION_INDENT = ' '.repeat(LABEL_WIDTH + 3);
 
 const STAT_COLUMN_COUNT = 2;
-const STAT_COLUMN_GAP = '   ';
+// Between a stat's padded name and its number
+const STAT_NAME_GAP = '   ';
+// Between the stat columns
+const STAT_COLUMN_GAP = '      ';
 
 const formatLabel = (label: string, value: string): string => `${label.padEnd(LABEL_WIDTH)} : ${value}`;
 
@@ -30,7 +33,7 @@ const formatStatLines = (stats: SheetValue[]): string[] => {
 
   const entries = stats.map((stat, index) => {
     const column = index % STAT_COLUMN_COUNT;
-    return `${stat.name.padEnd(nameWidths[column])} ${numbers[index].padStart(numberWidths[column])}`;
+    return `${stat.name.padEnd(nameWidths[column])}${STAT_NAME_GAP}${numbers[index].padStart(numberWidths[column])}`;
   });
 
   const lines: string[] = [];
@@ -98,11 +101,7 @@ const formatSkillLines = (skills: string[]): string[] => {
 // Builds the view panel's stats mode, one string per line, with a VIEW_WIDTH header
 export const formatCharacterSheet = (sheet: CharacterSheet): string[] => [
   formatViewHeader('Stats', VIEW_WIDTH),
-  formatLabel('Name', `<y>${sheet.name}</y>`),
-  formatLabel('Race', sheet.race),
-  formatLabel('Class', sheet.class),
-  '\n',
-  formatLabel('Level', `${sheet.level}`),
+  formatLabel('Name', `<y>${sheet.name}</y>, Level ${sheet.level} ${sheet.race} ${sheet.class}`),
   formatLabel('Experience', `${sheet.exp} / ${sheet.expNext}`),
   '\n',
   formatLabel('Attributes', sheet.attributes.map(formatSheetValue).join(' | ')),
