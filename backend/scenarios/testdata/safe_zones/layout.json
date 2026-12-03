@@ -1,0 +1,8 @@
+{
+    "start": { "x": 0, "y": 0, "z": 0 },
+    "rooms": [
+        { "position": { "x": 0, "y": 0, "z": 0 }, "path": "training_yard.lua", "exits": ["east", "west"] },
+        { "position": { "x": 1, "y": 0, "z": 0 }, "path": "chapel.lua", "exits": ["west"] },
+        { "position": { "x": -1, "y": 0, "z": 0 }, "path": "shrine_room.lua", "exits": ["east"] }
+    ]
+}

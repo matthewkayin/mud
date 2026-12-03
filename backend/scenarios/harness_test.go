@@ -37,6 +37,8 @@ type testClient struct {
 	cursor int
 	// The most recent character sheet the server sent in a heartbeat
 	lastSheet *game.SocketCharacterSheet
+	// The most recent status (HP, MP, conditions) the server sent in a heartbeat
+	lastStatus *game.SocketPlayerStatus
 }
 
 const TEST_CLIENT_INBOX_SIZE = 4096
@@ -209,6 +211,9 @@ func (client *testClient) drain() {
 				}
 				if message.Message != nil {
 					client.messages = append(client.messages, testColorTagPattern.ReplaceAllString(*message.Message, ""))
+				}
+				if message.Status != nil {
+					client.lastStatus = message.Status
 				}
 				if message.Sheet != nil {
 					client.lastSheet = message.Sheet

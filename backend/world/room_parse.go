@@ -133,6 +133,8 @@ func (parser *ScriptParser) parseRoom(world *World, table *lua.Table) *Room {
 	room.lootTable = parser.getOptionalLootTable(world, table, "loot")
 	room.npcSpawners = parser.getRoomNpcs(world, table, "npcs")
 	room.Chests = parser.getRoomChests(world, table, "chests")
+	room.ShrineDescription = parser.getOptionalString(table, "shrine_description")
+	room.zone = parser.getOptionalString(table, "zone")
 
 	parser.reportUnreadFields()
 

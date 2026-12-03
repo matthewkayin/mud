@@ -24,7 +24,9 @@ type Room struct {
 	index int
 	Name string
 	Description string
+	zone string
 	Position RoomPosition
+	ShrineDescription string
 
 	Details map[string]string
 	reset *lua.Function
@@ -38,6 +40,14 @@ type Room struct {
 	State lua.Value
 	Occupants []MobHandle
 	Chests []Chest
+}
+
+func (room *Room) IsSafeZone() bool {
+	return room.zone == "safe"
+}
+
+func (room *Room) HasShrine() bool {
+	return len(room.ShrineDescription) != 0
 }
 
 func (room *Room) AddOccupant(handle MobHandle) {

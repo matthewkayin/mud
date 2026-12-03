@@ -2,6 +2,7 @@ local room = {}
 
 room.name = "Pantry"
 room.description = "A cramped pantry for testing conditions."
+room.zone = "safe"
 
 room.loot = {
     { item = "Moldy Apple", amount = 2, drop_chance_percent = 100 },
