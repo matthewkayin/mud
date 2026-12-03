@@ -187,6 +187,27 @@ var SCRIPT_LIBRARY_MOB = map[string]lua.NativeFunc {
 		return frame.Return()
 	},
 
+	// Removes all conditions which match the specified condition kind
+	//
+	// @param mob MobHandle
+	// @param kind string
+	"mob_remove_conditions_of_kind": func(frame lua.Frame) lua.Outcome {
+		mob := frameGetMobArg(&frame, 0)
+
+		kindString, ok := frame.String(1)
+		if !ok {
+			frame.ThrowArgTypeError(1)
+		}
+		kind, ok := util.EnumFromString(kindString, CONDITION_KIND_COUNT)
+		if !ok {
+			frame.ThrowArgError(1, fmt.Sprintf("Unrecognized condition kind '%s'.", kindString))
+		}
+
+		mob.removeConditionsOfKind(__world, kind)
+
+		return frame.Return()
+	},
+
 	// Returns true if the mob has the specified condition
 	//
 	// @param mob MobHandle

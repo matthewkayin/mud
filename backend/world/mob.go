@@ -872,3 +872,15 @@ func (mob *Mob) removeCondition(world *World, index int) {
 	mob.Conditions = util.RemoveAtUnordered(mob.Conditions, index)
 	mob.calculateStats()
 }
+
+func (mob *Mob) removeConditionsOfKind(world *World, kind ConditionKind) {
+	index := 0
+	for index < len(mob.Conditions) {
+		if mob.Conditions[index].Type.Kind == kind {
+			mob.removeCondition(world, index)
+			continue
+		}
+
+		index++
+	}
+}
