@@ -70,46 +70,6 @@ var SCRIPT_LIBRARY_GENERAL = map[string]lua.NativeFunc {
 		return frame.Return()
 	},
 
-	// Sends a dialog message to the speaker's room.
-	// Dialog messages are prefixed with the speakers name:
-	// i.e. "Troll: 'This is a message'"
-	//
-	// @param speaker MobHandle
-	// @param message string
-	"say_to_room": func(frame lua.Frame) lua.Outcome {
-		speaker := frameGetMobArg(&frame, 0)
-
-		// Get message from args
-		message, ok := frame.String(1)
-		if !ok {
-			frame.ThrowArgTypeError(1, lua.StringKind)
-		}
-
-		__world.MessageRoom(speaker.Room, fmt.Sprintf("<y>%s</y>: '%s'", speaker.Name, message))
-		return frame.Return()
-	},
-
-	// Sends a dialog message to a specified player.
-	// Dialog messages are prefixed with the speakers name:
-	// i.e. "Troll: 'This is a message'"
-	//
-	// @param speaker MobHandle
-	// @param player MobHandle
-	// @param message string
-	"say_to_player": func(frame lua.Frame) lua.Outcome {
-		speaker := frameGetMobArg(&frame, 0)
-		playerMob := frameGetPlayerArg(&frame, 1)
-
-		// Get message from args
-		message, ok := frame.String(2)
-		if !ok {
-			frame.ThrowArgTypeError(2, lua.StringKind)
-		}
-
-		playerMob.Message(__world, fmt.Sprintf("<y>%s</y>: '%s'", speaker.Name, message))
-		return frame.Return()
-	},
-
 	// Returns the number of ticks that will occur in X minutes
 	//
 	// @param minutes integer
