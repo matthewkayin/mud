@@ -327,20 +327,36 @@ func (npc *Npc) callUpdate(world *World) {
 func (npc *Npc) injectDialogSubjectsIntoString(message string) string {
 	words := strings.Split(message, " ")
 	for index := range len(words) {
-		lowercaseWord := strings.ToLower(words[index])
+		word := words[index]
+
+		// Leading and trailing punctuation (such as the period in "rumors.") stays outside the tag
+		firstLetterIndex := strings.IndexFunc(word, isAsciiLetter)
+		if firstLetterIndex == -1 {
+			continue
+		}
+		lastLetterIndex := strings.LastIndexFunc(word, isAsciiLetter)
+		prefix := word[:firstLetterIndex]
+		subject := word[firstLetterIndex:lastLetterIndex + 1]
+		suffix := word[lastLetterIndex + 1:]
+
+		lowercaseSubject := strings.ToLower(subject)
 
 		// "hail" and "default" are not linked
-		if lowercaseWord == NPC_DIALOG_KEY_HAIL || lowercaseWord == NPC_DIALOG_KEY_DEFAULT {
+		if lowercaseSubject == NPC_DIALOG_KEY_HAIL || lowercaseSubject == NPC_DIALOG_KEY_DEFAULT {
 			continue
 		}
 
-		_, isSubject := npc.data.dialog[lowercaseWord]
+		_, isSubject := npc.data.dialog[lowercaseSubject]
 		if isSubject {
-			words[index] = fmt.Sprintf("<d>%s</d>", words[index])
+			words[index] = fmt.Sprintf("%s<d>%s</d>%s", prefix, subject, suffix)
 		}
 	}
 
 	return strings.Join(words, " ")
+}
+
+func isAsciiLetter(c rune) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
 }
 
 func (npc *Npc) sayToPlayer(world *World, playerKey string, message string) {
