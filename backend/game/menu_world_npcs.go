@@ -16,14 +16,21 @@ var MENU_WORLD_ENTRIES_NPCS = map[string]MenuEntry {
 				return false
 			}
 
-			// Split words by 'to'
+			// Split words by 'to'. Without 'to', every word belongs to the 'about' part
 			wordsBeforeTo, wordsAfterTo, userSpecifiedTo := splitArgsBy(args, "to")
+			if !userSpecifiedTo {
+				wordsAfterTo = wordsBeforeTo
+				wordsBeforeTo = []string{}
+			}
 			if len(wordsBeforeTo) != 0 {
 				return false
 			}
 
 			// Split words by 'about'
 			targetWords, subjectWords, userSpecifiedAbout := splitArgsBy(wordsAfterTo, "about")
+			if !userSpecifiedTo && !userSpecifiedAbout {
+				return false
+			}
 			if userSpecifiedTo && len(targetWords) == 0 {
 				return false
 			}
