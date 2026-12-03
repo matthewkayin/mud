@@ -58,10 +58,10 @@ var MENU_WORLD_ENTRIES_SPELLS = map[string]MenuEntry {
 				return false
 			}
 
-			// Check that players are not in-combat
-			playerMob := gamestate.world.Mobs.Get(player.mobHandle)
-			if playerMob.IsInCombat(gamestate.world) {
-				player.send("You cannot prepare spells while you are in combat.")
+			// Check that players are in a safe zone
+			room := &gamestate.world.Rooms[player.character.Room]
+			if !room.IsSafeZone() {
+				player.send("You must be in a safe zone to prepare spells.")
 				return true
 			}
 
@@ -99,10 +99,10 @@ var MENU_WORLD_ENTRIES_SPELLS = map[string]MenuEntry {
 				return false
 			}
 
-			// Check that players are not in-combat
-			playerMob := gamestate.world.Mobs.Get(player.mobHandle)
-			if playerMob.IsInCombat(gamestate.world) {
-				player.send("You cannot forget spells while you are in combat.")
+			// Check that players are in a safe zone
+			room := &gamestate.world.Rooms[player.character.Room]
+			if !room.IsSafeZone() {
+				player.send("You must be in a safe zone to forget spells.")
 				return true
 			}
 

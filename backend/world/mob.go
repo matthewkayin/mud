@@ -345,6 +345,12 @@ func (mob *Mob) update(world *World) {
 	// This is the mob's turn, so any queued action resolves now
 	mob.HasPendingAction = false
 
+	// Heal while in a safe zone
+	room := &world.Rooms[mob.Room]
+	if room.IsSafeZone() {
+		mob.heal(1)
+	}
+
 	// Update cooldowns
 	mob.escapeChance = min(mob.escapeChance + MOB_ESCAPE_CHANCE_RECOVERY_RATE, MOB_ESCAPE_CHANCE_MAX)
 	mob.alertness = max(mob.alertness - MOB_ALERTNESS_COOLDOWN_RATE, 0.0)
@@ -871,6 +877,13 @@ func (mob *Mob) removeCondition(world *World, index int) {
 
 	mob.Conditions = util.RemoveAtUnordered(mob.Conditions, index)
 	mob.calculateStats()
+}
+
+// Removes every condition, sending each one's end message
+func (mob *Mob) RemoveAllConditions(world *World) {
+	for len(mob.Conditions) != 0 {
+		mob.removeCondition(world, len(mob.Conditions) - 1)
+	}
 }
 
 func (mob *Mob) removeConditionsOfKind(world *World, kind ConditionKind) {
