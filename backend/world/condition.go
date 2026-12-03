@@ -9,6 +9,24 @@ import (
 const CONDITION_DATA_FOLDER = "conditions"
 const CONDITION_TTL_INFINITE = -1
 
+type ConditionKind int
+const (
+	CONDITION_KIND_AILMENT ConditionKind = iota
+	CONDITION_KIND_BOON
+	CONDITION_KIND_COUNT
+)
+
+func (kind ConditionKind) String() string {
+	switch kind {
+		case CONDITION_KIND_AILMENT:
+			return "Ailment"
+		case CONDITION_KIND_BOON:
+			return "Boon"
+		default:
+			return ""
+	}
+}
+
 type ConditionEffectType int
 const (
 	CONDITION_EFFECT_TYPE_DAMAGE_OVER_TIME ConditionEffectType = iota
@@ -44,6 +62,7 @@ type ConditionEffectValueHealOverTime ConditionEffectValueDamageOverTime
 
 type ConditionType struct {
 	Name string
+	Kind ConditionKind
 	StartMessage string
 	ExtendMessage string
 	EndMessage string
@@ -91,6 +110,13 @@ func (parser *ScriptParser) parseCondition(table *lua.Table) *ConditionType {
 	conditionType.StartMessage = parser.getOptionalString(table, "start_message")
 	conditionType.ExtendMessage = parser.getOptionalString(table, "extend_message")
 	conditionType.EndMessage = parser.getOptionalString(table, "end_message")
+
+	var ok bool
+	kindString := parser.getString(table, "kind")
+	conditionType.Kind, ok = util.EnumFromString(kindString, CONDITION_KIND_COUNT)
+	if !ok {
+		parser.addProblem("kind", fmt.Errorf("Unrecognized condition kind '%s'.", kindString))
+	}
 
 	// Get effects table
 	effectsTable := parser.getTable(table, "effects")

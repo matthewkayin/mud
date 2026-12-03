@@ -5,7 +5,9 @@ import (
 )
 
 // The Pantry in testdata/conditions holds two Moldy Apples, which poison whoever eats one for 10 updates, and an
-// Antidote, which removes Poison. Poison deals 1 damage every 3 updates.
+// Antidote, which removes Poison. Poison deals 1 damage every 3 updates. It also holds a Concotion, which gives
+// whoever uses it Blessing of Might (a boon), Debuff and Poison (both ailments) for 10 updates, and a Spellbook of
+// Purify and a focus, so that a priest can learn and cast Purify, which removes every ailment.
 
 func TestConditionsAntidoteCuresPoison(test *testing.T) {
 	game := newTestGame(test, "testdata/conditions", 1)
@@ -72,4 +74,46 @@ func TestConditionsSecondMoldyAppleExtendsPoison(test *testing.T) {
 	// It ends exactly 10 updates after the second apple
 	game.tick(1)
 	player.expectSaw("Hero is no longer poisoned.")
+}
+
+func TestConditionsPurifyRemovesAilmentsOnly(test *testing.T) {
+	game := newTestGame(test, "testdata/conditions", 1)
+	player := game.connect("player")
+	// Priests have the Prayer skill, which Purify requires
+	player.createCharacter("Hero", "human", "priest")
+	player.login("Hero")
+
+	// Wait for the first update so that the room's loot spawns
+	game.tick(1)
+	player.do("take concotion")
+	player.expectSaw("You took")
+	player.do("take purify")
+	player.expectSaw("You took")
+	player.do("take focus")
+	player.expectSaw("You took")
+	player.do("equip focus in main hand")
+
+	// Using an item resolves on the next update
+	player.do("use concotion")
+	game.tick(1)
+	player.expectSawAll(
+		"Hero used Concotion!",
+		"Hero received a Blessing of Might!",
+		"Hero received a Debuff!",
+		"Hero has been poisoned!",
+	)
+
+	player.do("use purify")
+	player.do("prepare purify")
+	player.expectSaw("You prepared Purify")
+
+	// Purify removes the ailments but leaves the boon
+	player.do("cast purify on hero")
+	game.tick(1)
+	player.expectSawAll("Hero cast Purify", "Hero is no longer poisoned.", "Hero's Debuff expired.")
+	player.expectNotSaw("Hero's Blessing of Might expired.")
+
+	// The blessing runs out on its own 10 updates after the Concotion was used
+	game.tick(10)
+	player.expectSaw("Hero's Blessing of Might expired.")
 }
