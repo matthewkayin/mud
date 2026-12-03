@@ -9,7 +9,7 @@ import (
 var MENU_WORLD_ENTRIES_NPCS = map[string]MenuEntry {
 	"talk": {
 		usage: "talk [to <npc>] [about <subject>]",
-		description: "Talk to an NPC. You can initiate a conversation by typing 'talk to <npc>'. From there you can continue talking to the NPC by typing 'talk about <subject>'. The blue words in NPC dialog indicate subjects of conversation that you can have with that NPC.",
+		description: "Talk to an NPC. You can initiate a conversation by typing 'talk to <npc>'. From there you can continue talking to the NPC by typing 'talk about <subject>'. The blue words in NPC dialog indicate subjects of conversation that you can have with that NPC. You can also click a blue word to talk about it.",
 		categories: []string { "social" },
 		handler: func (gamestate *GameState, player *Player, args []string) bool {
 			if len(args) == 0 {

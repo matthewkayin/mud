@@ -62,6 +62,26 @@ export const Terminal = ({ prompt, lines, command, setCommand, history, historyI
     setIsFocused(false);
   };
 
+  // Submits a command and clears the prompt
+  const submitCommand = (rawCommand: string) => {
+    const sanitizedCommand = sanitizeLine(rawCommand);
+    if (sanitizedCommand.length > 0) {
+      onSubmit(sanitizedCommand);
+      setShouldScrollToBottom(true);
+    }
+    setCommand('');
+  };
+
+  // Clicking a dialog subject asks the NPC about it, as if the player typed the command
+  const onDialogClick = (subject: string) => {
+    // Don't send a command when the player is selecting text to copy it
+    const selection = window.getSelection();
+    if (selection !== null && selection.toString().length > 0) {
+      return;
+    }
+    submitCommand(`talk about ${subject.toLowerCase()}`);
+  };
+
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (!isFocused) {
       return;
@@ -99,12 +119,7 @@ export const Terminal = ({ prompt, lines, command, setCommand, history, historyI
 
     // Handle submit
     if (event.key === 'Enter') {
-      const sanitizedCommand = sanitizeLine(command);
-      if (sanitizedCommand.length > 0) {
-        onSubmit(sanitizedCommand);
-        setShouldScrollToBottom(true);
-      }
-      setCommand('');
+      submitCommand(command);
       return;
     }
 
@@ -145,7 +160,7 @@ export const Terminal = ({ prompt, lines, command, setCommand, history, historyI
         ref={contentsContainerRef}
         onScroll={onScroll}
       >
-        {lines.map(textLineToParagraph)}
+        {lines.map((line, index) => textLineToParagraph(line, index, onDialogClick))}
       </div>
     </div>
   )

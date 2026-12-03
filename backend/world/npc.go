@@ -336,7 +336,7 @@ func (npc *Npc) injectDialogSubjectsIntoString(message string) string {
 
 		_, isSubject := npc.data.dialog[lowercaseWord]
 		if isSubject {
-			words[index] = fmt.Sprintf("<b>%s</b>", words[index])
+			words[index] = fmt.Sprintf("<d>%s</d>", words[index])
 		}
 	}
 

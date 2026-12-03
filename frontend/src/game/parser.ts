@@ -1,8 +1,10 @@
-import { TextColor } from './text_color';
+import { TextColor, DIALOG_TAG } from './text_color';
 
 export type TextToken = {
   text: string;
   color: TextColor;
+  // True for an NPC dialog subject, which the terminal makes clickable
+  isDialog: boolean;
 }
 
 type TextTag = {
@@ -34,7 +36,7 @@ function findNextTag(line: string): TextTag | null {
 
       // Once we found the closing bracket, get the tag name and make sure it's a valid tag
       const tag = index + 1 === closeBracketIndex ? '' : line.substring(index + 1, closeBracketIndex);
-      const isValidTag = Object.values(TextColor).some((value) => value === tag);
+      const isValidTag = tag === DIALOG_TAG || Object.values(TextColor).some((value) => value === tag);
       if (!isValidTag) {
         return null;
       }
@@ -73,6 +75,7 @@ export function parseLine(line: string): TextToken[] {
       tokens.push({
         text: line,
         color: TextColor.WHITE,
+        isDialog: false,
       });
       break;
     }
@@ -81,15 +84,18 @@ export function parseLine(line: string): TextToken[] {
     if (tag.textBefore.length !== 0) {
       tokens.push({
         text: tag.textBefore,
-        color: TextColor.WHITE
+        color: TextColor.WHITE,
+        isDialog: false,
       });
     }
 
     // Take part inside the tag
     if (tag.textInside.length !== 0) {
+      const isDialog = tag.tag === DIALOG_TAG;
       tokens.push({
         text: tag.textInside,
-        color: tag.tag as TextColor,
+        color: isDialog ? TextColor.BLUE : tag.tag as TextColor,
+        isDialog: isDialog,
       });
     }
 
