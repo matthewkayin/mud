@@ -5,6 +5,7 @@ import (
 	"log"
 	"mud/util"
 	"slices"
+	"strings"
 
 	"github.com/mmcdole/lunar"
 )
@@ -319,4 +320,92 @@ func (npc *Npc) callUpdate(world *World) {
 	// Call hook
 	functionDesc := npc.getFunctionDesc("update")
 	world.ScriptCall(npc.data.update.Value(), functionDesc, selfLuaHandle, npc.instance)
+}
+
+// DIALOG
+
+func (npc *Npc) injectDialogSubjectsIntoString(message string) string {
+	words := strings.Split(message, " ")
+	for index := range len(words) {
+		word := words[index]
+
+		// Leading and trailing punctuation (such as the period in "rumors.") stays outside the tag
+		firstLetterIndex := strings.IndexFunc(word, isAsciiLetter)
+		if firstLetterIndex == -1 {
+			continue
+		}
+		lastLetterIndex := strings.LastIndexFunc(word, isAsciiLetter)
+		prefix := word[:firstLetterIndex]
+		subject := word[firstLetterIndex:lastLetterIndex + 1]
+		suffix := word[lastLetterIndex + 1:]
+
+		lowercaseSubject := strings.ToLower(subject)
+
+		// "hail" and "default" are not linked
+		if lowercaseSubject == NPC_DIALOG_KEY_HAIL || lowercaseSubject == NPC_DIALOG_KEY_DEFAULT {
+			continue
+		}
+
+		_, isSubject := npc.data.dialog[lowercaseSubject]
+		if isSubject {
+			words[index] = fmt.Sprintf("%s<d>%s</d>%s", prefix, subject, suffix)
+		}
+	}
+
+	return strings.Join(words, " ")
+}
+
+func isAsciiLetter(c rune) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+}
+
+func (npc *Npc) sayToPlayer(world *World, playerKey string, message string) {
+	world.MessagePlayer(playerKey, fmt.Sprintf("<y>%s</y>: %s", npc.Name, npc.injectDialogSubjectsIntoString(message)))
+}
+
+func (npc *Npc) sayToRoom(world *World, message string) {
+	world.MessageRoom(npc.Room, fmt.Sprintf("<y>%s</y>: %s", npc.Name, npc.injectDialogSubjectsIntoString(message)))
+}
+
+func (npc *Npc) narrateToPlayer(world *World, playerKey string, message string) {
+	world.MessagePlayer(playerKey, npc.injectDialogSubjectsIntoString(message))
+}
+
+func (npc *Npc) narrateToRoom(world *World, message string) {
+	world.MessageRoom(npc.Room, npc.injectDialogSubjectsIntoString(message))
+}
+
+func (npc *Npc) HandleDialog(world *World, playerMobHandle MobHandle, playerKey string, subject string) {
+	if len(npc.data.dialog) == 0 {
+		world.MessagePlayer(playerKey, fmt.Sprintf("<y>%s</y> doesn't seem interested in talking.", npc.Name))
+		return
+	}
+
+	var handler *lua.Function
+	var exists bool
+
+	handler, exists = npc.data.dialog[subject]
+	if !exists {
+		handler, exists = npc.data.dialog[NPC_DIALOG_KEY_DEFAULT]
+		if !exists {
+			log.Printf("warn - NPC has non-empty dialog but no 'default' dialog.")
+			return
+		}
+	}
+
+	// Get NPC lua handle
+	selfLuaHandle, ok := world.GetMobLuaHandle(npc.mobHandle)
+	if !ok {
+		return
+	}
+
+	// Get player mob handle
+	playerLuaHandle, ok := world.GetMobLuaHandle(playerMobHandle)
+	if !ok {
+		return
+	}
+
+	// Call hook
+	functionDesc := npc.getFunctionDesc(fmt.Sprintf("dialog.%s", subject))
+	world.ScriptCall(handler.Value(), functionDesc, selfLuaHandle, npc.instance, playerLuaHandle)
 }

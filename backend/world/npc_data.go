@@ -11,6 +11,9 @@ import (
 
 const NPC_DATA_FOLDER = "npcs"
 
+const NPC_DIALOG_KEY_HAIL = "hail"
+const NPC_DIALOG_KEY_DEFAULT = "default"
+
 type NpcDisposition int
 const (
 	NPC_DISPOSITION_NEUTRAL NpcDisposition = iota
@@ -57,6 +60,7 @@ type NpcData struct {
 	startingDisposition NpcDisposition
 	init *lua.Function
 	update *lua.Function
+	dialog map[string]*lua.Function
 }
 
 func (world *World) loadNpcData() []ScriptProblem {
@@ -164,15 +168,30 @@ func (parser *ScriptParser) parserNpc(world *World, table *lua.Table, id string)
 		}
 	}
 
-	// Behavior
+	// Starting disposition
 	dispositionString := parser.getString(table, "starting_disposition")
 	npcData.startingDisposition, ok = util.EnumFromString(dispositionString, NPC_DISPOSITION_COUNT)
 	if !ok {
 		parser.addProblem("starting_disposition", fmt.Errorf("disposition value '%s' is not a valid NPC disposition", dispositionString))
 	}
 
+	// Behavior functions
 	npcData.init = parser.getOptionalFunction(table, "init")
 	npcData.update = parser.getOptionalFunction(table, "update")
+
+	// Dialog
+	npcData.dialog = parser.getNpcDialog(table, "dialog")
+	if len(npcData.dialog) != 0 {
+		_, hasHail := npcData.dialog[NPC_DIALOG_KEY_HAIL]
+		if !hasHail {
+			parser.addProblem("dialog", fmt.Errorf("dialog table is missing 'hail' dialog option."))
+		}
+
+		_, hasDefault := npcData.dialog[NPC_DIALOG_KEY_DEFAULT]
+		if !hasDefault {
+			parser.addProblem("dialog", fmt.Errorf("dialog table is missing 'default' dialog option."))
+		}
+	}
 
 	parser.reportUnreadFields()
 
@@ -181,4 +200,76 @@ func (parser *ScriptParser) parserNpc(world *World, table *lua.Table, id string)
 	}
 
 	return npcData
+}
+
+
+func (parser *ScriptParser) getNpcDialog(table *lua.Table, key string) map[string]*lua.Function {
+	dialog := make(map[string]*lua.Function)
+
+	dialogTable := parser.getOptionalTable(table, key)
+	if dialogTable == nil {
+		return dialog
+	}
+
+	err := parser.forEachField(dialogTable, func (dialogKey lua.Value, dialogValue lua.Value) bool {
+		// Validate that key is a string
+		dialogSubject, ok := dialogKey.AsString()
+		if !ok {
+			parser.addProblem(key, fmt.Errorf("Keys in the dialog table must be strings."))
+			return true
+		}
+
+		// Validate that verb is lowercase and alphabetic
+		for index := range len(dialogSubject) {
+			c := dialogSubject[index]
+			if c < 'a' || c > 'z' {
+				parser.addProblem(key, fmt.Errorf("Unexpected char '%c' in dialog subject %s.", c, dialogSubject))
+				break
+			}
+		}
+
+		// Validate that the value is a table
+		dialogValueTable, ok := dialogValue.AsTable()
+		if !ok {
+			parser.addProblem(key, fmt.Errorf("Dialog table value of '%s' is not a table, but it should be.", dialogSubject))
+		}
+
+		// Get dialog handler
+		handler := parser.getFunction(dialogValueTable, "handler")
+
+		// Get dialog aliases
+		aliasesTable := parser.getOptionalTable(dialogValueTable, "aliases")
+		aliases := []string { dialogSubject }
+		if aliasesTable != nil {
+			aliasCount := parser.rawLen(aliasesTable)
+			for index := 1; index <= aliasCount; index++ {
+				aliasField := parser.rawGetIndex(aliasesTable, index)
+				aliasString, ok := aliasField.AsString()
+				if !ok {
+					parser.addProblem("aliases", fmt.Errorf("dialog aliases must be strings."))
+					continue
+				}
+
+				aliases = append(aliases, aliasString)
+			}
+		}
+
+		// Add the handler to the dialog table for each alias
+		for _, alias := range aliases {
+			_, exists := dialog[alias]
+			if exists {
+				parser.addProblem("dialog", fmt.Errorf("duplicate dialog alias '%s'.", alias))
+				continue
+			}
+
+			dialog[alias] = handler
+		}
+
+		return true
+	})
+	if err != nil {
+		parser.addProblem(key, fmt.Errorf("Error while iterating through dialog table: %s", err.Error()))
+	}
+
+	return dialog
 }

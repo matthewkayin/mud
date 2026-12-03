@@ -8,6 +8,9 @@ export const TextColor = {
 };
 export type TextColor = typeof TextColor[keyof typeof TextColor];
 
+// Marks an NPC dialog subject, which is shown blue and can be clicked to ask about it
+export const DIALOG_TAG = 'd';
+
 export const TEXT_COLOR_VALUES = {
   [TextColor.WHITE]: '#fff',
   [TextColor.RED]: '#ff0000',

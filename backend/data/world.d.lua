@@ -263,6 +263,32 @@ function world.npc_get_highest_threat(handle) end
 ---@return bool
 function world.npc_has_threats(handle) end
 
+--- Sends a narration message to the specified player
+---
+---@param npc MobHandle
+---@param player MobHandle
+---@param message string
+function world.npc_narrate_to_player(npc, player, message) end
+
+--- Sends a narration message to the room
+---
+---@param npc MobHandle
+---@param message string
+function world.npc_narrate_to_room(npc, message) end
+
+--- Sends a dialog message to the specified player
+---
+---@param npc MobHandle
+---@param player MobHandle
+---@param message string
+function world.npc_say_to_player(npc, player, message) end
+
+--- Sends a dialog message to the room
+---
+---@param npc MobHandle
+---@param message string
+function world.npc_say_to_room(npc, message) end
+
 --- Sets the NPC's disposition
 ---
 ---@param handle MobHandle
@@ -286,23 +312,6 @@ function world.player_get_race(player) end
 ---@param handle MobHandle
 ---@param amount integer
 function world.player_grant_experience(handle, amount) end
-
---- Sends a dialog message to a specified player.
---- Dialog messages are prefixed with the speakers name:
---- i.e. "Troll: 'This is a message'"
----
----@param speaker MobHandle
----@param player MobHandle
----@param message string
-function world.say_to_player(speaker, player, message) end
-
---- Sends a dialog message to the speaker's room.
---- Dialog messages are prefixed with the speakers name:
---- i.e. "Troll: 'This is a message'"
----
----@param speaker MobHandle
----@param message string
-function world.say_to_room(speaker, message) end
 
 --- Returns the number of ticks that will occur in X minutes
 ---

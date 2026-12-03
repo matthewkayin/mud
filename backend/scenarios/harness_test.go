@@ -45,9 +45,9 @@ const TEST_CLIENT_INBOX_SIZE = 4096
 // Scripts every fixture world shares. A fixture world's own files are laid over these
 const TEST_BASE_WORLD_FOLDER = "testdata/base"
 
-// Matches only the color tags, which are the client's TextColor values in frontend/src/game/text_color.ts, so that
-// other text in angle brackets (such as "<target>" in usage messages) is kept
-var testColorTagPattern = regexp.MustCompile(`</?[wrgbyp]>`)
+// Matches only the text tags, which are the client's TextColor values and DIALOG_TAG in
+// frontend/src/game/text_color.ts, so that other text in angle brackets (such as "<target>" in usage messages) is kept
+var testColorTagPattern = regexp.MustCompile(`</?[wrgbypd]>`)
 
 // Loads the world in worldFolder (relative to backend/scenarios) on top of the base world, seeds its RNG, and points
 // character saves at a temporary folder. Fails the test if the world data has any errors

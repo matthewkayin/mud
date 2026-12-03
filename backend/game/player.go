@@ -22,6 +22,10 @@ type Player struct {
 
 	character *world.Character
 	mobHandle world.MobHandle
+
+	isTalking bool
+	talkingToNpcHandle world.MobHandle
+
 	isMinimapDirty bool
 	isInventoryDirty bool
 	// The room mobs last sent to the client, so they are only sent again when they change

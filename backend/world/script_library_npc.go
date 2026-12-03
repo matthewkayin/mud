@@ -7,6 +7,71 @@ import (
 )
 
 var SCRIPT_LIBRARY_NPC = map[string]lua.NativeFunc {
+	// Sends a dialog message to the specified player
+	//
+	// @param npc MobHandle
+	// @param player MobHandle
+	// @param message string
+	"npc_say_to_player": func(frame lua.Frame) lua.Outcome {
+		npc := frameGetNpcArg(&frame, 0)
+		player := frameGetPlayerArg(&frame, 1)
+		message, ok := frame.String(2)
+		if !ok {
+			frame.ThrowArgTypeError(2, lua.StringKind)
+		}
+
+		npc.Npc.sayToPlayer(__world, player.Character.PlayerKey, message)
+		return frame.Return()
+	},
+
+	// Sends a dialog message to the room
+	//
+	// @param npc MobHandle
+	// @param message string
+	"npc_say_to_room": func(frame lua.Frame) lua.Outcome {
+		npc := frameGetNpcArg(&frame, 0)
+		message, ok := frame.String(1)
+		if !ok {
+			frame.ThrowArgTypeError(1, lua.StringKind)
+		}
+
+		npc.Npc.sayToRoom(__world, message)
+		return frame.Return()
+	},
+
+	// Sends a narration message to the specified player
+	//
+	// @param npc MobHandle
+	// @param player MobHandle
+	// @param message string
+	"npc_narrate_to_player": func(frame lua.Frame) lua.Outcome {
+		npc := frameGetNpcArg(&frame, 0)
+		player := frameGetPlayerArg(&frame, 1)
+		message, ok := frame.String(2)
+		if !ok {
+			frame.ThrowArgTypeError(2, lua.StringKind)
+		}
+
+		npc.Npc.narrateToPlayer(__world, player.Character.PlayerKey, message)
+		return frame.Return()
+	},
+
+	// Sends a narration message to the room
+	//
+	// @param npc MobHandle
+	// @param message string
+	"npc_narrate_to_room": func(frame lua.Frame) lua.Outcome {
+		npc := frameGetNpcArg(&frame, 0)
+		message, ok := frame.String(1)
+		if !ok {
+			frame.ThrowArgTypeError(1, lua.StringKind)
+		}
+
+		npc.Npc.narrateToRoom(__world, message)
+		return frame.Return()
+	},
+
+
 	// Returns the NPC's disposition
 	//
 	// @param handle MobHandle

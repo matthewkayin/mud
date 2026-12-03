@@ -99,8 +99,8 @@ export const View = ({ mode, isInWorld, chatLines, inventory, equipment, roomMob
   return (
     <div className="view" ref={containerRef} onScroll={onScroll}>
       {isInWorld && !isTable && <div className="view-preformatted">{textLineToParagraph(formatViewHeader(VIEW_TITLES[mode], VIEW_WIDTH), 0)}</div>}
-      {isInWorld && !isTable && lines.map(textLineToParagraph)}
-      {isInWorld && isTable && <div className="view-preformatted">{lines.map(textLineToParagraph)}</div>}
+      {isInWorld && !isTable && lines.map((line, index) => textLineToParagraph(line, index))}
+      {isInWorld && isTable && <div className="view-preformatted">{lines.map((line, index) => textLineToParagraph(line, index))}</div>}
     </div>
   );
 };
