@@ -479,7 +479,7 @@ func (mob *Mob) damage(attackerHandle MobHandle, damage int32) {
 
 // Returns the amount of damage dealt
 func (mob *Mob) magicDamage(attacker *Mob, baseDamage int32) int32 {
-	damage := max(1, baseDamage + attacker.Stat(STAT_MAGIC_DAMAGE) - mob.Stat(STAT_MAGIC_RESISTANCE))
+	damage := max(1, baseDamage + attacker.Stat(STAT_MAGIC_POWER) - mob.Stat(STAT_MAGIC_RESISTANCE))
 	mob.damage(attacker.Handle, damage)
 
 	return damage
@@ -495,7 +495,7 @@ func (mob *Mob) heal(amount int32) int32 {
 
 // Returns the amount of HP healed
 func (mob *Mob) magicHeal(world *World, caster *Mob, baseHealing int32) int32 {
-	healing := mob.heal(baseHealing + caster.Stat(STAT_MAGIC_DAMAGE))
+	healing := mob.heal(baseHealing + caster.Stat(STAT_MAGIC_POWER))
 
 	// Raise threat on the healer
 	// Mobs raise their threat on the healer if the person being healed is considered a threat by the enemy mob

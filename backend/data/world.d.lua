@@ -78,7 +78,8 @@ world.Stat = {
 	DEFLECTION = "Deflection",
 	DEFLECTION_AMOUNT = "Deflection Amount",
 	RESISTANCE = "Resistance",
-	MAGIC_DAMAGE = "Magic Damage",
+	DAMAGE = "Damage",
+	MAGIC_POWER = "Magic Power",
 	MAGIC_RESISTANCE = "Magic Resistance",
 	FOCUS = "Focus",
 }

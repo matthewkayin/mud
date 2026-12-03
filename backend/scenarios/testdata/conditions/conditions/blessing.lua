@@ -10,7 +10,7 @@ condition.effects = {
     {
         type = world.ConditionEffectType.STAT_CHANGE,
         stats = {
-            [world.Stat.MAGIC_DAMAGE] = 4
+            [world.Stat.MAGIC_POWER] = 4
         },
     }
 }

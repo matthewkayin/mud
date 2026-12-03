@@ -38,6 +38,19 @@ type CharacterSheet struct {
 	Class *ClassData
 }
 
+// A weapon the character attacks with, listed once however many attacks it makes
+// HasWeaponSlot is false for the unarmed attack, whose ItemName is empty
+// Damage and Penetration are for each attack, with the character's STAT_DAMAGE already added
+type CharacterWeapon struct {
+	HasWeaponSlot bool
+	WeaponSlot EquipmentSlot
+	ItemName string
+	IsTwoHanded bool
+	Damage int32
+	Penetration int32
+	AttacksPerRound int32
+}
+
 func (world *World) NewCharacter(playerKey string, characterSheet *CharacterSheet) *Character {
 	character := &Character{}
 
@@ -85,40 +98,68 @@ func (character *Character) InventoryCapacity() int32 {
 	return INVENTORY_CAPACITY_PLAYER
 }
 
-func (character *Character) GetAttacks() []MobAttack {
-	attacks := make([]MobAttack, 0, 2)
+// Each weapon the character attacks with, once, with the damage and penetration of each of its attacks
+// The off hand attacks only when the main hand isn't two-handed, and the character attacks unarmed only when neither
+// hand holds a weapon and at least one hand is free
+func (character *Character) GetWeapons() []CharacterWeapon {
+	weapons := make([]CharacterWeapon, 0, 2)
+	damageBonus := character.Stats.Values[STAT_DAMAGE]
 
-	// Main hand attack
+	// Main hand weapon
 	mainItem := character.Equipment.Get(EQUIPMENT_SLOT_MAIN_HAND)
 	if mainItem != nil && mainItem.IsWeapon() {
 		weaponData := mainItem.ItemType.Data.(ItemDataEquipment)
-		attacks = append(attacks, MobAttack {
-			damage: weaponData.damage + (character.Attribute(ATTR_STR) / 2),
-			penetration: weaponData.penetration,
-			hasWeaponSlot: true,
-			weaponSlot: EQUIPMENT_SLOT_MAIN_HAND,
+		weapons = append(weapons, CharacterWeapon {
+			HasWeaponSlot: true,
+			WeaponSlot: EQUIPMENT_SLOT_MAIN_HAND,
+			ItemName: mainItem.NameWithCondition(),
+			IsTwoHanded: mainItem.IsTwoHandedWeapon(),
+			Damage: weaponData.damage + damageBonus,
+			Penetration: weaponData.penetration,
+			AttacksPerRound: 1,
 		})
 	}
 
-	// Off-hand attack
+	// Off-hand weapon
 	offItem := character.Equipment.Get(EQUIPMENT_SLOT_OFF_HAND)
 	mainHandIsTwoHanded := mainItem != nil && mainItem.IsTwoHandedWeapon()
 	if !mainHandIsTwoHanded && offItem != nil && offItem.IsWeapon() {
 		weaponData := offItem.ItemType.Data.(ItemDataEquipment)
-		attacks = append(attacks, MobAttack {
-			damage: weaponData.damage + (character.Attribute(ATTR_STR) / 4),
-			penetration: weaponData.penetration,
-			hasWeaponSlot: true,
-			weaponSlot: EQUIPMENT_SLOT_OFF_HAND,
+		weapons = append(weapons, CharacterWeapon {
+			HasWeaponSlot: true,
+			WeaponSlot: EQUIPMENT_SLOT_OFF_HAND,
+			ItemName: offItem.NameWithCondition(),
+			Damage: (weaponData.damage + damageBonus) / 2,
+			Penetration: weaponData.penetration,
+			AttacksPerRound: 1,
 		})
 	}
 
-	// Unarmed attack, added only if main and off hand both did not produce an attack and character has a free hand
-	if len(attacks) == 0 && (mainItem == nil || offItem == nil) {
-		attacks = append(attacks, MobAttack {
-			damage: character.Attribute(ATTR_STR) / 2,
-			penetration: 0,
+	// Unarmed, only if main and off hand both did not produce a weapon and character has a free hand
+	if len(weapons) == 0 && (mainItem == nil || offItem == nil) {
+		weapons = append(weapons, CharacterWeapon {
+			Damage: damageBonus,
+			Penetration: 0,
+			AttacksPerRound: 1,
 		})
+	}
+
+	return weapons
+}
+
+// One attack per weapon for each of its AttacksPerRound
+func (character *Character) GetAttacks() []MobAttack {
+	weapons := character.GetWeapons()
+	attacks := make([]MobAttack, 0, len(weapons))
+	for _, weapon := range weapons {
+		for _ = range weapon.AttacksPerRound {
+			attacks = append(attacks, MobAttack {
+				damage: weapon.Damage,
+				penetration: weapon.Penetration,
+				hasWeaponSlot: weapon.HasWeaponSlot,
+				weaponSlot: weapon.WeaponSlot,
+			})
+		}
 	}
 
 	return attacks
@@ -180,7 +221,8 @@ func (character *Character) calculateStats() {
 	stats.Values[STAT_DEFLECTION] = 0
 	stats.Values[STAT_DEFLECTION_AMOUNT] = 40
 	stats.Values[STAT_RESISTANCE] = 0
-	stats.Values[STAT_MAGIC_DAMAGE] = attributes.Values[ATTR_FTH] / 2
+	stats.Values[STAT_DAMAGE] = attributes.Values[ATTR_STR] / 2
+	stats.Values[STAT_MAGIC_POWER] = attributes.Values[ATTR_FTH] / 2
 	stats.Values[STAT_MAGIC_RESISTANCE] = attributes.Values[ATTR_FTH] / 2
 	stats.Values[STAT_FOCUS] = attributes.Values[ATTR_INT] / 2
 

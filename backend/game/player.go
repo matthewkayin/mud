@@ -158,6 +158,25 @@ func getSocketCharacterSheet(character *world.Character) SocketCharacterSheet {
 		})
 	}
 
+	characterWeapons := character.GetWeapons()
+	weapons := make([]SocketSheetWeapon, 0, len(characterWeapons))
+	for _, weapon := range characterWeapons {
+		slotName := "Unarmed"
+		if weapon.HasWeaponSlot {
+			slotName = weapon.WeaponSlot.String()
+		}
+		if weapon.IsTwoHanded {
+			slotName = "Both Hands"
+		}
+		weapons = append(weapons, SocketSheetWeapon {
+			Slot: slotName,
+			Name: weapon.ItemName,
+			Damage: weapon.Damage,
+			Penetration: weapon.Penetration,
+			AttacksPerRound: weapon.AttacksPerRound,
+		})
+	}
+
 	skills := character.Skills.ToStringArray()
 	if skills == nil {
 		skills = []string{}
@@ -172,6 +191,7 @@ func getSocketCharacterSheet(character *world.Character) SocketCharacterSheet {
 		ExperienceToNextLevel: world.ExpToNextLevel(character.Level),
 		Attributes: attributes,
 		Stats: stats,
+		Weapons: weapons,
 		Skills: skills,
 	}
 }
@@ -185,6 +205,7 @@ func isCharacterSheetEqual(sheet *SocketCharacterSheet, other *SocketCharacterSh
 		sheet.ExperienceToNextLevel == other.ExperienceToNextLevel &&
 		slices.Equal(sheet.Attributes, other.Attributes) &&
 		slices.Equal(sheet.Stats, other.Stats) &&
+		slices.Equal(sheet.Weapons, other.Weapons) &&
 		slices.Equal(sheet.Skills, other.Skills)
 }
 

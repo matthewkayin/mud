@@ -7,8 +7,8 @@ npc.experience_worth = 10
 
 npc.stats = {
     [world.Stat.MAX_HEALTH] = 10,
+    [world.Stat.DAMAGE] = 2,
 }
-npc.damage = 2
 npc.starting_disposition = world.NpcDisposition.NEUTRAL
 
 npc.loot = {

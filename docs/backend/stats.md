@@ -2,7 +2,7 @@
 
 Mobs have two kinds of numbers:
 
-- **Attributes** (`Attribute`, `AttributeBlock`, `backend/world/character_attributes.go`) are a character's primary values: `VIT`, `STR`, `AGI`, `INT`, `FTH`, `LCK`. Only characters have them. They don't affect game rules directly except where noted below (attack damage uses STR, spell slots use INT, loot rolls use LCK).
+- **Attributes** (`Attribute`, `AttributeBlock`, `backend/world/character_attributes.go`) are a character's primary values: `VIT`, `STR`, `AGI`, `INT`, `FTH`, `LCK`. Only characters have them. They don't affect game rules directly except where noted below (STR sets `STAT_DAMAGE`, spell slots use INT, loot rolls use LCK).
 - **Stats** (`Stat`, `StatBlock`, `backend/world/stats.go`) are the derived values that game rules read. Both characters and NPCs have them.
 
 | Stat | Lua key | Meaning |
@@ -17,6 +17,8 @@ Mobs have two kinds of numbers:
 | `STAT_DEFLECTION` | `world.Stat.DEFLECTION` | Chance to deflect an attack. Each point above the attack's penetration adds `MOB_DEFLECTION_PER_POINT` percent. |
 | `STAT_DEFLECTION_AMOUNT` | `world.Stat.DEFLECTION_AMOUNT` | Percent of damage removed on a deflect. |
 | `STAT_RESISTANCE` | `world.Stat.RESISTANCE` | Flat damage reduction on each attack. |
+| `STAT_DAMAGE` | `world.Stat.DAMAGE` | Damage added to each attack. For characters it is STR / 2, added to each weapon's damage (see [mob_actions.md](mob_actions.md#attacks)). An NPC's attacks deal exactly its `DAMAGE`. |
+| `STAT_MAGIC_POWER` | `world.Stat.MAGIC_POWER` | Added to spell damage and healing. For characters it is FTH / 2. |
 | `STAT_MAGIC_RESISTANCE` | `world.Stat.MAGIC_RESISTANCE` | Flat damage reduction on magic damage. |
 | `STAT_FOCUS` | `world.Stat.FOCUS` | Keeping concentration and resisting mental effects such as taunt or charm. |
 

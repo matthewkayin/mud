@@ -41,6 +41,17 @@ export type SheetValue = {
   percent: boolean;
 };
 
+// A weapon the character attacks with, with the damage and penetration of each of its attacks
+// slot is 'Main Hand', 'Off Hand', 'Both Hands' for a two-handed weapon, or 'Unarmed', when name is empty
+// attacks is how many attacks the weapon makes each round
+export type SheetWeapon = {
+  slot: string;
+  name: string;
+  damage: number;
+  penetration: number;
+  attacks: number;
+};
+
 // exp is the experience earned toward the next level, out of expNext
 export type CharacterSheet = {
   name: string;
@@ -51,6 +62,7 @@ export type CharacterSheet = {
   expNext: number;
   attributes: SheetValue[];
   stats: SheetValue[];
+  weapons: SheetWeapon[];
   skills: string[];
 };
 
