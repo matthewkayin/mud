@@ -119,9 +119,12 @@ func TestHealingAggro(test *testing.T) {
 	priest.do("take heal book")
 	priest.do("take focus")
 	priest.do("equip focus in main hand")
+	// Spells can only be learned and prepared in a safe zone
+	priest.do("north")
 	priest.do("use heal book")
 	priest.do("prepare heal")
 	priest.expectSaw("You prepared Heal")
+	priest.do("south")
 
 	// Give the dummy a chance to attack
 	game.tick(5)
@@ -178,9 +181,12 @@ func TestHealingAggroOnlyFromHealingThreats(test *testing.T) {
 	priest.do("take heal book")
 	priest.do("take focus")
 	priest.do("equip focus in main hand")
+	// Spells can only be learned and prepared in a safe zone
+	priest.do("north")
 	priest.do("use heal book")
 	priest.do("prepare heal")
 	priest.expectSaw("You prepared Heal")
+	priest.do("south")
 
 	// Hero attacks the dummy once, then stops so that the dummy isn't killed. The dummy now has Hero as a threat
 	hero.do("attack dummy")

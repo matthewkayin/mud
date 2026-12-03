@@ -62,6 +62,30 @@ var MENU_WORLD_TOPICS_GENERAL = map[string]MenuHelpTopic {
 }
 
 var MENU_WORLD_ENTRIES_GENERAL = map[string]MenuEntry {
+	"pray": {
+		usage: "pray",
+		description: "Pray to the gods. If a shrine is in the room, praying will restore your MP and cleanse you of all conditions.",
+		categories: []string { "general" },
+		handler: func (gamestate *GameState, player *Player, args []string) bool {
+			playerMob := gamestate.world.Mobs.Get(player.mobHandle)
+			if playerMob.IsInCombat(gamestate.world) {
+				player.send("You're in combat! You pray to the gods for your life.")
+				return true
+			}
+
+			room := &gamestate.world.Rooms[player.character.Room]
+			if !room.HasShrine() {
+				player.send("There is no shrine here, but you take a moment to pray to the gods anyways.")
+				return true
+			}
+
+			player.send("You pray at the shrine and feel the grace of the gods restore your soul.")
+			playerMob.Mana = playerMob.Stat(world.STAT_MAX_MANA)
+			playerMob.RemoveAllConditions(gamestate.world)
+			return true
+		},
+	},
+
 	"logout": {
 		usage: "logout",
 		description: "Logout of the world",
@@ -163,6 +187,21 @@ func describeRoomToPlayer(gamestate *GameState, player *Player, room *world.Room
 		player.send(fmt.Sprintf("Exits: %s", util.CombineNames(exitNames)))
 	}
 
+	// Send the list of chests
+	if len(room.Chests) != 0 {
+		chestNames := make([]string, 0, len(room.Chests))
+		for index := range len(room.Chests) {
+			chestNames = append(chestNames, room.Chests[index].Name)
+		}
+
+		player.send(fmt.Sprintf("You see %s.", util.CombineNames(chestNames)))
+	}
+
+	// Describe the shrine
+	if room.HasShrine() {
+		player.send(room.ShrineDescription)
+	}
+
 	// Send the list of occupants
 	if len(room.Occupants) > 1 {
 		occupantCount := len(room.Occupants) - 1
@@ -188,14 +227,9 @@ func describeRoomToPlayer(gamestate *GameState, player *Player, room *world.Room
 		}
 	}
 
-	// Send the list of chests
-	if len(room.Chests) != 0 {
-		chestNames := make([]string, 0, len(room.Chests))
-		for index := range len(room.Chests) {
-			chestNames = append(chestNames, room.Chests[index].Name)
-		}
-
-		player.send(fmt.Sprintf("You see %s.", util.CombineNames(chestNames)))
+	// Tell them if it's a safe zone
+	if room.IsSafeZone() {
+		player.send("This is a <g>Safe Zone</g>. You will regain HP while you stay here.")
 	}
 }
 

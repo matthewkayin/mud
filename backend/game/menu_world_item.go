@@ -320,6 +320,13 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 						return true
 					}
 
+					// Check that they are in a safe zone
+					room := &gamestate.world.Rooms[player.character.Room]
+					if !room.IsSafeZone() {
+						player.send("You must be in a safe zone to learn spells.")
+						return true
+					}
+
 					player.character.SpellsKnown = append(player.character.SpellsKnown, spellbookData.Spell)
 					player.character.Inventory.RemoveItem(gamestate.world, index)
 					player.send(fmt.Sprintf("You learned <g>%s</g>!", spellbookData.Spell.Name))
