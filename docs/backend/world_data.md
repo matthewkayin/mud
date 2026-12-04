@@ -149,7 +149,8 @@ A room file describes what is in a room, not where the room is. `layout.json` pl
 | `interactions` | table | Optional. Maps a lowercase verb to a function `(state, player, arg)` that runs when a player in the room types that verb. |
 | `reset` | function | Optional. Called each time the room resets, every 5 minutes. |
 | `loot` | array | Optional. Items the room restocks on reset. It is a list of entries, even with one entry: `loot = { { item = "Bread", amount = 12, drop_chance_percent = 100 } }`. Each entry has `item` (an item name), `amount` (an integer or `{ min, max }`), `drop_chance_percent`, and an optional `durability_percent` (an integer or `{ min, max }`, defaults to 100). It is a percent of the item's `max_durability` and can be above 100, which gives a reinforced item (shown with its `reinforced_prefix`). |
-| `npcs` | array | Optional. NPCs that spawn in the room. Each entry has `id` (an NPC id) and an optional `respawn_duration` in world updates (defaults to 5 minutes). Each NPC spawns when the server starts and respawns after it is gone. |
+| `zone` | string | Optional. The room's zone. `"safe"` makes the room a safe zone, where mobs regain 1 HP every update. Wandering NPCs only move between rooms in the same zone. |
+| `npcs` | array | Optional. NPCs that spawn in the room. Each entry has `id` (an NPC id), an optional `respawn_duration` in world updates (defaults to 5 minutes) and an optional `movement` (`world.NpcMovement.*`, defaults to `STATIONARY`). A `WANDER` NPC moves to a random adjacent room in the same zone once a minute while it isn't in combat (see [mob_actions.md](mob_actions.md#wandering)). Each NPC spawns when the server starts and respawns in its spawn room after it is gone. |
 
 Rooms with a `reset` function get a `state` table, which is passed to their interactions.
 
