@@ -15,6 +15,12 @@ var MENU_WORLD_ENTRIES_STEALTH = map[string]MenuEntry {
 				return false
 			}
 
+			// Check if they know how to sneak
+			if player.character.Skills.Has(world.SKILL_SNEAK) {
+				player.send("You don't know how to do that.")
+				return true
+			}
+
 			// Check if they are already hidden
 			playerMob := gamestate.world.Mobs.Get(player.mobHandle)
 			if playerMob.CheckFlag(world.MOB_FLAG_HIDDEN) {
@@ -22,55 +28,36 @@ var MENU_WORLD_ENTRIES_STEALTH = map[string]MenuEntry {
 				return true
 			}
 
-			playerMob.Hide(gamestate.world)
+			// Try to hide
+			hidden := playerMob.Hide(gamestate.world)
+			if hidden {
+				gamestate.world.MessageRoom(playerMob.Room, fmt.Sprintf("<y>%s</y> tried to hide, but they were detected!", playerMob.Name))
+			} else {
+				gamestate.world.MessageRoom(playerMob.Room, fmt.Sprintf("<y>%s</y> disappeared into the shadows.", playerMob.Name))
+			}
+
 			return true
 		},
 	},
 
-	"taunt": {
-		usage: "taunt <target>",
-		description: "Taunt an enemy in the room, provoking it into attacking you instead of your allies. Requires the Taunt skill.",
-		categories: []string { "combat" },
+	"reveal": {
+		usage: "reveal",
+		description: "If you are hidden, reveals yourself to others in the room.",
+		categories: []string { "combat", "stealth" },
 		handler: func (gamestate *GameState, player *Player, args []string) bool {
-			if len(args) == 0 {
+			if len(args) != 0 {
 				return false
 			}
 
-			// Check that the player knows how to taunt
-			if !player.character.Skills.Has(world.SKILL_TAUNT) {
-				player.send("You don't know how to do that.")
-				return true
-			}
-
-			// Find target
-			targetHandle, err := fuzzyFindMob(gamestate, player, args)
-			if err != nil {
-				player.send(err.Error())
-				return true
-			}
-
-			// Check that target is enemy
-			targetMob := gamestate.world.Mobs.Get(targetHandle)
-			if !targetMob.IsEvil() {
-				player.send(fmt.Sprintf("<y>%s</y> is not an enemy.", targetMob.Name))
-				return true
-			}
-
+			// Check if they are already hidden
 			playerMob := gamestate.world.Mobs.Get(player.mobHandle)
-			playerMob.SetModeTaunt(gamestate.world, targetHandle)
+			if !playerMob.CheckFlag(world.MOB_FLAG_HIDDEN) {
+				player.send("You are not hidden right now.")
+				return true
+			}
 
-			return true
-		},
-	},
-
-	"stop": {
-		usage: "stop",
-		description: "Cancel your current action, such as attacking or casting a spell.",
-		categories: []string { "combat" },
-		handler: func (gamestate *GameState, player *Player, args []string) bool {
-			playerMob := gamestate.world.Mobs.Get(player.mobHandle)
-			playerMob.Stop(gamestate.world)
-
+			// Reveal the player
+			playerMob.Reveal(gamestate.world)
 			return true
 		},
 	},

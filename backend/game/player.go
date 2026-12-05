@@ -115,7 +115,7 @@ func (player *Player) sendHeartbeat(gamestate *GameState) {
 
 // One entry per mob in the room, in room.Occupants order, for the client's mobs table
 func getSocketRoomMobs(gamestate *GameState, room *world.Room) []SocketRoomMob {
-	labels := getRoomMobLabels(getRoomMobNames(gamestate, room))
+	labels := getRoomMobLabels(getOccupantNames(gamestate, room.Occupants))
 
 	labelsByHandle := make(map[world.MobHandle]string, len(room.Occupants))
 	for index, handle := range room.Occupants {

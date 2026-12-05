@@ -204,12 +204,13 @@ func describeRoomToPlayer(gamestate *GameState, player *Player, room *world.Room
 		player.send(room.ShrineDescription)
 	}
 
-	// Send the list of occupants
-	if len(room.Occupants) > 1 {
-		occupantCount := len(room.Occupants) - 1
+	// Send the list of visible occupants
+	visibleOccupants := room.VisibleOccupants(gamestate.world)
+	if len(visibleOccupants) > 1 {
+		occupantCount := len(visibleOccupants) - 1
 		occupantNames := make([]string, 0, occupantCount)
 
-		for _, handle := range room.Occupants {
+		for _, handle := range visibleOccupants {
 			// Don't tell the player about themselves
 			if handle == player.mobHandle {
 				continue

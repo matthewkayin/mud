@@ -50,6 +50,24 @@ func (room *Room) HasShrine() bool {
 	return len(room.ShrineDescription) != 0
 }
 
+func (room *Room) FilterOccupants(world *World, filter func (occupant *Mob) bool) []MobHandle {
+	occupants := make([]MobHandle, 0, len(room.Occupants))
+	for _, handle := range room.Occupants {
+		occupant := world.Mobs.Get(handle)
+		if filter(occupant) {
+			occupants = append(occupants, handle)
+		}
+	}
+
+	return occupants
+}
+
+func (room *Room) VisibleOccupants(world *World) []MobHandle {
+	return room.FilterOccupants(world, func (occupant *Mob) bool {
+		return !occupant.CheckFlag(MOB_FLAG_HIDDEN)
+	})
+}
+
 func (room *Room) AddOccupant(handle MobHandle) {
 	room.Occupants = append(room.Occupants, handle)
 }
