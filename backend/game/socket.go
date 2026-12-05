@@ -24,6 +24,8 @@ type SocketPlayerStatus struct {
 	PendingAction bool `json:"action"`
 	// The names of the player's active conditions, sorted by name. Never nil, so no conditions is sent as []
 	Conditions []string `json:"conditions"`
+	// True while the player is hidden (see docs/backend/stealth.md)
+	Hidden bool `json:"hidden"`
 }
 
 type SocketInventoryItem struct {

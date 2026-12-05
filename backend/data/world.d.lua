@@ -200,6 +200,13 @@ function world.mob_get_stat(handle, stat) end
 ---@return bool
 function world.mob_has_condition(mob, condition) end
 
+--- Stops the mob's action and tries to hide it, rolling stealth against the enemies in its room. Says nothing to
+--- the room. Returns true if the mob is now hidden
+---
+---@param mob MobHandle
+---@return boolean
+function world.mob_hide(mob) end
+
 --- Returns true if the mob is dead
 ---
 ---@param handle MobHandle
@@ -233,6 +240,13 @@ function world.mob_magic_damage(caster, target, base_damage) end
 ---@param base_healing integer
 ---@return number
 function world.mob_magic_heal(caster, target, base_healing) end
+
+--- Stops the mob's action and tries to hide it, rolling stealth against the enemies in its room, then tells the
+--- room whether it hid or was detected. Returns true if the mob is now hidden
+---
+---@param mob MobHandle
+---@return boolean
+function world.mob_narrate_hide(mob) end
 
 --- Removes a condition matching the specified type, if the mob has that condition
 ---

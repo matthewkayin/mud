@@ -205,7 +205,8 @@ func describeRoomToPlayer(gamestate *GameState, player *Player, room *world.Room
 	}
 
 	// Send the list of visible occupants
-	visibleOccupants := room.VisibleOccupants(gamestate.world)
+	playerMob := gamestate.world.Mobs.Get(player.mobHandle)
+	visibleOccupants := room.VisibleOccupants(gamestate.world, playerMob)
 	if len(visibleOccupants) > 1 {
 		occupantCount := len(visibleOccupants) - 1
 		occupantNames := make([]string, 0, occupantCount)

@@ -550,7 +550,8 @@ func fuzzyFindMob(gamestate *GameState, player *Player, searchWords []string) (w
 
 	// Fuzzy find the mob
 	room := &gamestate.world.Rooms[player.character.Room]
-	visibleOccupants := room.VisibleOccupants(gamestate.world)
+	playerMob := gamestate.world.Mobs.Get(player.mobHandle)
+	visibleOccupants := room.VisibleOccupants(gamestate.world, playerMob)
 
 	var index int
 	var result FuzzyResult
@@ -564,7 +565,7 @@ func fuzzyFindMob(gamestate *GameState, player *Player, searchWords []string) (w
 	// Handle result
 	switch result {
 		case FUZZY_RESULT_OK:
-			return room.Occupants[index], nil
+			return visibleOccupants[index], nil
 		case FUZZY_RESULT_NOT_FOUND:
 			return world.MobHandle{}, fmt.Errorf("No target in the room matches the name '%s'.", strings.Join(searchWords, " "))
 		case FUZZY_RESULT_AMBIGUOUS:

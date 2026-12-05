@@ -62,9 +62,10 @@ func (room *Room) FilterOccupants(world *World, filter func (occupant *Mob) bool
 	return occupants
 }
 
-func (room *Room) VisibleOccupants(world *World) []MobHandle {
+// The occupants viewer can see, in room.Occupants order
+func (room *Room) VisibleOccupants(world *World, viewer *Mob) []MobHandle {
 	return room.FilterOccupants(world, func (occupant *Mob) bool {
-		return !occupant.CheckFlag(MOB_FLAG_HIDDEN)
+		return viewer.CanSee(occupant)
 	})
 }
 

@@ -1,7 +1,6 @@
 package game
 
 import (
-	"fmt"
 	"mud/world"
 )
 
@@ -16,7 +15,7 @@ var MENU_WORLD_ENTRIES_STEALTH = map[string]MenuEntry {
 			}
 
 			// Check if they know how to sneak
-			if player.character.Skills.Has(world.SKILL_SNEAK) {
+			if !player.character.Skills.Has(world.SKILL_SNEAK) {
 				player.send("You don't know how to do that.")
 				return true
 			}
@@ -29,12 +28,7 @@ var MENU_WORLD_ENTRIES_STEALTH = map[string]MenuEntry {
 			}
 
 			// Try to hide
-			hidden := playerMob.Hide(gamestate.world)
-			if hidden {
-				gamestate.world.MessageRoom(playerMob.Room, fmt.Sprintf("<y>%s</y> tried to hide, but they were detected!", playerMob.Name))
-			} else {
-				gamestate.world.MessageRoom(playerMob.Room, fmt.Sprintf("<y>%s</y> disappeared into the shadows.", playerMob.Name))
-			}
+			playerMob.NarrateHide(gamestate.world)
 
 			return true
 		},

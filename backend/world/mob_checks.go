@@ -106,7 +106,7 @@ func (mob *Mob) rollStealth(world *World) bool {
 	room := &world.Rooms[mob.Room]
 	for index := range len(room.Occupants) {
 		enemy := world.Mobs.Get(room.Occupants[index])
-		if mob.IsEvil() != enemy.IsEvil() {
+		if mob.IsEvil() == enemy.IsEvil() {
 			continue
 		}
 

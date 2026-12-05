@@ -5,6 +5,7 @@ export type PlayerStatus = {
   maxMp: number;
   action: boolean;
   conditions: string[];
+  hidden: boolean;
 };
 
 export type InventoryItem = {

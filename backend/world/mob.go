@@ -218,6 +218,9 @@ func (mob *Mob) isHostileTo(other *Mob) bool {
 	if mob.Handle == other.Handle || mob.isDead() || other.isDead() {
 		return false
 	}
+	if !mob.CanSee(other) {
+		return false
+	}
 	if !mob.IsNpc() {
 		return false
 	}
@@ -348,7 +351,7 @@ func (mob *Mob) Move(world *World, newRoomIndex int) {
 		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> entered the room.", mob.Name))
 	} else {
 		// If mob is hidden, check stealth against the mobs in the new room
-		hidden := mob.Hide(world)
+		hidden := mob.hide(world)
 		if !hidden {
 			world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> tried to sneak into the room, but they were detected!", mob.Name))
 		}
@@ -622,7 +625,6 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 
 func (mob *Mob) spellcast(world *World) bool {
 	mob.alertness = MOB_ALERTNESS_MAX
-	// TODO: mob.SetFlag(MOB_FLAG_HIDDEN, false)
 
 	return mob.onUseOrCast(world, MobOnUseOrCastParams {
 		targetType: mob.spellToCast.TargetType,
@@ -720,7 +722,7 @@ func (mob *Mob) isTargetValid(world *World) bool {
 	switch mob.Target.Type {
 		case MOB_TARGET_MOB: {
 			targetMob, exists := world.Mobs.GetIfExists(mob.Target.Value.(MobHandle))
-			return exists && !targetMob.isDead() && targetMob.Room == mob.Room
+			return exists && !targetMob.isDead() && targetMob.Room == mob.Room && mob.CanSee(targetMob)
 		}
 
 		case MOB_TARGET_ITEM: {
@@ -944,15 +946,33 @@ func (mob *Mob) SetFlag(flag MobFlag, value bool) {
 	}
 }
 
-// Hides the mob
-func (mob *Mob) Hide(world *World) bool {
+// Returns true if mob can see other. A mob can always see itself, and no one else can see a hidden mob
+func (mob *Mob) CanSee(other *Mob) bool {
+	return mob.Handle == other.Handle || !other.CheckFlag(MOB_FLAG_HIDDEN)
+}
+
+// Stops the mob's action and tries to hide it. Returns true if the mob is now hidden
+func (mob *Mob) hide(world *World) bool {
+	mob.SetModeIdle()
+
 	success := mob.rollStealth(world)
 	mob.SetFlag(MOB_FLAG_HIDDEN, success)
 	if !success {
 		mob.escapeChance = 0.0
 	}
-
 	return success
+}
+
+// Calls Hide and narrates the result to the room
+func (mob *Mob) NarrateHide(world *World) bool {
+	hidden := mob.hide(world)
+	if hidden {
+		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> disappeared into the shadows.", mob.Name))
+	} else {
+		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> tried to hide, but they were detected!", mob.Name))
+	}
+
+	return hidden
 }
 
 // Reveals the mob and narrates their reveal
