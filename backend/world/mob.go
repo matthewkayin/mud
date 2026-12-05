@@ -25,6 +25,11 @@ const MOB_TAUNT_COOLDOWN_RATE float32 = 0.1
 // Each point of deflection above the attack's penetration adds this much percent chance to deflect
 const MOB_DEFLECTION_PER_POINT = 5
 
+type MobFlag uint32
+const (
+	MOB_FLAG_HIDDEN MobFlag = 1 << iota
+)
+
 type MobMode int
 const (
 	MOB_MODE_IDLE MobMode = iota
@@ -86,6 +91,7 @@ type Mob struct {
 
 	Mode MobMode
 	Target MobTarget
+	flags MobFlag
 
 	// Created on first use by getLuaHandle so that each mob has one handle userdata
 	luaHandle *lua.UserData
@@ -381,6 +387,9 @@ func (mob *Mob) update(world *World) {
 				break
 			}
 
+			// Exit stealth
+			mob.Unhide(world)
+
 			// Attack
 			targetMob := mob.getTargetMobIfExists(world)
 			attacks := mob.GetAttacks()
@@ -397,6 +406,9 @@ func (mob *Mob) update(world *World) {
 				mob.SetModeIdle()
 				break
 			}
+
+			// Exit stealth
+			mob.Unhide(world)
 
 			// Check if caster has enough mana
 			if mob.Mana < mob.spellToCast.ManaCost {
@@ -425,6 +437,9 @@ func (mob *Mob) update(world *World) {
 		// USE ITEM
 
 		case MOB_MODE_USE_ITEM: {
+			// Exit stealth
+			mob.Unhide(world)
+
 			mob.useItem(world)
 			mob.SetModeIdle()
 		}
@@ -452,6 +467,9 @@ func (mob *Mob) update(world *World) {
 				mob.SetModeIdle()
 				break
 			}
+
+			// Exit stealth
+			mob.Unhide(world)
 
 			// Narrate taunt
 			world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> taunted <y>%s</y>!", mob.Name, targetMob.Name))
@@ -895,5 +913,45 @@ func (mob *Mob) removeConditionsOfKind(world *World, kind ConditionKind) {
 		}
 
 		index++
+	}
+}
+
+// FLAGS
+
+func (mob *Mob) CheckFlag(flag MobFlag) bool {
+	return (mob.flags & flag) == flag
+}
+
+func (mob *Mob) SetFlag(flag MobFlag, value bool) {
+	if value {
+		mob.flags |= flag
+	} else {
+		mob.flags &= ^flag
+	}
+}
+
+// Hides the mob and narrates their hiding
+// This function will always
+func (mob *Mob) Hide(world *World) {
+	success := mob.rollStealth(world)
+	mob.SetFlag(MOB_FLAG_HIDDEN, success)
+	if !success {
+		mob.escapeChance = 0.0
+	}
+	if !success {
+		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> tried to hide, but they were detected!", mob.Name))
+		return
+	}
+
+	mob.SetFlag(MOB_FLAG_HIDDEN, true)
+	world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> disappeared into the shadows.", mob.Name))
+}
+
+// Reveals the mob and narrates their reveal
+// Does nothing if the mob is not hidden
+func (mob *Mob) Unhide(world *World) {
+	if mob.CheckFlag(MOB_FLAG_HIDDEN) {
+		mob.SetFlag(MOB_FLAG_HIDDEN, false)
+		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> is no longer hidden.", mob.Name))
 	}
 }

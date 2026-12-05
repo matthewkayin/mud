@@ -8,6 +8,7 @@ const (
 	CHECK_CRIT
 	CHECK_DEFLECT
 	CHECK_TAUNT
+	CHECK_STEALTH
 	CHECK_TYPE_COUNT
 )
 
@@ -15,6 +16,7 @@ const CHECK_CHANCE_MIN float32 = 0.05
 const CHECK_CHANCE_MAX float32 = 0.95
 
 const CHECK_TO_HIT_WEIGHT float32 = 1.0 / 6.0
+const CHECK_STEALTH_WEIGHT float32 = 0.5
 
 func (checkType CheckType) String() string {
 	switch checkType {
@@ -26,6 +28,8 @@ func (checkType CheckType) String() string {
 			return "deflect"
 		case CHECK_TAUNT:
 			return "taunt"
+		case CHECK_STEALTH:
+			return "stealth"
 		default:
 			return "unknown"
 	}
@@ -92,4 +96,30 @@ func (mob *Mob) rollDeflect(world *World, attack MobAttack) bool {
 	deflectChance := (mob.Stat(STAT_DEFLECTION) - attack.penetration) * MOB_DEFLECTION_PER_POINT
 	deflectChance = max(min(deflectChance, 100), 0)
 	return rollCheck(world, CHECK_DEFLECT, float32(deflectChance) / 100.0)
+}
+
+func (mob *Mob) rollStealth(world *World) bool {
+	minChance := CHECK_CHANCE_MAX
+	isEnemyInRoom := false
+
+	// Check each enemy in the room to determine the lowest possible stealth chance to roll against
+	room := &world.Rooms[mob.Room]
+	for index := range len(room.Occupants) {
+		enemy := world.Mobs.Get(room.Occupants[index])
+		if mob.IsEvil() != enemy.IsEvil() {
+			continue
+		}
+
+		isEnemyInRoom = true
+
+		checkWeight := CHECK_STEALTH_WEIGHT * mob.escapeChance * (1.0 - enemy.alertness)
+		chanceAgainstNpc := contestedCheckChance(mob.Stat(STAT_STEALTH), enemy.Stat(STAT_FOCUS), checkWeight)
+		minChance = min(minChance, chanceAgainstNpc)
+	}
+
+	if !isEnemyInRoom {
+		return true
+	}
+
+	return rollCheck(world, CHECK_STEALTH, minChance)
 }

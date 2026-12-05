@@ -32,6 +32,7 @@ var MENU_WORLD_PARAMS = MenuNewParams {
 		MENU_WORLD_ENTRIES_ITEM,
 		MENU_WORLD_ENTRIES_EQUIP,
 		MENU_WORLD_ENTRIES_SPELLS,
+		MENU_WORLD_ENTRIES_STEALTH,
 		makeMoveEntries(),
 	),
 	topics: util.MergeMaps(
