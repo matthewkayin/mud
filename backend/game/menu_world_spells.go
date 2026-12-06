@@ -23,6 +23,9 @@ var MENU_WORLD_TOPICS_SPELLS = map[string]MenuHelpTopic {
 			"Casting a spell also requires that you carry a magic focus in one of your hands.",
 			"Different spells have different cast times. A spell with an 'Instant' cast time will be cast on your next turn after you issue the cast command. Spells with longer cast times must be charged for a number of rounds before they go off.",
 			"If you are attacked while charging a spell, your character will roll a concentration check. If your character fails the check, your spell will be cancelled (though you will not lose any mana). The higher your Focus stat, the more likely you are to maintain concentration. Meanwhile, the more damage you take, the harder it is for you to maintain concentration.",
+			"\n",
+			"=== Spell Scrolls ===",
+			"A spell scroll casts its spell once when you 'use' it and is consumed in the process.",
 		},
 	},
 }

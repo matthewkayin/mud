@@ -305,6 +305,29 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 					playerMob.SetModeUseItem(gamestate.world, item.Id, target)
 				}
 
+				case world.ITEM_KIND_SPELL_SCROLL: {
+					// Anyone can use a scroll, so there are no focus, skill, prepared spell, or mana checks
+					spell := item.Data.(world.ItemDataSpellScroll).Spell
+
+					// Find target. The spell decides what can be targeted
+					target, err := findTarget(gamestate, player, FindTargetParams {
+						targetType: spell.TargetType,
+						userSpecifiedTarget: userSpecifiedTarget,
+						targetWords: targetWords,
+						verb: "cast",
+						noun: "spell",
+						name: spell.Name,
+						validateTarget: spell.ValidateTarget,
+					})
+					if err != nil {
+						player.send(err.Error())
+						return true
+					}
+
+					playerMob := gamestate.world.Mobs.Get(player.mobHandle)
+					playerMob.SetModeUseItem(gamestate.world, item.Id, target)
+				}
+
 				case world.ITEM_KIND_SPELLBOOK: {
 					spellbookData := item.Data.(world.ItemDataSpellbook)
 

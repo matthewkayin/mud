@@ -1,0 +1,9 @@
+{
+    "start": { "x": 0, "y": 0, "z": 0 },
+    "rooms": [
+        { "position": { "x": 0, "y": 0, "z": 0 }, "path": "hallway.lua", "exits": ["north", "east", "south"] },
+        { "position": { "x": 0, "y": -1, "z": 0 }, "path": "arena.lua", "exits": ["south"] },
+        { "position": { "x": 1, "y": 0, "z": 0 }, "path": "bog.lua", "exits": ["west"] },
+        { "position": { "x": 0, "y": 1, "z": 0 }, "path": "garden.lua", "exits": ["north"] }
+    ]
+}

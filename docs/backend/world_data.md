@@ -66,6 +66,9 @@ Item kinds:
 | `CLOTHING` | Outfit | None | Armor |
 | `LIGHT_ARMOR`, `HEAVY_ARMOR` | Outfit | Light Armor, Heavy Armor | Armor |
 | `ACCESSORY` | Accessory | None | Armor |
+| `FOCUS` | Off hand | None | Durability only (`max_durability`, `reinforced_prefix`) |
+| `SPELLBOOK` | Can't be equipped | None (learning checks the spell's `required_skill`) | `spell` |
+| `SPELL_SCROLL` | Can't be equipped | None | `spell` |
 
 Weapon and armor kinds have durability and need these fields:
 
@@ -79,7 +82,7 @@ Kinds with a required skill (all weapons, `SHIELD`, `LIGHT_ARMOR` and `HEAVY_ARM
 Weapon kinds also need `damage` and `penetration`, both integers and not negative.
 
 Armor kinds also need `deflection`, `deflection_bonus` and `resistance` (integers, not negative), plus `evade_modifier`, `sneak_modifier` and `initiative_modifier` (integers). A character's stats add these up over every equipped item with armor data (see [stats.md](stats.md)).
-Each item instance in the game has an `ItemId` that is unique while the server runs. IDs aren't saved: loaded items get new ones. Consumables stack.
+Each item instance in the game has an `ItemId` that is unique while the server runs. IDs aren't saved: loaded items get new ones. Consumables and spell scrolls stack.
 
 #### Consumables
 
@@ -104,6 +107,32 @@ Using an item is a combat action. The `use` command checks the target (calling `
 
 An item target is a `world.ItemTarget`: the item's `ItemId` and its holder, which is a mob (inventory or equipment), a room's floor, or the chests in a room. Chests are matched by searching every chest in the room for the ID, because chest indices change when corpses rot. `Mob.findTargetItem` resolves a target and also checks reach: a floor or chest item must be in the user's current room, and a mob holder other than the user must be in that room. So an item that is picked up, moved or left behind makes the queued use fail.
 
+#### Spellbooks
+
+Items with `kind = world.ItemKind.SPELLBOOK` have a `spell` field: the name of a spell in `spells/`. An unknown name is a load error. Using a spellbook teaches the player its spell right away and removes the book. The player must have the spell's `required_skill`, not already know the spell, and be in a safe zone.
+
+#### Spell scrolls
+
+Items with `kind = world.ItemKind.SPELL_SCROLL` are single-use items that cast a spell. They have a `spell` field: the name of a spell in `spells/`. An unknown name is a load error.
+
+```lua
+local item = {}
+
+item.name = "Scroll of Firebolt"
+item.description = "A single-use magic scroll that launches flames at an enemy."
+item.kind = world.ItemKind.SPELL_SCROLL
+item.price = 100
+item.size = 1
+
+item.spell = "Firebolt"
+
+return item
+```
+
+The spell decides what the scroll can target. `use <scroll> [on <target>]` finds the target with the spell's `target_type` and `validate_target`, exactly as `cast <spell> [on <target>]` would, and sets the mob to `MOB_MODE_USE_ITEM`. On the next world tick, `Mob.useItem` checks that the scroll and target still exist and sets `spellToCast` to the scroll's spell and calls `Mob.spellcast`, which runs the spell's `on_cast`. If the cast succeeds, one scroll is removed. If it fails (the target is gone, or `validate_target` refuses it), the player keeps the scroll.
+
+Anyone can use a scroll. Unlike `cast`, it doesn't need a magic focus, the spell's skill, or the spell known or prepared, and it doesn't cost mana. It also ignores the spell's `cast_time`: it always resolves on the user's next turn, so there's no charging and no concentration check.
+
 Players can also `look at <item> [in <location>]` to see an item's name, kind, description and weapon or armor numbers (not its durability). It finds items the same way, with `fuzzyFindTargetItem` in `backend/game/fuzzy.go`. The location is `inventory`, `room`, an equipment slot, or a container in the room. `in` (in any case) only starts a location when the words after it name one (checked by `splitArgsByItemLocation`), so names containing "in", such as a room detail "light in window", are searched whole. Without a location, `look at` tries, in order: a mob, a container, an exact room detail, an item, and then a sentence of the room description. If items match but are ambiguous, the player is told so instead of the search moving on.
 
 Queuing an action (`SetModeUseItem`, `SetModeAttack`) sets `Mob.HasPendingAction`, and the mob's turn (`Mob.update`, once per tick) clears it before resolving the mode. The player's status heartbeat reports it as `action`, which the client shows as an animated prompt.
@@ -120,6 +149,7 @@ An NPC's ID is its script's filename without `.lua` (`npcs/happy_cow.lua` is `ha
 | `stats` | table | Optional. Keys are `world.Stat.*`, values are integers (see [stats.md](stats.md)). Stats not given, or given as 0, are 0, except `MAX_HEALTH` (defaults to 1) and `DEFLECTION_AMOUNT` (defaults to 40, the percent of damage deflected on a successful deflect, from 1 to 100). No stat may be negative. |
 | `penetration` | integer | Optional, defaults to 0. Armor penetration score. Not negative. |
 | `attacks_per_round` | integer | Optional, defaults to 1. Greater than 0. Each attack deals the NPC's `world.Stat.DAMAGE` stat with `penetration`. |
+| `stickiness` | integer | Optional, defaults to 0. A percent from 0 to 100 by which the NPC lowers the escape chance of players it's hostile to. Only the stickiest enemy in the room counts (see [mob_actions.md](mob_actions.md#escaping-combat)). |
 | `experience_worth` | integer | Optional, defaults to 0. Not negative. |
 | `loot` | array | Optional. Items the NPC drops, in the same format as a room's `loot`. |
 | `wares` | array | Optional. Item names the NPC sells. |

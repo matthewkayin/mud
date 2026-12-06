@@ -31,8 +31,8 @@ Every mob (player character or NPC) has a `Mode` and a `Target` (`backend/world/
 | --- | --- | --- |
 | `MOB_MODE_IDLE` | `SetModeIdle`, `Stop` | Doing nothing. |
 | `MOB_MODE_ATTACK` | `SetModeAttack` (`attack` command, hostile NPCs) | Keeps going until the target is gone, the mob stops, or (for NPCs) the target is no longer an enemy. |
-| `MOB_MODE_CAST` | not yet implemented | Uses `spellTimer`. |
-| `MOB_MODE_USE_ITEM` | `SetModeUseItem` (`use` command) | Resolves once in `Mob.update`, then goes idle. |
+| `MOB_MODE_CAST` | `SetModeCast` (`cast` command) | Checks mana each turn and counts `spellTimer` down to 0, then calls `Mob.spellcast` (which casts `spellToCast`), spends the mana if the cast succeeded, and goes idle. |
+| `MOB_MODE_USE_ITEM` | `SetModeUseItem` (`use` command) | Resolves once in `Mob.update`, then goes idle. Spell scrolls also use this mode: `useItem` sets `spellToCast` to the scroll's spell and calls `Mob.spellcast`, so a scroll skips the cast mode's mana and `spellTimer`. See [Spell scrolls](world_data.md#spell-scrolls). |
 | `MOB_MODE_TAUNT` | `SetModeTaunt` (`taunt` command) | Resolves once in `Mob.update`, then goes idle. See [Threat and taunt](#threat-and-taunt). |
 
 ## Pending actions
@@ -69,6 +69,18 @@ A taunt (`MOB_MODE_TAUNT`) is made by a player against an evil (non-friendly) NP
 
 Each tick, before switching targets, `Npc.update` stops an NPC's attack if its target is no longer its enemy, announcing "stopped attacking" with `Mob.Stop`. A hostile NPC never gives up on a player, but a neutral or friendly NPC calms down once its threat on the target decays. A player who taunts a neutral NPC and then doesn't attack it loses the NPC's attention when the taunt's threat runs out.
 
+## Escaping combat
+
+A player who is in combat (`Mob.IsInCombat`) must roll to escape when they walk out of the room. `handleMove` (`backend/game/menu_world.go`) checks that the exit exists, then calls `Mob.RollEscape` (`backend/world/mob_checks.go`). Walking out of a room while not in combat never rolls.
+
+```
+chance = escapeChance × (1 − stickiness / 100)
+```
+
+- `stickiness` is the highest `stickiness` (0 to 100, an NPC data field stored on `NpcData.stickiness`, see [world_data.md](world_data.md#npcs)) among the mobs in the room that are enemies of the player (in the code, `occupant.isHostileTo(player)`), worked out inside `Mob.RollEscape`. Only the stickiest enemy counts: a slime with 100 stickiness traps the player even if the other enemies have none.
+- `escapeChance` (`Mob.escapeChance`, 0 to 1) is the escape cooldown. Every mob starts at `MOB_ESCAPE_CHANCE_MAX` (1). Every escape attempt, pass or fail, drops it to 0, and `Mob.update` adds `MOB_ESCAPE_CHANCE_RECOVERY_RATE` (0.1) each tick, so it's full again after 10 ticks. A player can escape a first encounter easily, but can't keep running from room to room.
+
+The roll is a `CHECK_ESCAPE` check through `rollCheck`, so tests can force it. On a failure, the player stays in the room, the action they had started (such as an attack) keeps going, and the whole room is told which monster stopped them: "<y>Name</y> tried to escape, but <y>Monster</y> stopped them." `RollEscape` returns that monster along with the result. It's the stickiest enemy, the same one whose stickiness went into the roll. The message is the same whatever caused the failure: stickiness, the escape cooldown or bad luck. On a success, the player moves as usual, and `Mob.Move` ends their attack or cast.
 ## Wandering
 
 An NPC spawned with `NPC_MOVEMENT_TYPE_WANDER` (a room's `npcs` entry with `movement = world.NpcMovement.WANDER`, see [world_data.md](world_data.md)) takes a step every `NPC_MOVEMENT_STEP_DURATION` (one minute). Each tick it isn't `IsInCombat`, `Npc.update` counts down its `movementTimer`. When the timer runs out, the NPC moves with `Mob.Move` through a random exit into an adjacent room in the same zone as its current room, then the timer restarts. A new NPC starts with a full timer, so it doesn't move on its first update. The timer doesn't count down in combat, so a wandering NPC never walks out of a fight. `Mob.Move` announces "X left the room." to the old room and "X entered the room." to the new one, for NPCs and players alike.

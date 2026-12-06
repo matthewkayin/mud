@@ -110,6 +110,13 @@ func (parser *ScriptParser) parseItemType(world *World, table *lua.Table) *ItemT
 		itemType.Data = data
 	}
 
+	if itemType.Kind == ITEM_KIND_SPELL_SCROLL {
+		var data ItemDataSpellScroll
+
+		data.Spell = parser.getSpell(world, table, "spell")
+		itemType.Data = data
+	}
+
 	parser.reportUnreadFields()
 
 	if len(parser.problems) != 0 {

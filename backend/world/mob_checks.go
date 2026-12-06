@@ -8,6 +8,7 @@ const (
 	CHECK_CRIT
 	CHECK_DEFLECT
 	CHECK_TAUNT
+	CHECK_ESCAPE
 	CHECK_STEALTH
 	CHECK_TYPE_COUNT
 )
@@ -28,6 +29,8 @@ func (checkType CheckType) String() string {
 			return "deflect"
 		case CHECK_TAUNT:
 			return "taunt"
+		case CHECK_ESCAPE:
+			return "escape"
 		case CHECK_STEALTH:
 			return "stealth"
 		default:
@@ -80,6 +83,33 @@ func (mob *Mob) rollTaunt(world *World, targetMob *Mob) bool {
 	chance *= (1.0 - mob.tauntCooldown)
 
 	return rollCheck(world, CHECK_TAUNT, chance)
+}
+
+func (mob *Mob) RollEscape(world *World) (bool, *Mob) {
+	var blocker *Mob = nil
+	var highestStickiness int32 = 0
+
+	room := &world.Rooms[mob.Room]
+	for _, occupantHandle := range room.Occupants {
+		occupant := world.Mobs.Get(occupantHandle)
+		if !occupant.isHostileTo(mob) {
+			continue
+		}
+
+		stickiness := occupant.Npc.data.stickiness
+		if blocker == nil || stickiness > highestStickiness {
+			blocker = occupant
+			highestStickiness = stickiness
+			continue
+		}
+	}
+
+	// Roll
+	chance := mob.escapeChance * (1.0 - (float32(highestStickiness) / 100.0))
+	escaped := rollCheck(world, CHECK_ESCAPE, chance)
+	mob.escapeChance = 0.0
+
+	return escaped, blocker
 }
 
 func (mob *Mob) rollToHit(world *World, defender *Mob) bool {

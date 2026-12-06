@@ -61,6 +61,13 @@ var MENU_WORLD_TOPICS_GENERAL = map[string]MenuHelpTopic {
 			"'view equipment' also shows the inventory.",
 		},
 	},
+	"escape": {
+		categories: []string { "combat", "exploration" },
+		lines: []string {
+			"=== Escaping Combat ===",
+			"If you attempt to leave a room while in combat, monsters can attempt to stop you. If you attempt and fail to escape repeatedly, you will have a 0% chance to escape until you wait and try again.",
+		},
+	},
 }
 
 var MENU_WORLD_ENTRIES_GENERAL = map[string]MenuEntry {
@@ -153,6 +160,15 @@ func handleMove(gamestate *GameState, player *Player, direction world.Direction)
 	if newRoomIndex == world.ROOM_NONE {
 		player.send("There is no exit in that direction.")
 		return
+	}
+
+	if playerMob.IsInCombat(gamestate.world) {
+		escaped, blocker := playerMob.RollEscape(gamestate.world)
+		if !escaped {
+			message := fmt.Sprintf("<y>%s</y> tried to escape, but <y>%s</y> stopped them.", playerMob.Name, blocker.Name)
+			gamestate.world.MessageRoom(playerMob.Room, message)
+			return
+		}
 	}
 
 	// Move player

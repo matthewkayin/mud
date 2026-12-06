@@ -35,6 +35,7 @@ world.ItemKind = {
 	ACCESSORY = "Accessory",
 	FOCUS = "Magic Focus",
 	SPELLBOOK = "Spellbook",
+	SPELL_SCROLL = "Spell Scroll",
 }
 
 ---@enum TargetType
@@ -112,6 +113,12 @@ world.NpcDisposition = {
 	NEUTRAL = "Neutral",
 	FRIENDLY = "Friendly",
 	HOSTILE = "Hostile",
+}
+
+---@enum NpcMovement
+world.NpcMovement = {
+	STATIONARY = "Stationary",
+	WANDER = "Wander",
 }
 
 ---@enum ConditionKind

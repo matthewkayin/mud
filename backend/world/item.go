@@ -44,6 +44,7 @@ const (
 	ITEM_KIND_EQUIPMENT_ACCESSORY
 	ITEM_KIND_EQUIPMENT_FOCUS
 	ITEM_KIND_SPELLBOOK
+	ITEM_KIND_SPELL_SCROLL
 	ITEM_KIND_COUNT
 )
 
@@ -94,6 +95,8 @@ func (kind ItemKind) String() string {
 		return "Magic Focus"
 	case ITEM_KIND_SPELLBOOK:
 		return "Spellbook"
+	case ITEM_KIND_SPELL_SCROLL:
+		return "Spell Scroll"
 	case ITEM_KIND_CONSUMABLE:
 		return "Consumable"
 	case ITEM_KIND_MISC:
@@ -136,6 +139,8 @@ func (kind ItemKind) toScriptEnum() string {
 		return "FOCUS"
 	case ITEM_KIND_SPELLBOOK:
 		return "SPELLBOOK"
+	case ITEM_KIND_SPELL_SCROLL:
+		return "SPELL_SCROLL"
 	case ITEM_KIND_CONSUMABLE:
 		return "CONSUMABLE"
 	case ITEM_KIND_MISC:
@@ -173,6 +178,11 @@ type ItemDataEquipment struct {
 }
 
 type ItemDataSpellbook struct {
+	Spell *Spell
+}
+
+// A single-use item that casts its spell when used
+type ItemDataSpellScroll struct {
 	Spell *Spell
 }
 
@@ -250,6 +260,7 @@ func (item *Item) Size() int32 {
 func (itemType *ItemType) CanStack() bool {
 	switch itemType.Kind {
 		case ITEM_KIND_CONSUMABLE,
+		  ITEM_KIND_SPELL_SCROLL,
 		  ITEM_KIND_MISC:
 			return true
 		default:

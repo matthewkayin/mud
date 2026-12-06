@@ -49,6 +49,11 @@ type NpcData struct {
 	penetration int32
 	attacksPerRound int32
 
+	// ESCAPE
+
+	// The percent by which this NPC lowers the escape chance of the players it's hostile to
+	stickiness int32
+
 	// LOOT
 
 	experienceWorth int32
@@ -136,6 +141,11 @@ func (parser *ScriptParser) parserNpc(world *World, table *lua.Table, id string)
 
 	npcData.attacksPerRound = parser.getOptionalInt32(table, "attacks_per_round", 1)
 	parser.checkInt32Positive(npcData.attacksPerRound, "attacks_per_round")
+
+	// Escape
+
+	npcData.stickiness = parser.getOptionalInt32(table, "stickiness", 0)
+	parser.checkInt32IsPercent(npcData.stickiness, "stickiness")
 
 	// Loot
 
