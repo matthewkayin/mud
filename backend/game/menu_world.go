@@ -161,16 +161,10 @@ func handleMove(gamestate *GameState, player *Player, direction world.Direction)
 		return
 	}
 
-	// If in combat, roll to escape. A failed escape leaves the player in the room, with any action they started still going
 	if playerMob.IsInCombat(gamestate.world) {
 		escaped, blocker := playerMob.RollEscape(gamestate.world)
 		if !escaped {
-			message := fmt.Sprintf("<y>%s</y> tried to escape, but couldn't get away.", playerMob.Name)
-			if blocker != nil {
-				message = fmt.Sprintf("<y>%s</y> tried to escape, but <y>%s</y> stopped them.", playerMob.Name, blocker.Name)
-			} else {
-				log.Printf("warn: %s failed to escape, but no enemy was found in the room.", playerMob.Name)
-			}
+			message = fmt.Sprintf("<y>%s</y> tried to escape, but <y>%s</y> stopped them.", playerMob.Name, blocker.Name)
 			gamestate.world.MessageRoom(playerMob.Room, message)
 			return
 		}
