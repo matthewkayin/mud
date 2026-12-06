@@ -35,6 +35,7 @@ world.ItemKind = {
 	ACCESSORY = "Accessory",
 	FOCUS = "Magic Focus",
 	SPELLBOOK = "Spellbook",
+	SPELL_SCROLL = "Spell Scroll",
 }
 
 ---@enum TargetType

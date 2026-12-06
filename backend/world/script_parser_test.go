@@ -179,6 +179,51 @@ func TestScriptParserReportsFieldUnusedByItemKind(test *testing.T) {
 	expectOnlyScriptProblem(test, problems, "items/armor.lua", "damage", "unknown field 'damage'")
 }
 
+func TestScriptParserLoadsSpellScroll(test *testing.T) {
+	problems := loadScriptParserTestWorld(test, map[string]string {
+		"items/scroll.lua": `return {
+			name = "Scroll of Spark",
+			description = "A single-use scroll.",
+			kind = world.ItemKind.SPELL_SCROLL,
+			price = 10,
+			size = 1,
+			spell = "Spark",
+		}`,
+	})
+
+	if len(problems) != 0 {
+		test.Fatalf("Expected no problems, got:\n%s", formatScriptProblems(problems))
+	}
+}
+
+func TestScriptParserReportsSpellScrollWithUnknownSpell(test *testing.T) {
+	problems := loadScriptParserTestWorld(test, map[string]string {
+		"items/scroll.lua": `return {
+			name = "Scroll of Nothing",
+			description = "A single-use scroll.",
+			kind = world.ItemKind.SPELL_SCROLL,
+			price = 10,
+			size = 1,
+			spell = "Nothing",
+		}`,
+	})
+
+	expectOnlyScriptProblem(test, problems, "items/scroll.lua", "spell", "Unrecognized spell 'Nothing'.")
+}
+
+func TestScriptParserReportsNpcStickinessAbove100(test *testing.T) {
+	problems := loadScriptParserTestWorld(test, map[string]string {
+		"npcs/slime.lua": `return {
+			name = "Slime",
+			description = "A very sticky slime.",
+			starting_disposition = world.NpcDisposition.HOSTILE,
+			stickiness = 101,
+		}`,
+	})
+
+	expectOnlyScriptProblem(test, problems, "npcs/slime.lua", "stickiness", "field 'stickiness' must be a percent value from 0 to 100, got 101")
+}
+
 func TestScriptParserAllowsUnderscoreFields(test *testing.T) {
 	problems := loadScriptParserTestWorld(test, map[string]string {
 		"rooms/arena.lua": `return {

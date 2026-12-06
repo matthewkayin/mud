@@ -313,6 +313,9 @@ func (gamestate *GameState) Update() {
 			player.onDeath(gamestate)
 		}
 
+		// Flee automatically if the player's health is at or below their wimpy setting
+		player.updateWimpy(gamestate)
+
 		// Send player heartbeat
 		player.sendHeartbeat(gamestate)
 	}

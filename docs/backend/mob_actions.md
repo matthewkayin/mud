@@ -31,8 +31,8 @@ Every mob (player character or NPC) has a `Mode` and a `Target` (`backend/world/
 | --- | --- | --- |
 | `MOB_MODE_IDLE` | `SetModeIdle`, `Stop` | Doing nothing. |
 | `MOB_MODE_ATTACK` | `SetModeAttack` (`attack` command, hostile NPCs) | Keeps going until the target is gone, the mob stops, or (for NPCs) the target is no longer an enemy. |
-| `MOB_MODE_CAST` | not yet implemented | Uses `spellTimer`. |
-| `MOB_MODE_USE_ITEM` | `SetModeUseItem` (`use` command) | Resolves once in `Mob.update`, then goes idle. |
+| `MOB_MODE_CAST` | `SetModeCast` (`cast` command) | Checks mana each turn and counts `spellTimer` down to 0, then calls `Mob.spellcast` (which casts `spellToCast`), spends the mana if the cast succeeded, and goes idle. |
+| `MOB_MODE_USE_ITEM` | `SetModeUseItem` (`use` command) | Resolves once in `Mob.update`, then goes idle. Spell scrolls also use this mode: `useItem` sets `spellToCast` to the scroll's spell and calls `Mob.spellcast`, so a scroll skips the cast mode's mana and `spellTimer`. See [Spell scrolls](world_data.md#spell-scrolls). |
 | `MOB_MODE_TAUNT` | `SetModeTaunt` (`taunt` command) | Resolves once in `Mob.update`, then goes idle. See [Threat and taunt](#threat-and-taunt). |
 
 ## Pending actions
@@ -68,3 +68,27 @@ A taunt (`MOB_MODE_TAUNT`) is made by a player against an evil (non-friendly) NP
 `Mob.IsInCombat` is true when any occupant of the mob's room is an enemy of the mob, or the mob is an enemy of any occupant. Commands that can't be used in combat (changing equipment, preparing spells) check it. Threat on a mob in another room doesn't count.
 
 Each tick, before switching targets, `Npc.update` stops an NPC's attack if its target is no longer its enemy, announcing "stopped attacking" with `Mob.Stop`. A hostile NPC never gives up on a player, but a neutral or friendly NPC calms down once its threat on the target decays. A player who taunts a neutral NPC and then doesn't attack it loses the NPC's attention when the taunt's threat runs out.
+
+## Escaping combat
+
+A player who is in combat (`Mob.IsInCombat`) must roll to escape when they walk out of the room. `handleMove` (`backend/game/menu_world.go`) checks that the exit exists, then calls `Mob.RollEscape` (`backend/world/mob_checks.go`). Walking out of a room while not in combat never rolls.
+
+```
+chance = escapeChance × (1 − stickiness / 100)
+```
+
+- `stickiness` is the highest `stickiness` (0 to 100, an NPC data field stored on `NpcData.stickiness`, see [world_data.md](world_data.md#npcs)) among the mobs in the room that are enemies of the player (in the code, `occupant.isHostileTo(player)`), worked out inside `Mob.RollEscape`. Only the stickiest enemy counts: a slime with 100 stickiness traps the player even if the other enemies have none.
+- `escapeChance` (`Mob.escapeChance`, 0 to 1) is the escape cooldown. Every mob starts at `MOB_ESCAPE_CHANCE_MAX` (1). Every escape attempt, pass or fail, drops it to 0, and `Mob.update` adds `MOB_ESCAPE_CHANCE_RECOVERY_RATE` (0.1) each tick, so it's full again after 10 ticks. A player can escape a first encounter easily, but can't keep running from room to room.
+
+The roll is a `CHECK_ESCAPE` check through `rollCheck`, so tests can force it. On a failure, the player stays in the room, the action they had started (such as an attack) keeps going, and the whole room is told which monster stopped them: "<y>Name</y> tried to escape, but <y>Monster</y> stopped them." `RollEscape` returns that monster along with the result. It's the stickiest enemy, the same one whose stickiness went into the roll. Ties, which are common since most monsters have no stickiness, go to an enemy that is attacking the player, then to the one that entered the room first (`Room.Occupants` order). The message is the same whatever caused the failure: stickiness, the escape cooldown or bad luck. If no enemy is found (it shouldn't happen, since the roll only happens in combat), the room is told "<y>Name</y> tried to escape, but couldn't get away." and a warning is logged. On a success, the player moves as usual, and `Mob.Move` ends their attack or cast.
+
+### Wimpy
+
+Players can set a health cutoff with the `wimpy` command (`backend/game/menu_world_combat.go`): `wimpy <hp>` sets it, from 0 up to their max health, `wimpy off` or `wimpy 0` turns it off, and `wimpy` shows it. The cutoff is `Character.Wimpy`, where 0 means off. It's saved in the character's JSON as `Wimpy`, and saves without the field load it as 0.
+
+After every world update, `GameState.Update` calls `Player.updateWimpy` (`backend/game/player.go`) for each player, after the death check. Wimpy is triggered (`Player.isWimpyTriggered`) when the player is in the world, alive, has wimpy on, has health at or below the cutoff, and is in combat (`Mob.IsInCombat`). While it's triggered:
+
+- The player flees through a random exit that exists, picked with `World.Random`. Each existing exit is equally likely. The player is told "You panic and flee <direction>!", then `updateWimpy` calls `handleMove`, so fleeing works exactly like typing the direction, escape roll included.
+- After a failed escape, wimpy waits `WIMPY_FLEE_INTERVAL_TICKS` (4) updates before trying again, counted down in `Player.wimpyUpdatesUntilFlee`. Every attempt drops `escapeChance` to 0, so this gap decides each retry's chance: 4 updates of recovery gives 0.4, before stickiness. Trying every update would keep the chance near 0.
+- After reaching a new room, or whenever wimpy stops being triggered, the countdown goes back to 0, so the next attempt is immediate. A player who flees into another room with hostile monsters keeps fleeing from there.
+- In a room with no exits, the player is told "You want to flee, but there's nowhere to run!" once each time wimpy triggers (`Player.hasWimpyWarnedNoExits`), and nothing else happens.

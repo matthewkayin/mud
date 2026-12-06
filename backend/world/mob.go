@@ -11,8 +11,8 @@ import (
 )
 
 // Escape chance starts at 1.0, meaning you have full escape chance
-// After an escape attempt fails, your escape chance gets dropped to 0.0
-// It will recover a little each tick. At a rate of 0.1, your recovery chance recovers in 30s
+// Every escape attempt, whether it passes or fails, drops your escape chance to 0.0
+// It recovers a little each tick. At a rate of 0.1, it is full again after 10 ticks (30s)
 const MOB_ESCAPE_CHANCE_MAX float32 = 1.0
 const MOB_ESCAPE_CHANCE_RECOVERY_RATE float32 = 0.1
 
@@ -127,6 +127,8 @@ func newMob(mobData *MobData) Mob {
 			Value: nil,
 		},
 		HasPendingAction: false,
+
+		escapeChance: MOB_ESCAPE_CHANCE_MAX,
 	}
 }
 
@@ -635,6 +637,13 @@ func (mob *Mob) useItem(world *World) {
 				verb: "use",
 				name: itemType.Name,
 			})
+		}
+		case ITEM_KIND_SPELL_SCROLL: {
+			// Scrolls cast their spell right away, without mana, a cast time, or a focus. spellcast casts spellToCast,
+			// so set it to the scroll's spell first
+			scrollData := itemType.Data.(ItemDataSpellScroll)
+			mob.spellToCast = scrollData.Spell
+			success = mob.spellcast(world)
 		}
 		default: {
 			log.Printf("warn: %s tried to use item %s of kind %s, which can't be used.", mob.Name, itemType.Name, itemType.Kind.String())

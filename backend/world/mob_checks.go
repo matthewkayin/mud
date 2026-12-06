@@ -8,6 +8,7 @@ const (
 	CHECK_CRIT
 	CHECK_DEFLECT
 	CHECK_TAUNT
+	CHECK_ESCAPE
 	CHECK_TYPE_COUNT
 )
 
@@ -26,6 +27,8 @@ func (checkType CheckType) String() string {
 			return "deflect"
 		case CHECK_TAUNT:
 			return "taunt"
+		case CHECK_ESCAPE:
+			return "escape"
 		default:
 			return "unknown"
 	}
@@ -76,6 +79,45 @@ func (mob *Mob) rollTaunt(world *World, targetMob *Mob) bool {
 	chance *= (1.0 - mob.tauntCooldown)
 
 	return rollCheck(world, CHECK_TAUNT, chance)
+}
+
+// Rolls whether mob gets away from the mobs in its room that are hostile to it, as it tries to leave the room.
+// The chance is the mob's escape chance, lowered by the stickiness (0 to 100) of the stickiest of those mobs.
+// Every attempt, pass or fail, drops the mob's escape chance to 0, so it can't keep fleeing from room to room.
+// Also returns the stickiest enemy, which is the one that stopped the mob on a failure, or nil if there are no
+// enemies. Ties go to an enemy that is attacking mob, then to the one that entered the room first
+func (mob *Mob) RollEscape(world *World) (bool, *Mob) {
+	// Find the stickiest enemy
+	var blocker *Mob = nil
+	var highestStickiness int32 = 0
+
+	room := &world.Rooms[mob.Room]
+	for _, occupantHandle := range room.Occupants {
+		occupant := world.Mobs.Get(occupantHandle)
+		if !occupant.isHostileTo(mob) {
+			continue
+		}
+
+		// Only NPCs can be hostile, so occupant is an NPC
+		stickiness := occupant.Npc.data.stickiness
+		if blocker == nil || stickiness > highestStickiness {
+			blocker = occupant
+			highestStickiness = stickiness
+			continue
+		}
+
+		// On a tie, an enemy attacking mob beats one that isn't
+		if stickiness == highestStickiness && !blocker.IsAttacking(mob.Handle) && occupant.IsAttacking(mob.Handle) {
+			blocker = occupant
+		}
+	}
+
+	// Roll
+	chance := mob.escapeChance * (1.0 - (float32(highestStickiness) / 100.0))
+	escaped := rollCheck(world, CHECK_ESCAPE, chance)
+	mob.escapeChance = 0.0
+
+	return escaped, blocker
 }
 
 func (mob *Mob) rollToHit(world *World, defender *Mob) bool {

@@ -36,6 +36,9 @@ type CharacterJson struct {
 	Equipment []EquipmentSlotJson
 	SpellsKnown []string
 	SpellsPrepared []string
+
+	// Old saves without this field load it as 0, which means wimpy is off
+	Wimpy int32
 }
 
 type ItemJson struct {
@@ -159,6 +162,8 @@ func (world *World) characterToJson(character *Character) CharacterJson {
 		Equipment: make([]EquipmentSlotJson, 0, EQUIPMENT_SLOT_COUNT),
 		SpellsKnown: world.SpellListToStringArray(character.SpellsKnown),
 		SpellsPrepared: make([]string, 0, len(character.SpellsPrepared)),
+
+		Wimpy: character.Wimpy,
 	}
 
 	// Conditions
@@ -244,6 +249,7 @@ func (world *World) characterFromJson(characterJson *CharacterJson) (*Character,
 
 	character.Health = characterJson.Health
 	character.Mana = characterJson.Mana
+	character.Wimpy = characterJson.Wimpy
 
 	// Skills
 	var err error

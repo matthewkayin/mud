@@ -1,0 +1,136 @@
+package scenarios
+
+import (
+	"testing"
+)
+
+// These tests use testdata/escape (see escape_test.go). Hero, a human warrior, has 90 max health, so 'wimpy 90' keeps
+// wimpy triggered whenever Hero is in combat, without waiting for damage. The Arena and the Bog each have one exit, so
+// the direction wimpy picks there is certain.
+
+func TestWimpySettingIsShownAndChanged(test *testing.T) {
+	_, player := newEscapeGame(test)
+
+	player.do("wimpy")
+	player.expectSaw("You do not automatically flee combat at any health threshold.")
+
+	player.do("wimpy 30")
+	player.expectSaw("You will automatically flee when your health is at or below 30 HP.")
+	player.do("wimpy")
+	player.expectSaw("You automatically flee combat when you are below 30 HP.")
+
+	player.do("wimpy off")
+	player.expectSaw("You no longer automatically flee combat.")
+	player.do("wimpy")
+	player.expectSaw("You do not automatically flee combat at any health threshold.")
+
+	player.do("wimpy 30")
+	player.do("wimpy 0")
+	player.expectSaw("You no longer automatically flee combat.")
+
+	// Out of range values are refused and leave the setting as it was
+	player.do("wimpy 20")
+	player.do("wimpy 91")
+	player.expectSaw("You must specify a number between 0 and your maximum health.")
+	player.do("wimpy -5")
+	player.expectSaw("You must specify a number between 0 and your maximum health.")
+	player.do("wimpy lots")
+	player.expectSaw("Usage: wimpy [hp|off]")
+	player.do("wimpy")
+	player.expectSaw("You automatically flee combat when you are below 20 HP.")
+}
+
+func TestWimpyFleesWhenLowAndInCombat(test *testing.T) {
+	game, player := newEscapeGame(test)
+
+	player.do("wimpy 90")
+	player.do("north")
+	player.expectSaw("You moved into Arena.")
+
+	// Hero has full escape chance and the Goblin isn't sticky, so the first flee always works
+	game.tick(1)
+	player.expectSaw("You panic and flee south!")
+	player.expectSaw("You moved into Hallway.")
+
+	// Out of combat in the Hallway, wimpy stops
+	game.tick(5)
+	player.expectNotSaw("You panic")
+}
+
+func TestWimpyFleesOnceDamageReachesTheCutoff(test *testing.T) {
+	game, player := newEscapeGame(test)
+
+	// One point below full health, so Hero flees only after the Goblin hits
+	player.do("wimpy 89")
+	player.do("north")
+	game.tick(1)
+	player.expectNotSaw("You panic")
+
+	player.tickUntilSaw("You panic and flee south!", 50)
+	status := expectStatus(test, player)
+	if status.Health > 89 {
+		test.Fatalf("Expected Hero to flee only at or below 89 HP, but Hero has %d HP.\n%s", status.Health, player.transcript())
+	}
+}
+
+func TestWimpyDoesNotFleeOutOfCombat(test *testing.T) {
+	game, player := newEscapeGame(test)
+
+	// The Cow is neutral, so Hero isn't in combat in the Garden
+	player.do("wimpy 90")
+	player.do("south")
+	player.expectSaw("You moved into Garden.")
+
+	game.tick(10)
+	player.expectNotSaw("You panic")
+}
+
+func TestWimpyDoesNotFleeAboveTheCutoff(test *testing.T) {
+	game, player := newEscapeGame(test)
+
+	// The Goblin deals 1 damage, so 10 updates can't bring Hero from 90 HP down to 1
+	player.do("wimpy 1")
+	player.do("north")
+	game.tick(10)
+	player.expectNotSaw("You panic")
+}
+
+func TestWimpyRetriesOnTheInterval(test *testing.T) {
+	game, player := newEscapeGame(test)
+
+	// The Sticky Slime makes every escape fail, and the Bog's only exit is west
+	player.do("wimpy 90")
+	player.do("east")
+	player.expectSaw("You moved into Bog.")
+
+	// The first attempt comes on the first update
+	game.tick(1)
+	player.expectSaw("You panic and flee west!")
+	player.expectSaw("Hero tried to escape")
+
+	// Then nothing for the next 3 updates
+	game.tick(3)
+	player.expectNotSaw("You panic")
+
+	// And another attempt on the 4th
+	game.tick(1)
+	player.expectSaw("You panic and flee west!")
+	player.expectSaw("Hero tried to escape")
+}
+
+func TestWimpyIsSavedWithTheCharacter(test *testing.T) {
+	game, player := newEscapeGame(test)
+
+	player.do("wimpy 25")
+	player.do("logout")
+
+	// Logging out saves the character. Reload every save from disk, so Hero logs back in from the save file
+	err := game.world.LoadCharacters()
+	if err != nil {
+		test.Fatalf("Failed to reload character saves: %s", err.Error())
+	}
+	player.login("Hero")
+
+	player.do("wimpy")
+	player.expectSaw("You automatically flee combat when you are below 25 HP.")
+}
