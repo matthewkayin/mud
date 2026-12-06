@@ -39,6 +39,8 @@ type testClient struct {
 	lastSheet *game.SocketCharacterSheet
 	// The most recent status (HP, MP, conditions) the server sent in a heartbeat
 	lastStatus *game.SocketPlayerStatus
+	// The most recent mobs table the server sent in a heartbeat. The server only sends it when it changes
+	lastRoomMobs []game.SocketRoomMob
 }
 
 const TEST_CLIENT_INBOX_SIZE = 4096
@@ -217,6 +219,9 @@ func (client *testClient) drain() {
 				}
 				if message.Sheet != nil {
 					client.lastSheet = message.Sheet
+				}
+				if message.RoomMobs != nil {
+					client.lastRoomMobs = message.RoomMobs
 				}
 			}
 			default: {

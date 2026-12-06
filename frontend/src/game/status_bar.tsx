@@ -9,12 +9,15 @@ type StatusBarProps = {
 
 // With no status (the player isn't in the world), the meters show only their labels and empty tracks
 // The conditions row is always rendered, even when empty, so the status bar's height never changes
+// While the player is hidden, the row starts with "Hidden"
 export const StatusBar = ({ status }: StatusBarProps) => {
+  const conditions = status === null ? [] : (status.hidden ? ['Hidden', ...status.conditions] : status.conditions);
+
   return (
     <div className="status-bar">
       <StatusMeter label="HP" current={status?.hp ?? null} max={status?.maxHp ?? null} color={STATUS_BAR_COLOR_RED} />
       <StatusMeter label="MP" current={status?.mp ?? null} max={status?.maxMp ?? null} color={STATUS_BAR_COLOR_BLUE} />
-      <div className="status-conditions">Conditions: {status?.conditions.join(', ') ?? ''}</div>
+      <div className="status-conditions">Conditions: {conditions.join(', ')}</div>
     </div>
   )
 };

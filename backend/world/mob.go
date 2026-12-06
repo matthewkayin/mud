@@ -25,6 +25,11 @@ const MOB_TAUNT_COOLDOWN_RATE float32 = 0.1
 // Each point of deflection above the attack's penetration adds this much percent chance to deflect
 const MOB_DEFLECTION_PER_POINT = 5
 
+type MobFlag uint32
+const (
+	MOB_FLAG_HIDDEN MobFlag = 1 << iota
+)
+
 type MobMode int
 const (
 	MOB_MODE_IDLE MobMode = iota
@@ -86,6 +91,7 @@ type Mob struct {
 
 	Mode MobMode
 	Target MobTarget
+	flags MobFlag
 
 	// Created on first use by getLuaHandle so that each mob has one handle userdata
 	luaHandle *lua.UserData
@@ -214,6 +220,9 @@ func (mob *Mob) isHostileTo(other *Mob) bool {
 	if mob.Handle == other.Handle || mob.isDead() || other.isDead() {
 		return false
 	}
+	if !mob.CanSee(other) {
+		return false
+	}
 	if !mob.IsNpc() {
 		return false
 	}
@@ -325,16 +334,30 @@ func (mob *Mob) Move(world *World, newRoomIndex int) {
 		mob.SetModeIdle()
 	}
 
+	// Remove from old room
 	oldRoom := &world.Rooms[mob.Room]
 	oldRoom.RemoveOccupant(mob.Handle)
 
-	world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> left the room.", mob.Name))
-	mob.Room = newRoomIndex
+	// Narrate exit
+	if !mob.CheckFlag(MOB_FLAG_HIDDEN) {
+		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> left the room.", mob.Name))
+	}
 
+	// Move into new room
+	mob.Room = newRoomIndex
 	newRoom := &world.Rooms[newRoomIndex]
 	newRoom.AddOccupant(mob.Handle)
 
-	world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> entered the room.", mob.Name))
+	// Narrate entrance
+	if !mob.CheckFlag(MOB_FLAG_HIDDEN) {
+		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> entered the room.", mob.Name))
+	} else {
+		// If mob is hidden, check stealth against the mobs in the new room
+		hidden := mob.hide(world)
+		if !hidden {
+			world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> tried to sneak into the room, but they were detected!", mob.Name))
+		}
+	}
 }
 
 // UPDATE
@@ -383,6 +406,9 @@ func (mob *Mob) update(world *World) {
 				break
 			}
 
+			// Exit stealth
+			mob.Reveal(world)
+
 			// Attack
 			targetMob := mob.getTargetMobIfExists(world)
 			attacks := mob.GetAttacks()
@@ -399,6 +425,9 @@ func (mob *Mob) update(world *World) {
 				mob.SetModeIdle()
 				break
 			}
+
+			// Exit stealth
+			mob.Reveal(world)
 
 			// Check if caster has enough mana
 			if mob.Mana < mob.spellToCast.ManaCost {
@@ -427,6 +456,9 @@ func (mob *Mob) update(world *World) {
 		// USE ITEM
 
 		case MOB_MODE_USE_ITEM: {
+			// Exit stealth
+			mob.Reveal(world)
+
 			mob.useItem(world)
 			mob.SetModeIdle()
 		}
@@ -454,6 +486,9 @@ func (mob *Mob) update(world *World) {
 				mob.SetModeIdle()
 				break
 			}
+
+			// Exit stealth
+			mob.Reveal(world)
 
 			// Narrate taunt
 			world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> taunted <y>%s</y>!", mob.Name, targetMob.Name))
@@ -592,7 +627,6 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 
 func (mob *Mob) spellcast(world *World) bool {
 	mob.alertness = MOB_ALERTNESS_MAX
-	// TODO: mob.SetFlag(MOB_FLAG_HIDDEN, false)
 
 	return mob.onUseOrCast(world, MobOnUseOrCastParams {
 		targetType: mob.spellToCast.TargetType,
@@ -697,7 +731,7 @@ func (mob *Mob) isTargetValid(world *World) bool {
 	switch mob.Target.Type {
 		case MOB_TARGET_MOB: {
 			targetMob, exists := world.Mobs.GetIfExists(mob.Target.Value.(MobHandle))
-			return exists && !targetMob.isDead() && targetMob.Room == mob.Room
+			return exists && !targetMob.isDead() && targetMob.Room == mob.Room && mob.CanSee(targetMob)
 		}
 
 		case MOB_TARGET_ITEM: {
@@ -904,5 +938,57 @@ func (mob *Mob) removeConditionsOfKind(world *World, kind ConditionKind) {
 		}
 
 		index++
+	}
+}
+
+// FLAGS
+
+func (mob *Mob) CheckFlag(flag MobFlag) bool {
+	return (mob.flags & flag) == flag
+}
+
+func (mob *Mob) SetFlag(flag MobFlag, value bool) {
+	if value {
+		mob.flags |= flag
+	} else {
+		mob.flags &= ^flag
+	}
+}
+
+// Returns true if mob can see other. A mob can always see itself, and no one else can see a hidden mob
+func (mob *Mob) CanSee(other *Mob) bool {
+	return mob.Handle == other.Handle || !other.CheckFlag(MOB_FLAG_HIDDEN)
+}
+
+// Stops the mob's action and tries to hide it. Returns true if the mob is now hidden
+func (mob *Mob) hide(world *World) bool {
+	mob.SetModeIdle()
+
+	success := mob.rollStealth(world)
+	mob.SetFlag(MOB_FLAG_HIDDEN, success)
+	if !success {
+		mob.escapeChance = 0.0
+	}
+	return success
+}
+
+// Calls Hide and narrates the result to the room
+func (mob *Mob) NarrateHide(world *World) bool {
+	hidden := mob.hide(world)
+	if hidden {
+		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> disappeared into the shadows.", mob.Name))
+	} else {
+		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> tried to hide, but they were detected!", mob.Name))
+	}
+
+	return hidden
+}
+
+// Reveals the mob and narrates their reveal
+// Does nothing if the mob is not hidden
+func (mob *Mob) Reveal(world *World) {
+	if mob.CheckFlag(MOB_FLAG_HIDDEN) {
+		mob.SetFlag(MOB_FLAG_HIDDEN, false)
+		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> is no longer hidden.", mob.Name))
 	}
 }

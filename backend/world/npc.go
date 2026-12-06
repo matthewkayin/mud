@@ -18,6 +18,8 @@ const NPC_THREAT_OFFSET int32 = (3 * 60) / WORLD_SECONDS_PER_UPDATE
 // threat target, the target must have 10% more threat than the NPC's current target
 const NPC_THREAT_SWITCH_PERCENT float32 = 0.10
 
+const NPC_MOVEMENT_STEP_DURATION int = 60 / WORLD_SECONDS_PER_UPDATE
+
 type NpcMovementType int
 const (
 	NPC_MOVEMENT_TYPE_STATIONARY NpcMovementType = iota
@@ -40,12 +42,24 @@ type Npc struct {
 	instance lua.Value
 
 	threats []NpcThreat
+	movementTimer int
 }
 
 type NpcSpawnParams struct {
 	data *NpcData
 	room int
 	movementType NpcMovementType
+}
+
+func (movementType NpcMovementType) String() string {
+	switch movementType {
+		case NPC_MOVEMENT_TYPE_STATIONARY:
+			return "Stationary"
+		case NPC_MOVEMENT_TYPE_WANDER:
+			return "Wander"
+		default:
+			return ""
+	}
 }
 
 func (world *World) spawnNpc(params NpcSpawnParams) MobHandle {
@@ -65,6 +79,8 @@ func (world *World) spawnNpc(params NpcSpawnParams) MobHandle {
 		movementType: params.movementType,
 
 		threats: make([]NpcThreat, 0, 1),
+		// A new NPC waits a full step before it first moves
+		movementTimer: NPC_MOVEMENT_STEP_DURATION,
 	}
 
 	// Spawn mob
@@ -151,6 +167,44 @@ func (npc *Npc) update(world *World) {
 			npcMob.SetModeAttack(world, room.Occupants[targetIndex])
 		}
 	}
+
+	// Wandering
+	if npc.movementType == NPC_MOVEMENT_TYPE_WANDER && !npcMob.IsInCombat(world) {
+		npc.movementTimer--
+
+		// Movement step
+		if npc.movementTimer <= 0 {
+			npcRoom := &world.Rooms[npc.Room]
+
+			// Determine valid exit room indices
+			exitRoomIndices := make([]int, 0, 4)
+			for directionIndex := range DIRECTION_COUNT {
+				// Don't walk into non-existing rooms
+				adjacentRoomIndex := npcRoom.Exits[directionIndex]
+				if adjacentRoomIndex == ROOM_NONE {
+					continue
+				}
+
+				// TODO: check for blocked or locked rooms
+
+				// Don't walk into a room that is in a different zone than the current room
+				adjacentRoom := &world.Rooms[adjacentRoomIndex]
+				if npcRoom.zone != adjacentRoom.zone {
+					continue
+				}
+
+				exitRoomIndices = append(exitRoomIndices, adjacentRoomIndex)
+			}
+
+			// Choose a room from the valid exits and move into it
+			if len(exitRoomIndices) != 0 {
+				index := world.Random.IntN(len(exitRoomIndices))
+				npcMob.Move(world, exitRoomIndices[index])
+			}
+
+			npc.movementTimer = NPC_MOVEMENT_STEP_DURATION
+		}
+	}
 }
 
 // COMBAT
@@ -217,13 +271,14 @@ func (npc *Npc) setThreat(mobHandle MobHandle, amount int32) {
 	})
 }
 
-// Returns the highest threat that is alive and in the NPC's room, or a level of 0 if there is none.
-// Threats outside the room stay in the table so that the NPC remembers them if they come back
+// Returns the highest threat that is alive, in the NPC's room and visible to the NPC, or a level of 0 if there is none.
+// Threats outside the room or hidden stay in the table so that the NPC remembers them if they come back
 func (npc *Npc) getHighestThreat(world *World) (MobHandle, int32) {
+	npcMob := world.Mobs.Get(npc.mobHandle)
 	highestIndex := -1
 	for index := range len(npc.threats) {
 		threatMob, threatExists := world.Mobs.GetIfExists(npc.threats[index].handle)
-		if !threatExists || threatMob.isDead() || threatMob.Room != npc.Room {
+		if !threatExists || threatMob.isDead() || threatMob.Room != npc.Room || !npcMob.CanSee(threatMob) {
 			continue
 		}
 

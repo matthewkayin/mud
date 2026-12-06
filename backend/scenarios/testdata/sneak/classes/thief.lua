@@ -1,0 +1,21 @@
+local class = {}
+
+class.name = "Thief"
+class.description = "Likes to sneak around"
+
+class.attributes = {
+    [world.Attribute.STR] = 4,
+    [world.Attribute.VIT] = 6,
+    [world.Attribute.AGI] = 10,
+    [world.Attribute.INT] = 8,
+    [world.Attribute.FTH] = 4,
+    [world.Attribute.LCK] = 8,
+}
+
+class.skills = {
+    world.Skill.LIGHT_ARMOR,
+    world.Skill.DAGGERS,
+    world.Skill.SNEAK,
+}
+
+return class

@@ -6,6 +6,7 @@ const NPC_RESPAWN_DURATION int = (5 * 60) / WORLD_SECONDS_PER_UPDATE
 type NpcSpawner struct {
 	npcData *NpcData
 	mobHandle MobHandle
+	movementType NpcMovementType
 	respawnDuration int
 	respawnTimer int
 }
@@ -27,7 +28,7 @@ func (spawner *NpcSpawner) update(world *World, roomIndex int) {
 			spawner.mobHandle = world.spawnNpc(NpcSpawnParams {
 				data: spawner.npcData,
 				room: roomIndex,
-				movementType: NPC_MOVEMENT_TYPE_STATIONARY,
+				movementType: spawner.movementType,
 			})
 			spawner.respawnTimer = NPC_RESPAWN_TIMER_NOT_STARTED
 		}

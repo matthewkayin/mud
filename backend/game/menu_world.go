@@ -32,6 +32,7 @@ var MENU_WORLD_PARAMS = MenuNewParams {
 		MENU_WORLD_ENTRIES_ITEM,
 		MENU_WORLD_ENTRIES_EQUIP,
 		MENU_WORLD_ENTRIES_SPELLS,
+		MENU_WORLD_ENTRIES_STEALTH,
 		makeMoveEntries(),
 	),
 	topics: util.MergeMaps(
@@ -219,12 +220,14 @@ func describeRoomToPlayer(gamestate *GameState, player *Player, room *world.Room
 		player.send(room.ShrineDescription)
 	}
 
-	// Send the list of occupants
-	if len(room.Occupants) > 1 {
-		occupantCount := len(room.Occupants) - 1
+	// Send the list of visible occupants
+	playerMob := gamestate.world.Mobs.Get(player.mobHandle)
+	visibleOccupants := room.VisibleOccupants(gamestate.world, playerMob)
+	if len(visibleOccupants) > 1 {
+		occupantCount := len(visibleOccupants) - 1
 		occupantNames := make([]string, 0, occupantCount)
 
-		for _, handle := range room.Occupants {
+		for _, handle := range visibleOccupants {
 			// Don't tell the player about themselves
 			if handle == player.mobHandle {
 				continue

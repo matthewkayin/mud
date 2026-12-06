@@ -228,4 +228,24 @@ var SCRIPT_LIBRARY_MOB = map[string]lua.NativeFunc {
 		index := mob.findCondition(condition)
 		return frame.ReturnBool(index != -1)
 	},
+
+	// Stops the mob's action and tries to hide it, rolling stealth against the enemies in its room. Says nothing to
+	// the room. Returns true if the mob is now hidden
+	//
+	// @param mob MobHandle
+	// @return boolean
+	"mob_hide": func(frame lua.Frame) lua.Outcome {
+		mob := frameGetMobArg(&frame, 0)
+		return frame.ReturnBool(mob.hide(__world))
+	},
+
+	// Stops the mob's action and tries to hide it, rolling stealth against the enemies in its room, then tells the
+	// room whether it hid or was detected. Returns true if the mob is now hidden
+	//
+	// @param mob MobHandle
+	// @return boolean
+	"mob_narrate_hide": func(frame lua.Frame) lua.Outcome {
+		mob := frameGetMobArg(&frame, 0)
+		return frame.ReturnBool(mob.NarrateHide(__world))
+	},
 }

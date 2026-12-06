@@ -3,6 +3,7 @@ package world
 import (
 	"fmt"
 	"io/fs"
+	"mud/util"
 	"strings"
 
 	"github.com/mmcdole/lunar"
@@ -239,6 +240,16 @@ func (parser *ScriptParser) getRoomNpcs(world *World, table *lua.Table, key stri
 		// Read every field before checking the ID, so that an unknown ID doesn't also report its fields as unknown
 		id := parser.getString(npc, "id")
 		respawnDuration := parser.getOptionalInt(npc, "respawn_duration", NPC_RESPAWN_DURATION)
+		movementString := parser.getOptionalString(npc, "movement")
+
+		movementType := NPC_MOVEMENT_TYPE_STATIONARY
+		if movementString != "" {
+			var ok bool
+			movementType, ok = util.EnumFromString(movementString, NPC_MOVEMENT_TYPE_COUNT)
+			if !ok {
+				parser.addProblem("npcs", fmt.Errorf("npcs[%d] has movement '%s' which is not a valid NPC movement.", index, movementString))
+			}
+		}
 
 		npcData, exists := world.NpcData[id]
 		if !exists {
@@ -248,6 +259,7 @@ func (parser *ScriptParser) getRoomNpcs(world *World, table *lua.Table, key stri
 
 		npcSpawners = append(npcSpawners, NpcSpawner {
 			npcData: npcData,
+			movementType: movementType,
 			respawnDuration: respawnDuration,
 			// Respawn timer being 0 triggers the initial NPC spawn on server startup
 			respawnTimer: 0,
