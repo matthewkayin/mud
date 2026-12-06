@@ -141,6 +141,13 @@ func (mob *Mob) IsNpc() bool {
 	return mob.Npc != nil
 }
 
+func (mob *Mob) IsMerchant() bool {
+	if !mob.IsNpc() {
+		return false
+	}
+	return len(mob.Npc.data.wares) != 0
+}
+
 func (mob *Mob) IsEvil() bool {
 	if mob.IsPlayer() {
 		return false
@@ -201,6 +208,15 @@ func (mob *Mob) GetAttacks() []MobAttack {
 		return mob.Character.GetAttacks()
 	}
 	return mob.Npc.GetAttacks()
+}
+
+func (mob *Mob) Wares() []*ItemType {
+	if !mob.IsMerchant() {
+		log.Printf("warn: called Wares() on non-merchant mob %s.", mob.Name)
+		return []*ItemType {}
+	}
+
+	return mob.Npc.data.wares
 }
 
 func (mob *Mob) isDead() bool {
