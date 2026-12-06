@@ -28,9 +28,6 @@ type Character struct {
 
 	RoomsDiscovered []byte
 
-	// The health at or below which the player flees combat automatically. 0 means wimpy is off
-	Wimpy int32
-
 	MobData
 }
 
