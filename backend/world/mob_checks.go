@@ -81,13 +81,7 @@ func (mob *Mob) rollTaunt(world *World, targetMob *Mob) bool {
 	return rollCheck(world, CHECK_TAUNT, chance)
 }
 
-// Rolls whether mob gets away from the mobs in its room that are hostile to it, as it tries to leave the room.
-// The chance is the mob's escape chance, lowered by the stickiness (0 to 100) of the stickiest of those mobs.
-// Every attempt, pass or fail, drops the mob's escape chance to 0, so it can't keep fleeing from room to room.
-// Also returns the stickiest enemy, which is the one that stopped the mob on a failure, or nil if there are no
-// enemies. Ties go to an enemy that is attacking mob, then to the one that entered the room first
 func (mob *Mob) RollEscape(world *World) (bool, *Mob) {
-	// Find the stickiest enemy
 	var blocker *Mob = nil
 	var highestStickiness int32 = 0
 
@@ -98,17 +92,11 @@ func (mob *Mob) RollEscape(world *World) (bool, *Mob) {
 			continue
 		}
 
-		// Only NPCs can be hostile, so occupant is an NPC
-		stickiness := occupant.Npc.data.stickiness
+		stickiness := max(min(occupant.Stat(STAT_STICKINESS), 100), 0)
 		if blocker == nil || stickiness > highestStickiness {
 			blocker = occupant
 			highestStickiness = stickiness
 			continue
-		}
-
-		// On a tie, an enemy attacking mob beats one that isn't
-		if stickiness == highestStickiness && !blocker.IsAttacking(mob.Handle) && occupant.IsAttacking(mob.Handle) {
-			blocker = occupant
 		}
 	}
 
