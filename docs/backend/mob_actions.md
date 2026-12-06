@@ -68,3 +68,7 @@ A taunt (`MOB_MODE_TAUNT`) is made by a player against an evil (non-friendly) NP
 `Mob.IsInCombat` is true when any occupant of the mob's room is an enemy of the mob, or the mob is an enemy of any occupant. Commands that can't be used in combat (changing equipment, preparing spells) check it. Threat on a mob in another room doesn't count.
 
 Each tick, before switching targets, `Npc.update` stops an NPC's attack if its target is no longer its enemy, announcing "stopped attacking" with `Mob.Stop`. A hostile NPC never gives up on a player, but a neutral or friendly NPC calms down once its threat on the target decays. A player who taunts a neutral NPC and then doesn't attack it loses the NPC's attention when the taunt's threat runs out.
+
+## Wandering
+
+An NPC spawned with `NPC_MOVEMENT_TYPE_WANDER` (a room's `npcs` entry with `movement = world.NpcMovement.WANDER`, see [world_data.md](world_data.md)) takes a step every `NPC_MOVEMENT_STEP_DURATION` (one minute). Each tick it isn't `IsInCombat`, `Npc.update` counts down its `movementTimer`. When the timer runs out, the NPC moves with `Mob.Move` through a random exit into an adjacent room in the same zone as its current room, then the timer restarts. A new NPC starts with a full timer, so it doesn't move on its first update. The timer doesn't count down in combat, so a wandering NPC never walks out of a fight. `Mob.Move` announces "X left the room." to the old room and "X entered the room." to the new one, for NPCs and players alike.
