@@ -271,13 +271,14 @@ func (npc *Npc) setThreat(mobHandle MobHandle, amount int32) {
 	})
 }
 
-// Returns the highest threat that is alive and in the NPC's room, or a level of 0 if there is none.
-// Threats outside the room stay in the table so that the NPC remembers them if they come back
+// Returns the highest threat that is alive, in the NPC's room and visible to the NPC, or a level of 0 if there is none.
+// Threats outside the room or hidden stay in the table so that the NPC remembers them if they come back
 func (npc *Npc) getHighestThreat(world *World) (MobHandle, int32) {
+	npcMob := world.Mobs.Get(npc.mobHandle)
 	highestIndex := -1
 	for index := range len(npc.threats) {
 		threatMob, threatExists := world.Mobs.GetIfExists(npc.threats[index].handle)
-		if !threatExists || threatMob.isDead() || threatMob.Room != npc.Room {
+		if !threatExists || threatMob.isDead() || threatMob.Room != npc.Room || !npcMob.CanSee(threatMob) {
 			continue
 		}
 

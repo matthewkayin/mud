@@ -46,7 +46,7 @@ Every mode a mob chooses to start must go through `Mob.beginAction`. It announce
 `announceActionCancelled` messages the room only when all of these are true:
 
 - The current action has started (`HasPendingAction` is false). A pending action is replaced without a message.
-- The target is still valid (`isTargetValid`). If the target died or left the room, nothing is announced.
+- The target is still valid (`isTargetValid`). If the target died, left the room or hid from the mob, nothing is announced.
 - The mode is attack ("stopped attacking") or cast ("cancelled their spell"). Cancelling an item use is never announced.
 
 `SetModeIdle` is the silent reset. Use it when the action ends by itself: an item use resolving, a target becoming invalid, or the mob leaving the room. `Mob.Move` silently ends attacks and casts, because their targets are in the old room. A queued item use survives the move, and `useItem` checks its target when it resolves.
@@ -57,13 +57,13 @@ Every mode a mob chooses to start must go through `Mob.beginAction`. It announce
 
 Each NPC keeps a threat table (`Npc.threats`, `backend/world/npc.go`) of the mobs that have attacked it. Each hit adds its damage plus `NPC_THREAT_OFFSET` to the attacker's threat, so that the NPC remembers attacks for a while. Every tick, `Npc.update` lowers each threat by 1 and drops threats that reach 0 or whose mob is dead or gone.
 
-`getHighestThreat` only considers threats that are alive and in the NPC's room. A threat who leaves stays in the table and is picked up again if they come back before it decays. Each tick, `shouldSwitchTargets` switches the NPC's attack to the highest threat, unless the NPC's current valid target is within `NPC_THREAT_SWITCH_PERCENT` (10%) of it, so that NPCs don't flip between targets. A hostile NPC with no target attacks the first enemy in the room.
+`getHighestThreat` only considers threats that are alive, in the NPC's room and visible to the NPC. A threat who leaves or hides stays in the table and is picked up again if they come back or are revealed before it decays. Each tick, `shouldSwitchTargets` switches the NPC's attack to the highest threat, unless the NPC's current valid target is within `NPC_THREAT_SWITCH_PERCENT` (10%) of it, so that NPCs don't flip between targets. A hostile NPC with no target attacks the first enemy in the room.
 
 A taunt (`MOB_MODE_TAUNT`) is made by a player against an evil (non-friendly) NPC. The `taunt <target>` command (`backend/game/menu_world_combat.go`) requires the character to have the Taunt skill (otherwise it replies "You don't know how to do that.") and an evil target, then queues the taunt as a pending action with `SetModeTaunt`. The taunt is a contested check (`rollTaunt` in `backend/world/mob_checks.go`) of the taunter's STR against the target's `STAT_FOCUS`, multiplied by `1 - tauntCooldown`. On success, `setHighestThreat` sets the taunter's threat 10% above the NPC's highest threat, plus the taunter's STR, and the NPC attacks the taunter. Every taunt, successful or not, sets the taunter's cooldown to `MOB_TAUNT_COOLDOWN_MAX`, so that an immediate retaunt can't succeed. The cooldown recovers by `MOB_TAUNT_COOLDOWN_RATE` each tick.
 
 ## Enemies and combat state
 
-`Mob.isEnemyOf(other)` answers whether a mob would fight another mob. Only NPCs have enemies: a hostile NPC is an enemy of every player, and any NPC, whatever its disposition, is an enemy of every mob it has threat on. Dead mobs are nobody's enemy. Checks such as stealth or invisibility belong in `isEnemyOf`, so that every rule below picks them up.
+`Mob.isHostileTo(other)` answers whether a mob would fight another mob. Only NPCs have enemies: a hostile NPC is an enemy of every player, and any NPC, whatever its disposition, is an enemy of every mob it has threat on. Dead mobs are nobody's enemy, and neither is a mob the NPC can't see (a hidden mob, see [stealth.md](stealth.md)). Checks such as stealth or invisibility belong in `isHostileTo`, so that every rule below picks them up.
 
 `Mob.IsInCombat` is true when any occupant of the mob's room is an enemy of the mob, or the mob is an enemy of any occupant. Commands that can't be used in combat (changing equipment, preparing spells) check it. Threat on a mob in another room doesn't count.
 

@@ -550,12 +550,22 @@ func fuzzyFindMob(gamestate *GameState, player *Player, searchWords []string) (w
 
 	// Fuzzy find the mob
 	room := &gamestate.world.Rooms[player.character.Room]
-	index, result := fuzzyFind(getRoomMobNames(gamestate, room), searchWords, fuzzyNumber)
+	playerMob := gamestate.world.Mobs.Get(player.mobHandle)
+	visibleOccupants := room.VisibleOccupants(gamestate.world, playerMob)
+
+	var index int
+	var result FuzzyResult
+	if len(visibleOccupants) == 0 {
+		index = 0
+		result = FUZZY_RESULT_NOT_FOUND
+	} else {
+		index, result = fuzzyFind(getOccupantNames(gamestate, visibleOccupants), searchWords, fuzzyNumber)
+	}
 
 	// Handle result
 	switch result {
 		case FUZZY_RESULT_OK:
-			return room.Occupants[index], nil
+			return visibleOccupants[index], nil
 		case FUZZY_RESULT_NOT_FOUND:
 			return world.MobHandle{}, fmt.Errorf("No target in the room matches the name '%s'.", strings.Join(searchWords, " "))
 		case FUZZY_RESULT_AMBIGUOUS:
@@ -568,13 +578,11 @@ func fuzzyFindMob(gamestate *GameState, player *Player, searchWords []string) (w
 	}
 }
 
-// The names fuzzyFindMob searches, parallel to room.Occupants
-func getRoomMobNames(gamestate *GameState, room *world.Room) []string {
-	mobNames := make([]string, 0, len(room.Occupants))
-	for _, handle := range room.Occupants {
+// Returns a list of mob names parallel to the passed in occupants list
+func getOccupantNames(gamestate *GameState, occupants []world.MobHandle) []string {
+	mobNames := make([]string, 0, len(occupants))
+	for _, handle := range occupants {
 		occupant := gamestate.world.Mobs.Get(handle)
-
-		// TODO: check hidden occupants
 		mobNames = append(mobNames, occupant.Name)
 	}
 

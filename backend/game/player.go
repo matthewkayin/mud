@@ -73,6 +73,7 @@ func (player *Player) sendHeartbeat(gamestate *GameState) {
 				MaxMana: playerMob.Stat(world.STAT_MAX_MANA),
 				PendingAction: playerMob.HasPendingAction,
 				Conditions: conditionNames,
+				Hidden: playerMob.CheckFlag(world.MOB_FLAG_HIDDEN),
 			}
 			if player.isMinimapDirty {
 				heartbeat.Map = gamestate.GetMinimap(player.character.Room, player.character.RoomsDiscovered)
@@ -85,7 +86,7 @@ func (player *Player) sendHeartbeat(gamestate *GameState) {
 			}
 			// Room mobs change too often for a dirty flag (health, targets, arrivals, and fuzzy numbers when occupants are
 			// reordered), so compare against what was last sent instead
-			roomMobs := getSocketRoomMobs(gamestate, &gamestate.world.Rooms[player.character.Room])
+			roomMobs := getSocketRoomMobs(gamestate, &gamestate.world.Rooms[player.character.Room], playerMob)
 			if !slices.Equal(roomMobs, player.lastSentRoomMobs) {
 				heartbeat.RoomMobs = roomMobs
 				player.lastSentRoomMobs = roomMobs
@@ -113,20 +114,22 @@ func (player *Player) sendHeartbeat(gamestate *GameState) {
 	}
 }
 
-// One entry per mob in the room, in room.Occupants order, for the client's mobs table
-func getSocketRoomMobs(gamestate *GameState, room *world.Room) []SocketRoomMob {
-	labels := getRoomMobLabels(getRoomMobNames(gamestate, room))
+// One entry per mob in the room that viewer can see, in room.Occupants order, for the client's mobs table. Uses the
+// same occupants as fuzzyFindMob, so that the fuzzy numbers in the labels match what the player can target
+func getSocketRoomMobs(gamestate *GameState, room *world.Room, viewer *world.Mob) []SocketRoomMob {
+	visibleOccupants := room.VisibleOccupants(gamestate.world, viewer)
+	labels := getRoomMobLabels(getOccupantNames(gamestate, visibleOccupants))
 
-	labelsByHandle := make(map[world.MobHandle]string, len(room.Occupants))
-	for index, handle := range room.Occupants {
+	labelsByHandle := make(map[world.MobHandle]string, len(visibleOccupants))
+	for index, handle := range visibleOccupants {
 		labelsByHandle[handle] = labels[index]
 	}
 
-	roomMobs := make([]SocketRoomMob, 0, len(room.Occupants))
-	for index, handle := range room.Occupants {
+	roomMobs := make([]SocketRoomMob, 0, len(visibleOccupants))
+	for index, handle := range visibleOccupants {
 		occupant := gamestate.world.Mobs.Get(handle)
 
-		// Only mob targets are shown, and only when the target is in the room
+		// Only mob targets are shown, and only when the target is in the room and visible to the viewer
 		target := ""
 		if occupant.Target.Type == world.MOB_TARGET_MOB {
 			target = labelsByHandle[occupant.Target.Value.(world.MobHandle)]
