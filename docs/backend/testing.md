@@ -83,6 +83,7 @@ Keep fixtures minimal and name their contents for what the test needs (e.g. a "T
 | `durability` | One room, "Arena", with no exits. It spawns a neutral "Training Dummy" (30 HP, 1 damage, 100 accuracy) and has six chests (Cracked, Worn, Scuffed, Plain, Honed and Masterwork Chest) that each hold an Iron Sword, a Wooden Shield and Leather Armor (max durability 100) at 1, 25, 50, 100, 101 and 200 durability. |
 | `combat_state` | Three rooms. "Arena" spawns a neutral "Training Dummy" (15 HP, 1 damage, 100 accuracy) and its room loot is one Leather Armor. "Hallway" (north of the Arena) is empty. "Lair" (east of the Arena) spawns a hostile "Goblin" (30 HP, 1 damage, 100 accuracy). Adds the "Troll" race (VIT +30), so a player survives long fights. |
 | `initiative` | Three rooms in a line going north, each spawning one neutral dummy (15 HP, 1 damage, 100 accuracy, drops 1 Leather). "Arena" has "Fast Dummy" (initiative 100), "Room 2" has "Dummy" (initiative 4, the same as a human warrior) and "Room 3" has "Slow Dummy" (initiative 1). |
+| `wandering` | Three rooms in a line going east: "Room 1" (the start), "Room 2" and "Room 3". Rooms 1 and 2 are in zone "A" and Room 3 is in zone "B". Room 2 spawns a neutral, wandering "Wolf" (30 HP, 1 damage, 100 accuracy), which can only walk between Rooms 1 and 2. |
 
 ## Determinism
 

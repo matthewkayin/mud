@@ -110,6 +110,19 @@ func ScriptConstantTables() []ScriptConstantTable {
 		})
 	}
 
+	// NPC movement
+	npcMovementTable := ScriptConstantTable {
+		Name: "NpcMovement",
+		Constants: make([]ScriptConstant, 0, NPC_MOVEMENT_TYPE_COUNT),
+	}
+	for index := range NPC_MOVEMENT_TYPE_COUNT {
+		movementType := NpcMovementType(index)
+		npcMovementTable.Constants = append(npcMovementTable.Constants, ScriptConstant {
+			Name: strings.ToUpper(movementType.String()),
+			Value: lua.String(movementType.String()),
+		})
+	}
+
 	// Condition Kind
 	conditionKindTable := ScriptConstantTable {
 		Name: "ConditionKind",
@@ -144,6 +157,7 @@ func ScriptConstantTables() []ScriptConstantTable {
 		statTable,
 		skillTable,
 		npcDispositionTable,
+		npcMovementTable,
 		conditionKindTable,
 		conditionEffectTypeTable,
 	}
