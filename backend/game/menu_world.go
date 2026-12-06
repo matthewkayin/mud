@@ -164,7 +164,7 @@ func handleMove(gamestate *GameState, player *Player, direction world.Direction)
 	if playerMob.IsInCombat(gamestate.world) {
 		escaped, blocker := playerMob.RollEscape(gamestate.world)
 		if !escaped {
-			message = fmt.Sprintf("<y>%s</y> tried to escape, but <y>%s</y> stopped them.", playerMob.Name, blocker.Name)
+			message := fmt.Sprintf("<y>%s</y> tried to escape, but <y>%s</y> stopped them.", playerMob.Name, blocker.Name)
 			gamestate.world.MessageRoom(playerMob.Room, message)
 			return
 		}

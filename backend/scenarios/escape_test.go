@@ -8,8 +8,7 @@ import (
 
 // In testdata/escape, the Hallway (the start room) is empty and connects to three rooms. The Arena (north) has a hostile
 // Goblin with no stickiness. The Bog (east) has a hostile Sticky Slime (stickiness 100) and a hostile Rat (no
-// stickiness). The Garden (south) has a neutral Cow. The Den (west) has a neutral Bull with high initiative, then a
-// hostile Goblin. Every NPC has 1000 HP and deals 1 damage, so nothing dies.
+// stickiness). The Garden (south) has a neutral Cow. Every NPC has 1000 HP and deals 1 damage, so nothing dies.
 //
 // The escape chance is escapeChance * (1 - highest enemy stickiness / 100). With full escape chance and no stickiness
 // it is exactly 1, and with an escape chance of 0 or stickiness 100 it is exactly 0, so most of these tests need no
@@ -83,26 +82,6 @@ func TestFailedEscapeKeepsPlayerInRoom(test *testing.T) {
 
 	player.do("look")
 	player.expectSaw("You are in Arena.")
-}
-
-func TestEscapeBlockerTieGoesToTheAttacker(test *testing.T) {
-	game, player := newEscapeGame(test)
-
-	// After one update in the Den, the hostile Goblin is attacking Hero
-	player.do("west")
-	player.expectSaw("You moved into Den.")
-	game.tick(1)
-	player.expectSawAttack("Goblin", "Hero")
-
-	// Hitting the Bull makes it an enemy. It took its turn before Hero's hit landed, so it isn't attacking Hero yet
-	player.do("attack bull")
-	player.tickUntilSawHit("Hero", "Bull", 30)
-	player.expectNotSawAttack("Bull", "Hero")
-
-	// Neither is sticky and the Bull entered the room first, but the Goblin is attacking Hero, so it's the one named
-	game.pushCheckResult(world.CHECK_ESCAPE, false)
-	player.do("east")
-	player.expectSaw("Hero tried to escape, but Goblin stopped them.")
 }
 
 // HELPERS

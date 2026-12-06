@@ -92,7 +92,7 @@ func (mob *Mob) RollEscape(world *World) (bool, *Mob) {
 			continue
 		}
 
-		stickiness := max(min(occupant.Stat(STAT_STICKINESS), 100), 0)
+		stickiness := occupant.Npc.data.stickiness
 		if blocker == nil || stickiness > highestStickiness {
 			blocker = occupant
 			highestStickiness = stickiness

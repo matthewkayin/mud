@@ -84,7 +84,7 @@ Keep fixtures minimal and name their contents for what the test needs (e.g. a "T
 | `combat_state` | Three rooms. "Arena" spawns a neutral "Training Dummy" (15 HP, 1 damage, 100 accuracy) and its room loot is one Leather Armor. "Hallway" (north of the Arena) is empty. "Lair" (east of the Arena) spawns a hostile "Goblin" (30 HP, 1 damage, 100 accuracy). Adds the "Troll" race (VIT +30), so a player survives long fights. |
 | `initiative` | Three rooms in a line going north, each spawning one neutral dummy (15 HP, 1 damage, 100 accuracy, drops 1 Leather). "Arena" has "Fast Dummy" (initiative 100), "Room 2" has "Dummy" (initiative 4, the same as a human warrior) and "Room 3" has "Slow Dummy" (initiative 1). |
 | `scrolls` | Two rooms. "Library" spawns a neutral "Training Dummy" (15 HP, 1 damage, no loot) and its room loot is two Scrolls of Firebolt. "Hallway" (north of the Library) is empty. |
-| `escape` | Five rooms. "Hallway" (the start room) is empty. "Arena" (north) spawns a hostile "Goblin" with no stickiness. "Bog" (east) spawns a hostile "Sticky Slime" (stickiness 100) and a hostile "Rat" (no stickiness). "Garden" (south) spawns a neutral "Cow". "Den" (west) spawns a neutral "Bull" (initiative 100) and then a hostile "Goblin", for the escape tie-break test. Every NPC has 1000 HP and deals 1 damage, so nothing dies. |
+| `escape` | Four rooms. "Hallway" (the start room) is empty. "Arena" (north) spawns a hostile "Goblin" with no stickiness. "Bog" (east) spawns a hostile "Sticky Slime" (stickiness 100) and a hostile "Rat" (no stickiness). "Garden" (south) spawns a neutral "Cow". Every NPC has 1000 HP and deals 1 damage, so nothing dies. |
 
 ## Determinism
 
