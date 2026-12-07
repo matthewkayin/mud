@@ -676,3 +676,32 @@ func fuzzyFindSpell(world *world.World, spells []*world.Spell, spellDescription 
 			return nil, fmt.Errorf("Something strange happened.")
 	}
 }
+
+func fuzzyFindWare(merchantName string, wares []*world.ItemType, searchWords []string) (*world.ItemType, error) {
+	// Check for empty search words
+	if len(searchWords) == 0 {
+		return nil, fmt.Errorf("You must specify an item.")
+	}
+
+	// Build ware names
+	wareNames := make([]string, 0, len(wares))
+	for index := range len(wares) {
+		wareNames = append(wareNames, wares[index].Name)
+	}
+
+	// Fuzzy find
+	index, result := fuzzyFind(wareNames, searchWords, FUZZY_NUMBER_NOT_SPECIFIED)
+
+	// Handle result
+	switch result {
+		case FUZZY_RESULT_OK:
+			return wares[index], nil
+		case FUZZY_RESULT_NOT_FOUND:
+			return nil, fmt.Errorf("<y>%s</y> is not selling anything called '%s'.", merchantName, strings.Join(searchWords, " "))
+		case FUZZY_RESULT_AMBIGUOUS:
+			return nil, fmt.Errorf("<y>%s</y> has multiple items for sale matching the name '%s'.", merchantName, strings.Join(searchWords, " "))
+		default:
+			log.Printf("warn: fuzzy result %d not handled in fuzzyFindWare().", result)
+			return nil, fmt.Errorf("Something strange happened.")
+	}
+}

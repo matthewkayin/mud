@@ -23,8 +23,8 @@ type Player struct {
 	character *world.Character
 	mobHandle world.MobHandle
 
-	isTalking bool
-	talkingToNpcHandle world.MobHandle
+	isInteractingWithNpc bool
+	interactingNpcHandle world.MobHandle
 
 	isMinimapDirty bool
 	isInventoryDirty bool

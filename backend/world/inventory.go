@@ -112,10 +112,10 @@ func (inventory *Inventory) RemoveItems(world *World, index int, amount int32) I
 		// If we're not removing all of the item, then decrement the amount
 		// and create a new item (with a new ItemId) to return
 		inventory.Items[index].Amount -= amountRemoved
-		removedItem = world.createItem(CreateItemParams{
-			itemType:          inventory.Items[index].ItemType,
-			amount:            amountRemoved,
-			durabilityPercent: inventory.Items[index].Durability,
+		removedItem = world.CreateItem(CreateItemParams{
+			ItemType:          inventory.Items[index].ItemType,
+			Amount:            amountRemoved,
+			DurabilityPercent: inventory.Items[index].Durability,
 		})
 	}
 

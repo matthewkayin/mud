@@ -152,7 +152,7 @@ An NPC's ID is its script's filename without `.lua` (`npcs/happy_cow.lua` is `ha
 | `stickiness` | integer | Optional, defaults to 0. A percent from 0 to 100 by which the NPC lowers the escape chance of players it's hostile to. Only the stickiest enemy in the room counts (see [mob_actions.md](mob_actions.md#escaping-combat)). |
 | `experience_worth` | integer | Optional, defaults to 0. Not negative. |
 | `loot` | array | Optional. Items the NPC drops, in the same format as a room's `loot`. |
-| `wares` | array | Optional. Item names the NPC sells. |
+| `wares` | array | Optional. Item names the NPC sells. An NPC with wares is a merchant: players `shop with` it, `buy` its wares at their `price` and `sell` it any item except gold for half its price, rounded down. |
 | `init` | function | Optional. `(self)`, called when the NPC spawns. Returns the NPC's instance state table. |
 | `update` | function | Optional. `(self, instance)`, called each world update with the table `init` returned. |
 

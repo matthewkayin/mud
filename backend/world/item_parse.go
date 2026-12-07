@@ -20,7 +20,7 @@ func (world *World) loadItemTypes() []ScriptProblem {
 		Description: "Gold coins, currency of the land.",
 
 		Kind: ITEM_KIND_MISC,
-		price: 1,
+		Price: 1,
 		size: 0,
 	}
 	world.ItemTypes[world.ItemGold.Name] = world.ItemGold
@@ -54,8 +54,8 @@ func (parser *ScriptParser) parseItemType(world *World, table *lua.Table) *ItemT
 	itemType.Name = parser.getString(table, "name")
 	itemType.Description = parser.getString(table, "description")
 
-	itemType.price = parser.getInt32(table, "price")
-	parser.checkInt32NonNegative(itemType.price, "price")
+	itemType.Price = parser.getInt32(table, "price")
+	parser.checkInt32NonNegative(itemType.Price, "price")
 	itemType.size = parser.getInt32(table, "size")
 	parser.checkInt32NonNegative(itemType.size, "size")
 
