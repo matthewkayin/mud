@@ -155,7 +155,7 @@ type ItemType struct {
 	Description string
 
 	Kind ItemKind
-	price int32
+	Price int32
 	size int32
 	Data any
 }
@@ -187,27 +187,27 @@ type ItemDataSpellScroll struct {
 }
 
 type CreateItemParams struct {
-	itemType *ItemType
-	amount int32
-	durabilityPercent int32
-	durability int32
+	ItemType *ItemType
+	Amount int32
+	DurabilityPercent int32
+	Durability int32
 }
 
 // Creates a new item and assigns it a unique ID. All Item instances should be created this way
 // When specifying the item's durability, you should use the durability field or the durabilityPercent field, not both
-func (world *World) createItem(params CreateItemParams) Item {
+func (world *World) CreateItem(params CreateItemParams) Item {
 	itemId := world.NextItemId
 	world.NextItemId++
 
-	durability := params.durability
-	if durability == 0 && params.durabilityPercent != 0 {
-		durability = (params.durabilityPercent * params.itemType.MaxDurability()) / 100
+	durability := params.Durability
+	if durability == 0 && params.DurabilityPercent != 0 {
+		durability = (params.DurabilityPercent * params.ItemType.MaxDurability()) / 100
 	}
 
 	return Item {
 		Id: itemId,
-		ItemType: params.itemType,
-		Amount: params.amount,
+		ItemType: params.ItemType,
+		Amount: params.Amount,
 		Durability: durability,
 	}
 }
@@ -255,6 +255,10 @@ func (item *Item) DescribeToPlayer(world *World, playerKey string) {
 
 func (item *Item) Size() int32 {
 	return item.size * item.Amount
+}
+
+func (itemType *ItemType) UnitSize() int32 {
+	return itemType.size
 }
 
 func (itemType *ItemType) CanStack() bool {

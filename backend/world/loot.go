@@ -40,18 +40,19 @@ func (table *LootTable) getLoot(world *World, luck int32) Inventory {
 		}
 
 		if entry.itemType.CanStack() {
-			item := world.createItem(CreateItemParams {
-				itemType: entry.itemType,
-				amount: amount,
-				durabilityPercent: 0,
+			item := world.CreateItem(CreateItemParams {
+				ItemType: entry.itemType,
+				Amount: amount,
+				// Durability is 0 because stackable items don't have durability
+				DurabilityPercent: 0,
 			})
 			inventory.AddItem(item)
 		} else {
 			for _ = range amount {
-				item := world.createItem(CreateItemParams {
-					itemType: entry.itemType,
-					amount: 1,
-					durabilityPercent: entry.durabilityPercentRange.ChooseRandom(world.Random),
+				item := world.CreateItem(CreateItemParams {
+					ItemType: entry.itemType,
+					Amount: 1,
+					DurabilityPercent: entry.durabilityPercentRange.ChooseRandom(world.Random),
 				})
 				inventory.AddItem(item)
 			}

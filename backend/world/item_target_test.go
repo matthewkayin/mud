@@ -20,8 +20,8 @@ func newItemTargetTestState() itemTargetTestState {
 		Data: ItemDataEquipment{},
 	}
 	createParams := CreateItemParams {
-		itemType: itemType,
-		amount: 1,
+		ItemType: itemType,
+		Amount: 1,
 	}
 
 	world := &World {
@@ -38,18 +38,18 @@ func newItemTargetTestState() itemTargetTestState {
 	}
 
 	// Equip one ring and keep another in the inventory
-	equippedItem := world.createItem(createParams)
+	equippedItem := world.CreateItem(createParams)
 	character.Equipment.IsSlotInUse[EQUIPMENT_SLOT_ACCESSORY] = true
 	character.Equipment.SlotItem[EQUIPMENT_SLOT_ACCESSORY] = equippedItem
 
-	inventoryItem := world.createItem(createParams)
+	inventoryItem := world.CreateItem(createParams)
 	character.Inventory.AddItem(inventoryItem)
 
 	// Put one ring on the floor of room 0 and one in a chest in room 0
-	roomItem := world.createItem(createParams)
+	roomItem := world.CreateItem(createParams)
 	world.Rooms[0].Inventory.AddItem(roomItem)
 
-	chestItem := world.createItem(createParams)
+	chestItem := world.CreateItem(createParams)
 	chest := NewChest("Chest", "A chest.", nil)
 	chest.mode = CHEST_MODE_OPENED
 	chest.inventory.AddItem(chestItem)

@@ -325,10 +325,10 @@ func (world *World) itemFromJson(itemJson *ItemJson) (Item, error) {
 		return Item{}, fmt.Errorf("Character has item %s which does not exist.", itemJson.Name)
 	}
 
-	return world.createItem(CreateItemParams {
-		itemType: itemType,
-		amount: itemJson.Amount,
-		durability: itemJson.Durability,
+	return world.CreateItem(CreateItemParams {
+		ItemType: itemType,
+		Amount: itemJson.Amount,
+		Durability: itemJson.Durability,
 	}), nil
 }
 
