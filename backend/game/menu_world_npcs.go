@@ -71,10 +71,12 @@ var MENU_WORLD_ENTRIES_NPCS = map[string]MenuEntry {
 			} else {
 				// User did not specify mob, so get from existing handle
 				var err error
-				npcMob, err = playerGetInteractingNpc(gamestate, player, "talking")
+				npcMob, err = playerGetInteractingNpc(gamestate, player, "talking to")
 				if err != nil {
 					player.send(err.Error())
+					return true
 				}
+				npcHandle = player.interactingNpcHandle
 			}
 
 			// Determine subject
@@ -137,7 +139,7 @@ var MENU_WORLD_ENTRIES_NPCS = map[string]MenuEntry {
 			player.isInteractingWithNpc = true
 			player.interactingNpcHandle = npcHandle
 			player.send(fmt.Sprintf("You started shopping with <y>%s</y>. Here is a list of their wares:", npcMob.Name))
-			printWaresTable(player, fmt.Sprintf("<y>%s's</y> Wares", npcMob.Name), npcMob.Wares())
+			printWaresTable(player, fmt.Sprintf("%s's Wares", npcMob.Name), npcMob.Wares())
 
 			return true
 		},
@@ -152,8 +154,8 @@ var MENU_WORLD_ENTRIES_NPCS = map[string]MenuEntry {
 				return false
 			}
 
-			// Get NPC mob
-			npcMob, err := playerGetInteractingNpc(gamestate, player, "shopping")
+			// Get merchant mob
+			npcMob, err := playerGetShoppingMerchant(gamestate, player)
 			if err != nil {
 				player.send(err.Error())
 				return true
@@ -161,7 +163,7 @@ var MENU_WORLD_ENTRIES_NPCS = map[string]MenuEntry {
 
 			// Handle 'list' case
 			if len(args) == 1 && strings.EqualFold(args[0], "list") {
-				printWaresTable(player, fmt.Sprintf("<y>%s's</y> Wares", npcMob.Name), npcMob.Wares())
+				printWaresTable(player, fmt.Sprintf("%s's Wares", npcMob.Name), npcMob.Wares())
 				return true
 			}
 
@@ -238,8 +240,8 @@ var MENU_WORLD_ENTRIES_NPCS = map[string]MenuEntry {
 				return false
 			}
 
-			// Check for interacting NPC mob
-			_, err := playerGetInteractingNpc(gamestate, player, "shopping")
+			// Check for merchant mob
+			_, err := playerGetShoppingMerchant(gamestate, player)
 			if err != nil {
 				player.send(err.Error())
 				return true
@@ -263,6 +265,7 @@ var MENU_WORLD_ENTRIES_NPCS = map[string]MenuEntry {
 				}
 			} else if strings.EqualFold(args[0], "all") {
 				sellAmount = INVENTORY_TRANSFER_AMOUNT_ALL
+				args = args[1:]
 			} else {
 				sellAmount = 1
 			}
@@ -294,32 +297,52 @@ var MENU_WORLD_ENTRIES_NPCS = map[string]MenuEntry {
 				return true
 			}
 
+			// Read what we need from the item before removing it, since removing it moves another item into its slot
+			itemName := item.Name
+			goldEarned := itemSellPrice(item) * int32(sellAmount)
+
 			// Remove item from player's inventory
 			player.character.Inventory.RemoveItems(gamestate.world, index, int32(sellAmount))
 
 			// Pay player
 			gold := gamestate.world.CreateItem(world.CreateItemParams {
 				ItemType: gamestate.world.ItemGold,
-				Amount: item.Price * int32(sellAmount),
+				Amount: goldEarned,
 				Durability: 0,
 			})
 			player.character.Inventory.AddItem(gold)
 
-			player.send(fmt.Sprintf("You sold <g>%d %s</g> for <y>%d gold</y>.", sellAmount, item.Name, item.Price * int32(sellAmount)))
+			player.send(fmt.Sprintf("You sold <g>%d %s</g> for <y>%d gold</y>.", sellAmount, itemName, goldEarned))
 
 			return true
 		},
 	},
 }
 
-func playerGetInteractingNpc(gamestate *GameState, player *Player, verb string) (*world.Mob, error) {
+// Gets the NPC the player is talking or shopping with. verbPhrase completes "You are not currently ... anyone", such as
+// "talking to" or "shopping with"
+func playerGetInteractingNpc(gamestate *GameState, player *Player, verbPhrase string) (*world.Mob, error) {
 	if !player.isInteractingWithNpc {
-		return nil, fmt.Errorf("You are not currently %s with anyone.", verb)
+		return nil, fmt.Errorf("You are not currently %s anyone.", verbPhrase)
 	}
 
 	npcMob, exists := gamestate.world.Mobs.GetIfExists(player.interactingNpcHandle)
 	if !exists || npcMob.Room != player.character.Room {
-		return nil, fmt.Errorf("The person you were %s with is no longer here.", verb)
+		return nil, fmt.Errorf("The person you were %s is no longer here.", verbPhrase)
+	}
+
+	return npcMob, nil
+}
+
+// Gets the merchant the player is shopping with. Talking to an NPC that isn't a merchant ends the shopping session
+func playerGetShoppingMerchant(gamestate *GameState, player *Player) (*world.Mob, error) {
+	npcMob, err := playerGetInteractingNpc(gamestate, player, "shopping with")
+	if err != nil {
+		return nil, err
+	}
+
+	if !npcMob.IsMerchant() {
+		return nil, fmt.Errorf("You are not currently shopping with anyone.")
 	}
 
 	return npcMob, nil
@@ -349,7 +372,7 @@ func printPlayerSellTable(player *Player) {
 		item := &player.character.Inventory.Items[index]
 		rows = append(rows, item.Name)
 		rows = append(rows, item.Kind.String())
-		rows = append(rows, fmt.Sprintf("%d Gold", item.Price))
+		rows = append(rows, fmt.Sprintf("%d Gold", itemSellPrice(item)))
 	}
 
 	printTable(player, "Your Wares", headers, rows)
