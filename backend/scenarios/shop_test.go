@@ -10,7 +10,7 @@ import (
 // In testdata/shop, the Market (the start room) holds a Merchant and a Guard, and its loot is 100 Gold and a Pebble. The
 // Street (north) is empty. The Merchant sells a Health Potion (10 gold, stacks), an Iron Sword (50 gold, doesn't stack)
 // and an Anvil (1 gold, size 60, so a player's inventory of 100 only fits one). The Guard sells nothing. The Pebble
-// (price 1) isn't for sale. Merchants buy items back for half their price, and never for less than 1 gold.
+// (price 1) isn't for sale. Merchants buy items other than gold back for half their price, rounded down.
 
 func TestShopListsWares(test *testing.T) {
 	_, player := newShopGame(test)
@@ -168,14 +168,25 @@ func TestSellRefusals(test *testing.T) {
 	player.expectInventoryHas("Pebble")
 }
 
-func TestSellPaysAtLeastOneGold(test *testing.T) {
+func TestSellGoldIsRefused(test *testing.T) {
 	_, player := newShopGame(test)
 	player.do("shop with merchant")
 
-	// Half of the Pebble's price of 1 rounds down to 0
-	player.do("sell pebble")
-	player.expectSaw("You sold 1 Pebble for 1 gold.")
-	player.expectGold(101)
+	player.do("sell gold")
+	player.expectSaw("You cannot sell gold.")
+
+	player.do("sell 10 gold")
+	player.expectSaw("You cannot sell gold.")
+
+	player.do("sell all gold")
+	player.expectSaw("You cannot sell gold.")
+
+	player.expectGold(100)
+
+	// The sell list doesn't offer gold
+	player.do("sell list")
+	player.expectSawTableRow("Pebble", "Misc", "0 Gold")
+	player.expectNotSaw("| Gold ")
 }
 
 func TestShoppingEndsWhenLeavingRoom(test *testing.T) {

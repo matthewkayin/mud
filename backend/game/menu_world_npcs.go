@@ -249,7 +249,7 @@ var MENU_WORLD_ENTRIES_NPCS = map[string]MenuEntry {
 
 			// Handle 'list' case
 			if len(args) == 1 && strings.EqualFold(args[0], "list") {
-				printPlayerSellTable(player)
+				printPlayerSellTable(gamestate, player)
 				return true
 			}
 
@@ -279,6 +279,12 @@ var MENU_WORLD_ENTRIES_NPCS = map[string]MenuEntry {
 
 			// Get handle to item
 			item := &player.character.Inventory.Items[index]
+
+			// Gold is the currency, so it can't be sold
+			if item.ItemType == gamestate.world.ItemGold {
+				player.send("You cannot sell gold.")
+				return true
+			}
 
 			// Now that we've found the item, resolve sell amount
 			if sellAmount == INVENTORY_TRANSFER_AMOUNT_ALL {
@@ -362,14 +368,17 @@ func printWaresTable(player *Player, title string, wares []*world.ItemType) {
 
 // This could be modified in the future if we want NPCs to have specific sell prices for certain items
 func itemSellPrice(item *world.Item) int32 {
-	return max(item.Price / 2, 1)
+	return item.Price / 2
 }
 
-func printPlayerSellTable(player *Player) {
+func printPlayerSellTable(gamestate *GameState, player *Player) {
 	headers := []string { "Item", "Type", "Price" }
 	rows := make([]string, 0, len(headers) * len(player.character.Inventory.Items))
 	for index := range len(player.character.Inventory.Items) {
 		item := &player.character.Inventory.Items[index]
+		if item.ItemType == gamestate.world.ItemGold {
+			continue
+		}
 		rows = append(rows, item.Name)
 		rows = append(rows, item.Kind.String())
 		rows = append(rows, fmt.Sprintf("%d Gold", itemSellPrice(item)))
