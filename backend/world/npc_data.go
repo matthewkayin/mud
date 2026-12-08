@@ -43,6 +43,7 @@ type NpcData struct {
 	// STATS
 
 	stats StatBlock
+	immunities []*ConditionType
 
 	// ATTACKS
 
@@ -132,6 +133,29 @@ func (parser *ScriptParser) parserNpc(world *World, table *lua.Table, id string)
 					parser.addProblem("stats", fmt.Errorf("stat '%s' must be greater than or equal to 0, got %d", index.String(), value))
 				}
 		}
+	}
+
+	// Immunities
+	immunitiesTable := parser.getOptionalTable(table, "immunities")
+	if immunitiesTable != nil {
+		immunityCount := parser.rawLen(immunitiesTable)
+		npcData.immunities = make([]*ConditionType, 0, immunityCount)
+		for index := 1; index < immunityCount; index++ {
+			key := fmt.Sprintf("immunities[%d]", index)
+			conditionTypeString, ok := parser.rawGetIndex(immunitiesTable, index).AsString()
+			if !ok {
+				parser.addProblem(key, fmt.Errorf("must be a string"))
+				continue
+			}
+			conditionType, ok := world.ConditionTypes[conditionTypeString]
+			if !ok {
+				parser.addProblem(key, fmt.Errorf("unrecognized condition type '%s'.", conditionTypeString))
+			}
+
+			npcData.immunities = append(npcData.immunities, conditionType)
+		}
+	} else {
+		npcData.immunities = make([]*ConditionType, 0, 1)
 	}
 
 	// Attacks

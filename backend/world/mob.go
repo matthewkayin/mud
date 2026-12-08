@@ -935,6 +935,11 @@ func formatConditionMessage(message string, mobName string) string {
 }
 
 func (mob *Mob) addCondition(world *World, condition Condition) {
+	// Check for immunity
+	if mob.isImmuneTo(condition.Type) {
+		return
+	}
+
 	index := mob.findCondition(condition.Type)
 
 	// Add condition
@@ -997,6 +1002,14 @@ func (mob *Mob) removeConditionsOfKind(world *World, kind ConditionKind) {
 
 		index++
 	}
+}
+
+func (mob *Mob) isImmuneTo(conditionType *ConditionType) bool {
+	if mob.IsNpc() && slices.Contains(mob.Npc.data.immunities, conditionType) {
+		return true
+	}
+
+	return false
 }
 
 // FLAGS
