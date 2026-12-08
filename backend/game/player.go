@@ -13,6 +13,10 @@ const (
 	PLAYER_MENU_LOGIN = iota
 )
 
+// How many world updates wimpy waits between flee attempts. Every escape attempt drops the escape chance to 0 and it
+// recovers 0.1 per update, so this gap decides each retry's chance: 4 updates (12s) gives 0.4 before stickiness
+const WIMPY_FLEE_INTERVAL_TICKS = 4
+
 type Player struct {
 	key string
 	inbox *chan SocketMessage
@@ -336,6 +340,75 @@ func (player *Player) logout(gamestate *GameState) {
 	gamestate.world.Mobs.Remove(player.mobHandle)
 	gamestate.worldAnnouncement(fmt.Sprintf("<y>%s</y> has left the world.", player.character.Name))
 	gamestate.world.SaveCharacter(player.character)
+}
+
+// Called after every world update. If wimpy is triggered, tries to flee through a random exit, then waits
+// WIMPY_FLEE_INTERVAL_TICKS updates before trying again. Fleeing goes through handleMove, so it rolls to escape like a
+// typed move
+func (player *Player) updateWimpy(gamestate *GameState) {
+	if !player.isWimpyTriggered(gamestate) {
+		if player.isLoggedIn() {
+			player.character.WimpyUpdatesUntilFlee = 0
+		}
+		return
+	}
+
+	// Wait out the interval since the last attempt
+	if player.character.WimpyUpdatesUntilFlee > 0 {
+		player.character.WimpyUpdatesUntilFlee--
+	}
+	if player.character.WimpyUpdatesUntilFlee > 0 {
+		return
+	}
+
+	// Collect the exits that exist
+	playerMob := gamestate.world.Mobs.Get(player.mobHandle)
+	room := &gamestate.world.Rooms[playerMob.Room]
+	exits := make([]world.Direction, 0, world.DIRECTION_COUNT)
+	for directionIndex := range world.DIRECTION_COUNT {
+		direction := world.Direction(directionIndex)
+		if room.Exits[direction] == world.ROOM_NONE {
+			continue
+		}
+
+		exits = append(exits, direction)
+	}
+	if len(exits) == 0 {
+		player.send("You want to flee, but there's nowhere to run!")
+		return
+	}
+
+	// Flee through a random exit
+	direction := exits[gamestate.world.Random.IntN(len(exits))]
+	roomBeforeFleeing := playerMob.Room
+	player.send(fmt.Sprintf("You panic and flee <p>%s</p>!", direction.String()))
+	handleMove(gamestate, player, direction)
+
+	// After a failed escape, wait before trying again. After reaching a new room, the first attempt there is immediate
+	playerMob = gamestate.world.Mobs.Get(player.mobHandle)
+	if playerMob.Room == roomBeforeFleeing {
+		player.character.WimpyUpdatesUntilFlee = WIMPY_FLEE_INTERVAL_TICKS
+	} else {
+		player.character.WimpyUpdatesUntilFlee = 0
+	}
+}
+
+// Wimpy triggers when the player is in the world, alive, has wimpy on, has health at or below the cutoff, and is in combat
+func (player *Player) isWimpyTriggered(gamestate *GameState) bool {
+	if !player.isLoggedIn() {
+		return false
+	}
+
+	if player.character.Wimpy <= 0 {
+		return false
+	}
+
+	if player.character.Health <= 0 || player.character.Health > player.character.Wimpy {
+		return false
+	}
+
+	playerMob := gamestate.world.Mobs.Get(player.mobHandle)
+	return playerMob.IsInCombat(gamestate.world)
 }
 
 func (player *Player) onDeath(gamestate *GameState) {

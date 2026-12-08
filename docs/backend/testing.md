@@ -41,6 +41,7 @@ Expectations check the output of the latest **step**. Each `client.do`, `game.ti
 |---|---|
 | `newTestGame(test, worldFolder, randomSeed)` | Loads a fixture world on top of the base world and seeds `World.Random` with `randomSeed`. Fails the test with every problem if the world data has errors. |
 | `game.connect(key)` | Connects a player with account key `key`. |
+| `client.disconnect()` | Disconnects the client as if its socket closed: `GameState.RemovePlayer` logs out its character and deletes its `Player`. `game.connect` with the same key comes back as a new `Player`. |
 | `game.tick(count)` | Runs `count` world updates as one step. |
 | `client.do(command)` | Sends a command as a new step. |
 | `client.expectSaw(text)` | Fails unless a message in the latest step, after the last match, contains `text`, then moves past that message. |

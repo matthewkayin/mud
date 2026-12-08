@@ -140,6 +140,15 @@ func (testgame *testGame) connect(key string) *testClient {
 	return client
 }
 
+// Disconnects the client as if its socket closed, which logs out its character. Connect again with the same key to
+// come back
+func (client *testClient) disconnect() {
+	client.testgame.t.Helper()
+
+	client.testgame.gamestate.RemovePlayer(client.key, &client.inbox)
+	client.drain()
+}
+
 // Runs the given number of game updates as a single step
 func (testgame *testGame) tick(count int) {
 	testgame.t.Helper()
