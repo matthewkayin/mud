@@ -615,7 +615,7 @@ func (parser *ScriptParser) getOptionalImmunitiesArray(world *World, table *lua.
 
 	immunityCount := parser.rawLen(immunitiesTable)
 	immunities := make([]*ConditionType, 0, immunityCount)
-	for index := 1; index < immunityCount; index++ {
+	for index := 1; index <= immunityCount; index++ {
 		itemKey := fmt.Sprintf("%s[%d]", key, index)
 		conditionTypeString, ok := parser.rawGetIndex(immunitiesTable, index).AsString()
 		if !ok {
@@ -625,6 +625,7 @@ func (parser *ScriptParser) getOptionalImmunitiesArray(world *World, table *lua.
 		conditionType, ok := world.ConditionTypes[conditionTypeString]
 		if !ok {
 			parser.addProblem(itemKey, fmt.Errorf("unrecognized condition type '%s'.", conditionTypeString))
+			continue
 		}
 
 		immunities = append(immunities, conditionType)
