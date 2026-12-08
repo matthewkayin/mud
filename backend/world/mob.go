@@ -1005,6 +1005,15 @@ func (mob *Mob) removeConditionsOfKind(world *World, kind ConditionKind) {
 }
 
 func (mob *Mob) isImmuneTo(conditionType *ConditionType) bool {
+	if mob.IsPlayer() {
+		// Check equipment for immunities
+		for index := range EQUIPMENT_SLOT_COUNT {
+			item := mob.Character.Equipment.Get(EquipmentSlot(index))
+			if item != nil && slices.Contains(item.Data.(ItemDataEquipment).immunities, conditionType) {
+				return true
+			}
+		}
+	}
 	if mob.IsNpc() && slices.Contains(mob.Npc.data.immunities, conditionType) {
 		return true
 	}
