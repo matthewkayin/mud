@@ -5,8 +5,7 @@ import (
 )
 
 // These tests use testdata/escape (see escape_test.go). Hero, a human warrior, has 90 max health, so 'wimpy 90' keeps
-// wimpy triggered whenever Hero is in combat, without waiting for damage. The Arena and the Bog each have one exit, so
-// the direction wimpy picks there is certain.
+// wimpy triggered whenever Hero is in combat, without waiting for damage. Wimpy flees back the way Hero came.
 
 func TestWimpySettingIsShownAndChanged(test *testing.T) {
 	_, player := newEscapeGame(test)
@@ -170,4 +169,33 @@ func TestWimpySettingSurvivesReconnecting(test *testing.T) {
 
 	player.do("wimpy")
 	player.expectSaw("You automatically flee combat when you are below 25 HP.")
+}
+
+// The Arena has exits north (the Pit) and south (the Hallway)
+func TestWimpyFleesBackTheWayItCame(test *testing.T) {
+	game, player := newEscapeGame(test)
+
+	player.do("wimpy 90")
+	player.do("north")
+	player.expectSaw("You moved into Arena.")
+	game.tick(1)
+	player.expectSaw("You panic and flee south!")
+
+	// Come in from the Pit instead. Wait out the escape cooldown first
+	player.do("wimpy off")
+	game.tick(10)
+	player.do("north")
+	player.do("north")
+	player.expectSaw("You moved into Pit.")
+	player.do("wimpy 90")
+
+	// Several times, so a random pick would very likely go south at least once
+	for range 3 {
+		game.tick(10)
+		player.do("south")
+		player.expectSaw("You moved into Arena.")
+		game.tick(1)
+		player.expectSaw("You panic and flee north!")
+		player.expectSaw("You moved into Pit.")
+	}
 }

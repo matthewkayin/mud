@@ -173,6 +173,7 @@ func handleMove(gamestate *GameState, player *Player, direction world.Direction)
 
 	// Move player
 	playerMob.Move(gamestate.world, newRoomIndex)
+	player.character.CameFrom = direction.Opposite()
 
 	// Set room as discovered
 	bitset.Set(player.character.RoomsDiscovered, newRoomIndex, true)

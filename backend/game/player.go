@@ -13,8 +13,6 @@ const (
 	PLAYER_MENU_LOGIN = iota
 )
 
-// How many world updates wimpy waits between flee attempts. Every escape attempt drops the escape chance to 0 and it
-// recovers 0.1 per update, so this gap decides each retry's chance: 4 updates (12s) gives 0.4 before stickiness
 const WIMPY_FLEE_INTERVAL_TICKS = 4
 
 type Player struct {
@@ -342,9 +340,6 @@ func (player *Player) logout(gamestate *GameState) {
 	gamestate.world.SaveCharacter(player.character)
 }
 
-// Called after every world update. If wimpy is triggered, tries to flee through a random exit, then waits
-// WIMPY_FLEE_INTERVAL_TICKS updates before trying again. Fleeing goes through handleMove, so it rolls to escape like a
-// typed move
 func (player *Player) updateWimpy(gamestate *GameState) {
 	if !player.isWimpyTriggered(gamestate) {
 		if player.isLoggedIn() {
@@ -353,7 +348,6 @@ func (player *Player) updateWimpy(gamestate *GameState) {
 		return
 	}
 
-	// Wait out the interval since the last attempt
 	if player.character.WimpyUpdatesUntilFlee > 0 {
 		player.character.WimpyUpdatesUntilFlee--
 	}
@@ -378,8 +372,13 @@ func (player *Player) updateWimpy(gamestate *GameState) {
 		return
 	}
 
-	// Flee through a random exit
-	direction := exits[gamestate.world.Random.IntN(len(exits))]
+	// Flee back the way the player came if possible
+	var direction world.Direction
+	if room.Exits[player.character.CameFrom] != world.ROOM_NONE {
+		direction = player.character.CameFrom
+	} else {
+		direction = exits[gamestate.world.Random.IntN(len(exits))]
+	}
 	roomBeforeFleeing := playerMob.Room
 	player.send(fmt.Sprintf("You panic and flee <p>%s</p>!", direction.String()))
 	handleMove(gamestate, player, direction)
