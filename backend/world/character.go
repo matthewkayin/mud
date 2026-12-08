@@ -28,13 +28,8 @@ type Character struct {
 
 	RoomsDiscovered []byte
 
-	// WIMPY
-	// The health at or below which the player flees combat automatically. 0 means wimpy is off. Saved
 	Wimpy int32
-	// World updates left until wimpy tries to flee again. 0 means it tries on the next update that triggers it.
-	// Not saved. Kept through logout and reconnecting, since the Character stays loaded in World.Characters
 	WimpyUpdatesUntilFlee int
-	// The way back to the last room. North until the player moves. Not saved
 	CameFrom Direction
 
 	MobData
