@@ -161,7 +161,7 @@ An NPC's ID is its script's filename without `.lua` (`npcs/happy_cow.lua` is `ha
 
 #### Condition immunities
 
-`Mob.addCondition` (`backend/world/mob.go`) does nothing when the mob is immune to the condition (`Mob.isImmuneTo`): the condition isn't added or extended, and no message is sent. An NPC is immune to the conditions in its data's `immunities`. A player is immune to the conditions in the `immunities` of any item they have equipped, so removing the item ends the immunity. Becoming immune doesn't remove a condition the mob already has. `backend/scenarios/immunities_test.go` covers both kinds.
+`Mob.addCondition` (`backend/world/mob.go`) does nothing when the mob is immune to the condition (`Mob.isImmuneTo`): the condition isn't added or extended, and no message is sent. An NPC is immune to the conditions in its data's `immunities`. A player is immune to the conditions in the `immunities` of any item they have equipped, so removing the item ends the immunity. Any mob is immune to a condition while it has another condition with a `GRANT_IMMUNITY` effect naming it (`{ type = world.ConditionEffectType.GRANT_IMMUNITY, condition = "Poison" }`), so the immunity ends when that condition does. An unknown condition name is a load error. Becoming immune doesn't remove a condition the mob already has. `backend/scenarios/immunities_test.go` covers all three kinds.
 
 ### races and backgrounds
 

@@ -13,6 +13,7 @@ room.loot = {
     { item = "Concoction", amount = 1, drop_chance_percent = 100 },
     { item = "Plague Mask", amount = 1, drop_chance_percent = 100 },
     { item = "Scroll of Venom", amount = 2, drop_chance_percent = 100 },
+    { item = "Ward Charm", amount = 1, drop_chance_percent = 100 },
 }
 
 return room

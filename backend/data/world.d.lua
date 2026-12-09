@@ -132,6 +132,7 @@ world.ConditionEffectType = {
 	DAMAGE_OVER_TIME = "Damage Over Time",
 	HEAL_OVER_TIME = "Heal Over Time",
 	STAT_CHANGE = "Stat Change",
+	GRANT_IMMUNITY = "Grant Immunity",
 }
 
 --- Returns the current world tick
