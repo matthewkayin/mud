@@ -69,6 +69,83 @@ func (room *Room) VisibleOccupants(world *World, viewer *Mob) []MobHandle {
 	})
 }
 
+// Describes the room to a player: description, exits, chests, shrine, who else is here, and safe zone
+func (room *Room) DescribeToPlayer(world *World, playerKey string) {
+	// Description
+	world.MessagePlayer(playerKey, room.Description)
+
+	// Exits
+	exitNames := make([]string, 0, DIRECTION_COUNT)
+	for directionIndex := range DIRECTION_COUNT {
+		direction := Direction(directionIndex)
+
+		if room.Exits[direction] == ROOM_NONE {
+			continue
+		}
+
+		exitNames = append(exitNames, fmt.Sprintf("<p>%s</p>", direction.String()))
+	}
+	if len(exitNames) == 0 {
+		world.MessagePlayer(playerKey, "This room has no exits.")
+	} else {
+		world.MessagePlayer(playerKey, fmt.Sprintf("Exits: %s", util.CombineNames(exitNames)))
+	}
+
+	// Send the list of chests
+	if len(room.Chests) != 0 {
+		chestNames := make([]string, 0, len(room.Chests))
+		for index := range len(room.Chests) {
+			chestNames = append(chestNames, room.Chests[index].Name)
+		}
+
+		world.MessagePlayer(playerKey, fmt.Sprintf("You see %s.", util.CombineNames(chestNames)))
+	}
+
+	// Describe the shrine
+	if room.HasShrine() {
+		world.MessagePlayer(playerKey, room.ShrineDescription)
+	}
+
+	// Find the player's mob, which is in this room
+	var viewer *Mob
+	for _, handle := range room.Occupants {
+		occupant := world.Mobs.Get(handle)
+		if occupant.IsPlayer() && occupant.Character.PlayerKey == playerKey {
+			viewer = occupant
+			break
+		}
+	}
+
+	// Send the list of visible occupants
+	if viewer != nil {
+		visibleOccupants := room.VisibleOccupants(world, viewer)
+		occupantNames := make([]string, 0, len(visibleOccupants))
+		for _, handle := range visibleOccupants {
+			// Don't tell the player about themselves
+			if handle == viewer.Handle {
+				continue
+			}
+
+			occupant := world.Mobs.Get(handle)
+			occupantNames = append(occupantNames, fmt.Sprintf("<y>%s</y>", occupant.Name))
+		}
+
+		if len(occupantNames) != 0 {
+			isString := "are"
+			if len(occupantNames) == 1 {
+				isString = "is"
+			}
+
+			world.MessagePlayer(playerKey, fmt.Sprintf("%s %s here.", util.CombineNames(occupantNames), isString))
+		}
+	}
+
+	// Tell them if it's a safe zone
+	if room.IsSafeZone() {
+		world.MessagePlayer(playerKey, "This is a <g>Safe Zone</g>. You will regain HP while you stay here.")
+	}
+}
+
 func (room *Room) AddOccupant(handle MobHandle) {
 	room.Occupants = append(room.Occupants, handle)
 }

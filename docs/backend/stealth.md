@@ -25,7 +25,7 @@ Lua can hide a mob, for example as part of an NPC's behavior, with `world.mob_hi
 
 ## Moving while hidden
 
-`Mob.Move` doesn't announce a hidden mob leaving or entering. Instead, the mob rolls the stealth check against the new room (`rollHide`, which unlike `Hide` keeps a queued action). On failure it becomes visible and the room hears "X tried to sneak into the room, but they were detected!".
+`Mob.Walk` doesn't announce a hidden mob leaving or entering. Instead, the mob rolls the stealth check against the new room (`rollHide`, which unlike `Hide` keeps a queued action). On failure it becomes visible and the room hears "X tried to sneak into the room, but they were detected!".
 
 ## The stealth check
 

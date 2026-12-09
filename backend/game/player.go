@@ -317,7 +317,7 @@ func (player *Player) setMenuWorld(gamestate *GameState) {
 	player.send(fmt.Sprintf("You have logged in. Welcome, <y>%s</y>.", player.character.Name))
 	room := &gamestate.world.Rooms[player.character.Room]
 	player.send(fmt.Sprintf("You are in <y>%s</y>.", room.Name))
-	describeRoomToPlayer(gamestate, player, room)
+	room.DescribeToPlayer(gamestate.world, player.key)
 }
 
 // Removes the player from the world and saves their character
