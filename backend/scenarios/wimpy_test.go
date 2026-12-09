@@ -4,8 +4,9 @@ import (
 	"testing"
 )
 
-// These tests use testdata/escape (see escape_test.go). Hero, a human warrior, has 90 max health, so 'wimpy 90' keeps
-// wimpy triggered whenever Hero is in combat, without waiting for damage. Wimpy flees back the way Hero came.
+// These tests use testdata/escape (see escape_test.go). Hero, a human warrior, has 90 max health. The wimpy setting is a
+// percent of max health, so 'wimpy 100' keeps wimpy triggered whenever Hero is in combat, without waiting for damage.
+// Wimpy flees back the way Hero came.
 
 func TestWimpySettingIsShownAndChanged(test *testing.T) {
 	_, player := newEscapeGame(test)
@@ -14,9 +15,9 @@ func TestWimpySettingIsShownAndChanged(test *testing.T) {
 	player.expectSaw("You do not automatically flee combat at any health threshold.")
 
 	player.do("wimpy 30")
-	player.expectSaw("You will automatically flee when your health is at or below 30 HP.")
+	player.expectSaw("You will automatically flee when your health is at or below 30%.")
 	player.do("wimpy")
-	player.expectSaw("You automatically flee combat when you are below 30 HP.")
+	player.expectSaw("You automatically flee combat when you are at or below 30% health.")
 
 	player.do("wimpy off")
 	player.expectSaw("You no longer automatically flee combat.")
@@ -29,27 +30,28 @@ func TestWimpySettingIsShownAndChanged(test *testing.T) {
 
 	// Out of range values are refused and leave the setting as it was
 	player.do("wimpy 20")
-	player.do("wimpy 91")
-	player.expectSaw("You must specify a number between 0 and your maximum health.")
+	player.do("wimpy 101")
+	player.expectSaw("You must specify a percent between 0 and 100.")
 	player.do("wimpy -5")
-	player.expectSaw("You must specify a number between 0 and your maximum health.")
+	player.expectSaw("You must specify a percent between 0 and 100.")
 	player.do("wimpy lots")
-	player.expectSaw("Usage: wimpy [hp|off]")
+	player.expectSaw("Usage: wimpy [percent|off]")
 	player.do("wimpy")
-	player.expectSaw("You automatically flee combat when you are below 20 HP.")
+	player.expectSaw("You automatically flee combat when you are at or below 20% health.")
 }
 
 func TestWimpyFleesWhenLowAndInCombat(test *testing.T) {
 	game, player := newEscapeGame(test)
 
-	player.do("wimpy 90")
+	player.do("wimpy 100")
 	player.do("north")
 	player.expectSaw("You moved into Arena.")
 
 	// Hero has full escape chance and the Goblin isn't sticky, so the first flee always works
 	game.tick(1)
 	player.expectSaw("You panic and flee south!")
-	player.expectSaw("You moved into Hallway.")
+	player.do("look")
+	player.expectSaw("You are in Hallway.")
 
 	// Out of combat in the Hallway, wimpy stops
 	game.tick(5)
@@ -59,8 +61,8 @@ func TestWimpyFleesWhenLowAndInCombat(test *testing.T) {
 func TestWimpyFleesOnceDamageReachesTheCutoff(test *testing.T) {
 	game, player := newEscapeGame(test)
 
-	// One point below full health, so Hero flees only after the Goblin hits
-	player.do("wimpy 89")
+	// 99% of 90 is 89.1, so Hero flees only after the Goblin hits
+	player.do("wimpy 99")
 	player.do("north")
 	game.tick(1)
 	player.expectNotSaw("You panic")
@@ -76,7 +78,7 @@ func TestWimpyDoesNotFleeOutOfCombat(test *testing.T) {
 	game, player := newEscapeGame(test)
 
 	// The Cow is neutral, so Hero isn't in combat in the Garden
-	player.do("wimpy 90")
+	player.do("wimpy 100")
 	player.do("south")
 	player.expectSaw("You moved into Garden.")
 
@@ -87,7 +89,7 @@ func TestWimpyDoesNotFleeOutOfCombat(test *testing.T) {
 func TestWimpyDoesNotFleeAboveTheCutoff(test *testing.T) {
 	game, player := newEscapeGame(test)
 
-	// The Goblin deals 1 damage, so 10 updates can't bring Hero from 90 HP down to 1
+	// 1% of 90 is 0.9, and the Goblin deals 1 damage, so 10 updates can't bring Hero from 90 HP down to it
 	player.do("wimpy 1")
 	player.do("north")
 	game.tick(10)
@@ -98,7 +100,7 @@ func TestWimpyRetriesOnTheInterval(test *testing.T) {
 	game, player := newEscapeGame(test)
 
 	// The Sticky Slime makes every escape fail, and the Bog's only exit is west
-	player.do("wimpy 90")
+	player.do("wimpy 100")
 	player.do("east")
 	player.expectSaw("You moved into Bog.")
 
@@ -131,7 +133,7 @@ func TestWimpyIsSavedWithTheCharacter(test *testing.T) {
 	player.login("Hero")
 
 	player.do("wimpy")
-	player.expectSaw("You automatically flee combat when you are below 25 HP.")
+	player.expectSaw("You automatically flee combat when you are at or below 25% health.")
 }
 
 // The countdown lives on the Character, not the connection, so reconnecting doesn't give a free flee attempt
@@ -139,7 +141,7 @@ func TestWimpyCountdownSurvivesReconnecting(test *testing.T) {
 	game, player := newEscapeGame(test)
 
 	// The Sticky Slime makes every escape fail, and the Bog's only exit is west
-	player.do("wimpy 90")
+	player.do("wimpy 100")
 	player.do("east")
 	player.expectSaw("You moved into Bog.")
 	game.tick(1)
@@ -168,14 +170,14 @@ func TestWimpySettingSurvivesReconnecting(test *testing.T) {
 	player.login("Hero")
 
 	player.do("wimpy")
-	player.expectSaw("You automatically flee combat when you are below 25 HP.")
+	player.expectSaw("You automatically flee combat when you are at or below 25% health.")
 }
 
 // The Arena has exits north (the Pit) and south (the Hallway)
 func TestWimpyFleesBackTheWayItCame(test *testing.T) {
 	game, player := newEscapeGame(test)
 
-	player.do("wimpy 90")
+	player.do("wimpy 100")
 	player.do("north")
 	player.expectSaw("You moved into Arena.")
 	game.tick(1)
@@ -187,7 +189,7 @@ func TestWimpyFleesBackTheWayItCame(test *testing.T) {
 	player.do("north")
 	player.do("north")
 	player.expectSaw("You moved into Pit.")
-	player.do("wimpy 90")
+	player.do("wimpy 100")
 
 	// Several times, so a random pick would very likely go south at least once
 	for range 3 {
@@ -196,6 +198,7 @@ func TestWimpyFleesBackTheWayItCame(test *testing.T) {
 		player.expectSaw("You moved into Arena.")
 		game.tick(1)
 		player.expectSaw("You panic and flee north!")
-		player.expectSaw("You moved into Pit.")
+		player.do("look")
+		player.expectSaw("You are in Pit.")
 	}
 }

@@ -98,8 +98,8 @@ var MENU_WORLD_ENTRIES_COMBAT = map[string]MenuEntry {
 	},
 
 	"wimpy": {
-		usage: "wimpy [hp|off]",
-		description: "Flee combat automatically when your health is low. 'wimpy <hp>' makes you try to periodically escape your current room while you are in combat and your health is below the specified value.",
+		usage: "wimpy [percent|off]",
+		description: "Flee combat automatically when your health is low. 'wimpy <percent>' makes you try to periodically escape your current room while you are in combat and your health is at or below that percent of your maximum health.",
 		categories: []string { "combat" },
 		handler: func (gamestate *GameState, player *Player, args []string) bool {
 			if len(args) > 1 {
@@ -111,7 +111,7 @@ var MENU_WORLD_ENTRIES_COMBAT = map[string]MenuEntry {
 				if player.character.Wimpy == 0 {
 					player.send("You do not automatically flee combat at any health threshold.")
 				} else {
-					player.send(fmt.Sprintf("You automatically flee combat when you are below %d HP.", player.character.Wimpy))
+					player.send(fmt.Sprintf("You automatically flee combat when you are at or below %d%% health.", player.character.Wimpy))
 				}
 				return true
 			}
@@ -134,15 +134,13 @@ var MENU_WORLD_ENTRIES_COMBAT = map[string]MenuEntry {
 				return true
 			}
 
-			playerMob := gamestate.world.Mobs.Get(player.mobHandle)
-			maxHealth := playerMob.Stat(world.STAT_MAX_HEALTH)
-			if fleeThreshold < 0 || fleeThreshold > int(maxHealth) {
-				player.send("You must specify a number between 0 and your maximum health.")
+			if fleeThreshold < 0 || fleeThreshold > 100 {
+				player.send("You must specify a percent between 0 and 100.")
 				return true
 			}
 
 			player.character.Wimpy = int32(fleeThreshold)
-			player.send(fmt.Sprintf("You will automatically flee when your health is at or below %d HP.", fleeThreshold))
+			player.send(fmt.Sprintf("You will automatically flee when your health is at or below %d%%.", fleeThreshold))
 			return true
 		},
 	},

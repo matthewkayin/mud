@@ -558,6 +558,11 @@ func (mob *Mob) update(world *World) {
 			mob.SetModeIdle()
 		}
 	}
+
+	// Flee automatically if the character's health is at or below their wimpy setting
+	if mob.IsPlayer() {
+		mob.Character.updateWimpy(world, mob)
+	}
 }
 
 func (mob *Mob) damage(attackerHandle MobHandle, damage int32) {

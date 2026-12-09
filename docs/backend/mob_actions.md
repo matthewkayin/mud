@@ -71,7 +71,7 @@ Each tick, before switching targets, `Npc.update` stops an NPC's attack if its t
 
 ## Escaping combat
 
-A player who is in combat (`Mob.IsInCombat`) must roll to escape when they walk out of the room. `handleMove` (`backend/game/menu_world.go`) checks that the exit exists, then calls `Mob.RollEscape` (`backend/world/mob_checks.go`). Walking out of a room while not in combat never rolls.
+A player who is in combat (`Mob.IsInCombat`) must roll to escape when they walk out of the room. `Mob.Walk` (`backend/world/mob.go`, called by `handleMove`) checks that the exit exists, then calls `Mob.RollEscape` (`backend/world/mob_checks.go`). Walking out of a room while not in combat never rolls.
 
 ```
 chance = escapeChance × (1 − stickiness / 100)
@@ -84,11 +84,11 @@ The roll is a `CHECK_ESCAPE` check through `rollCheck`, so tests can force it. O
 
 ### Wimpy
 
-Players can set a health cutoff with the `wimpy` command (`backend/game/menu_world_combat.go`): `wimpy <hp>` sets it, from 0 up to their max health, `wimpy off` or `wimpy 0` turns it off, and `wimpy` shows it. The cutoff is `Character.Wimpy`, where 0 means off. It's saved in the character's JSON as `Wimpy`, and saves without the field load it as 0.
+Players can set a health cutoff with the `wimpy` command (`backend/game/menu_world_combat.go`): `wimpy <percent>` sets it, from 0 to 100 percent of max health, `wimpy off` or `wimpy 0` turns it off, and `wimpy` shows it. The cutoff is `Character.Wimpy`, a percent, where 0 means off. It's saved in the character's JSON as `Wimpy`, and saves without the field load it as 0.
 
-After every world update, `GameState.Update` calls `Player.updateWimpy` (`backend/game/player.go`) for each player, after the death check. Wimpy is triggered (`Player.isWimpyTriggered`) when the player is in the world, alive, has wimpy on, has health at or below the cutoff, and is in combat (`Mob.IsInCombat`). While it's triggered:
+At the end of a player's `Mob.update`, after their action, `Character.updateWimpy` (`backend/world/character.go`) runs. Wimpy is triggered (`Character.isWimpyTriggered`) when the player is alive, has wimpy on, has health at or below that percent of max health (`Health * 100 <= Wimpy * max health`), and is in combat (`Mob.IsInCombat`). While it's triggered:
 
-- The player flees back the way they came (`Character.CameFrom`, set by `handleMove`, not saved, north until the player moves). If that exit doesn't exist, a random exit is picked with `World.Random`. The player is told "You panic and flee <direction>!", then `updateWimpy` calls `handleMove`, so fleeing works exactly like typing the direction, escape roll included.
+- The player flees back the way they came (`Character.CameFrom`, set by `Mob.Walk`, not saved, north until the player moves). If that exit doesn't exist, a random exit is picked with `World.Random`. The player is told "You panic and flee <direction>!", then `updateWimpy` calls `Mob.Walk`, escape roll included. There's no "You moved into" message or room description after a flee.
 - After a failed escape, wimpy waits `WIMPY_FLEE_INTERVAL_TICKS` (4) updates before trying again, counted down in `Character.WimpyUpdatesUntilFlee`. Every attempt drops `escapeChance` to 0, so this gap decides each retry's chance: 4 updates of recovery gives 0.4, before stickiness. Trying every update would keep the chance near 0.
 - After reaching a new room, or whenever wimpy stops being triggered, the countdown goes back to 0, so the next attempt is immediate. A player who flees into another room with hostile monsters keeps fleeing from there.
 - In a room with no exits, the player is told "You want to flee, but there's nowhere to run!" on every update while wimpy is triggered, and nothing else happens.
