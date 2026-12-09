@@ -3,6 +3,7 @@ package world
 import (
 	"fmt"
 	"log"
+	"mud/bitset"
 	"mud/util"
 	"strings"
 	"slices"
@@ -363,6 +364,10 @@ func (mob *Mob) Move(world *World, newRoomIndex int) {
 	mob.Room = newRoomIndex
 	newRoom := &world.Rooms[newRoomIndex]
 	newRoom.AddOccupant(mob.Handle)
+	if mob.IsPlayer() {
+		bitset.Set(mob.Character.RoomsDiscovered, newRoomIndex, true)
+		world.PlayerMinimapChanged(mob.Character.PlayerKey)
+	}
 
 	// Narrate entrance
 	if !mob.CheckFlag(MOB_FLAG_HIDDEN) {
@@ -374,6 +379,35 @@ func (mob *Mob) Move(world *World, newRoomIndex int) {
 			world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> tried to sneak into the room, but they were detected!", mob.Name))
 		}
 	}
+}
+
+// Moves the mob through the exit in that direction, rolling to escape if in combat. False if it didn't move
+func (mob *Mob) Walk(world *World, direction Direction) bool {
+	room := &world.Rooms[mob.Room]
+
+	// Check if there is an exit in this direction
+	newRoomIndex := room.Exits[direction]
+	if newRoomIndex == ROOM_NONE {
+		mob.Message(world, "There is no exit in that direction.")
+		return false
+	}
+
+	if mob.IsInCombat(world) {
+		escaped, blocker := mob.RollEscape(world)
+		if !escaped {
+			message := fmt.Sprintf("<y>%s</y> tried to escape, but <y>%s</y> stopped them.", mob.Name, blocker.Name)
+			world.MessageRoom(mob.Room, message)
+			return false
+		}
+	}
+
+	mob.Move(world, newRoomIndex)
+
+	if mob.IsPlayer() {
+		mob.Character.CameFrom = direction.Opposite()
+	}
+
+	return true
 }
 
 // UPDATE

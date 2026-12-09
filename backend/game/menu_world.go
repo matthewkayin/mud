@@ -6,7 +6,6 @@ import (
 	"strings"
 	"mud/util"
 	"mud/world"
-	"mud/bitset"
 	"github.com/mmcdole/lunar"
 )
 
@@ -153,34 +152,14 @@ func makeMoveEntries() map[string]MenuEntry {
 func handleMove(gamestate *GameState, player *Player, direction world.Direction) {
 	// Get the player mob and room
 	playerMob := gamestate.world.Mobs.Get(player.mobHandle)
-	playerRoom := &gamestate.world.Rooms[playerMob.Room]
 
-	// Check if there is an exit in this direction
-	newRoomIndex := playerRoom.Exits[direction]
-	if newRoomIndex == world.ROOM_NONE {
-		player.send("There is no exit in that direction.")
+	// They attempt to walk in that direction
+	if !playerMob.Walk(gamestate.world, direction) {
 		return
 	}
 
-	if playerMob.IsInCombat(gamestate.world) {
-		escaped, blocker := playerMob.RollEscape(gamestate.world)
-		if !escaped {
-			message := fmt.Sprintf("<y>%s</y> tried to escape, but <y>%s</y> stopped them.", playerMob.Name, blocker.Name)
-			gamestate.world.MessageRoom(playerMob.Room, message)
-			return
-		}
-	}
-
-	// Move player
-	playerMob.Move(gamestate.world, newRoomIndex)
-	player.character.CameFrom = direction.Opposite()
-
-	// Set room as discovered
-	bitset.Set(player.character.RoomsDiscovered, newRoomIndex, true)
-	player.isMinimapDirty = true
-
 	// Narrate movement
-	playerRoom = &gamestate.world.Rooms[playerMob.Room]
+	playerRoom := &gamestate.world.Rooms[playerMob.Room]
 	player.send(fmt.Sprintf("You moved into <y>%s</y>.", playerRoom.Name))
 	describeRoomToPlayer(gamestate, player, playerRoom)
 }

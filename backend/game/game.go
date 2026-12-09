@@ -86,6 +86,7 @@ func NewGameState(version string, welcomeBannerLines []string, newWorld *world.W
 
 	gamestate.world.MessagePlayer = gamestate.messagePlayer
 	gamestate.world.PlayerInventoryChanged = gamestate.markPlayerInventoryDirty
+	gamestate.world.PlayerMinimapChanged = gamestate.markPlayerMinimapDirty
 
 	gamestate.initMenus()
 
@@ -256,6 +257,15 @@ func (gamestate *GameState) markPlayerInventoryDirty(playerKey string) {
 	}
 
 	player.isInventoryDirty = true
+}
+
+func (gamestate *GameState) markPlayerMinimapDirty(playerKey string) {
+	player := gamestate.getPlayerByKey(playerKey)
+	if player == nil {
+		return
+	}
+
+	player.isMinimapDirty = true
 }
 
 // Sends a message to all logged in players

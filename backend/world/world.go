@@ -17,6 +17,8 @@ type World struct {
 	MessagePlayer func(playerKey string, message string)
 	// Called when the world changes a player's inventory, so the game can update the player's inventory view
 	PlayerInventoryChanged func(playerKey string)
+	// Called when a player moves, so the game can update the player's minimap
+	PlayerMinimapChanged func(playerKey string)
 	tick uint32
 	// Every random roll in the world (combat, loot, initiative) uses this, so tests can seed it
 	Random *rand.Rand
