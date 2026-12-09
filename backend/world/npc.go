@@ -177,10 +177,11 @@ func (npc *Npc) update(world *World) {
 			npcRoom := &world.Rooms[npc.Room]
 
 			// Determine valid exit room indices
-			exitDirections := make([]int, 0, DIRECTION_COUNT)
+			exitDirections := make([]Direction, 0, DIRECTION_COUNT)
 			for directionIndex := range DIRECTION_COUNT {
 				// Check that the NPC can walk this direction
-				canWalk, _ := npcMob.CanWalk(world, Direction(directionIndex))
+				direction := Direction(directionIndex)
+				canWalk, _ := npcMob.CanWalk(world, direction)
 				if !canWalk {
 					continue
 				}
@@ -192,7 +193,7 @@ func (npc *Npc) update(world *World) {
 					continue
 				}
 
-				exitDirections = append(exitDirections, adjacentRoomIndex)
+				exitDirections = append(exitDirections, direction)
 			}
 
 			// Choose a room from the valid exits and move into it
