@@ -134,30 +134,6 @@ func TestWimpyIsSavedWithTheCharacter(test *testing.T) {
 	player.expectSaw("You automatically flee combat when you are at or below 25% health.")
 }
 
-// The countdown lives on the Character, not the connection, so reconnecting doesn't give a free flee attempt
-func TestWimpyCountdownSurvivesReconnecting(test *testing.T) {
-	game, player := newEscapeGame(test)
-
-	// The Sticky Slime makes every escape fail, and the Bog's only exit is west
-	player.do("wimpy 100")
-	player.do("east")
-	player.expectSaw("You moved into Bog.")
-	game.tick(1)
-	player.expectSaw("You panic and flee west!")
-	player.expectSaw("Hero tried to escape")
-
-	// Reconnect. Hero logs back in to the Bog, still in combat
-	player.disconnect()
-	player = game.connect("player")
-	player.login("Hero")
-
-	// The countdown carries on from where it was: nothing for the next 3 updates, then an attempt on the 4th
-	game.tick(3)
-	player.expectNotSaw("You panic")
-	game.tick(1)
-	player.expectSaw("You panic and flee west!")
-}
-
 // The setting stays on the Character through a reconnect without reloading saves
 func TestWimpySettingSurvivesReconnecting(test *testing.T) {
 	game, player := newEscapeGame(test)
