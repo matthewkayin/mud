@@ -407,27 +407,27 @@ func (character *Character) updateWimpy(world *World, mob *Mob) {
 	}
 
 	// Collect the exits that exist
-	room := &world.Rooms[mob.Room]
-	exits := make([]Direction, 0, DIRECTION_COUNT)
+	exitDirections := make([]Direction, 0, DIRECTION_COUNT)
 	for directionIndex := range DIRECTION_COUNT {
 		direction := Direction(directionIndex)
-		if room.Exits[direction] == ROOM_NONE {
+		canWalk, _ := mob.CanWalk(world, direction)
+		if !canWalk {
 			continue
 		}
 
-		exits = append(exits, direction)
+		exitDirections = append(exitDirections, direction)
 	}
-	if len(exits) == 0 {
+	if len(exitDirections) == 0 {
 		mob.Message(world, "You want to flee, but there's nowhere to run!")
 		return
 	}
 
-	// Flee back the way the character came if possible
+	// Choose a flee direction, fleeing the way the character came from if possible
 	var direction Direction
-	if room.Exits[character.CameFrom] != ROOM_NONE {
+	if slices.Contains(exitDirections, character.CameFrom) {
 		direction = character.CameFrom
 	} else {
-		direction = exits[world.Random.IntN(len(exits))]
+		direction = exitDirections[world.Random.IntN(len(exitDirections))]
 	}
 	mob.Message(world, fmt.Sprintf("You panic and flee <p>%s</p>!", direction.String()))
 
@@ -446,7 +446,7 @@ func (character *Character) isWimpyTriggered(world *World, mob *Mob) bool {
 	}
 
 	maxHealth := mob.Stat(STAT_MAX_HEALTH)
-	if character.Health <= 0 || character.Health*100 > character.Wimpy*maxHealth {
+	if character.Health <= 0 || ((character.Health * 100) > (character.Wimpy * maxHealth)) {
 		return false
 	}
 

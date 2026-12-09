@@ -153,6 +153,13 @@ func handleMove(gamestate *GameState, player *Player, direction world.Direction)
 	// Get the player mob and room
 	playerMob := gamestate.world.Mobs.Get(player.mobHandle)
 
+	// Check if the player can walk
+	canWalk, reason := playerMob.CanWalk(gamestate.world, direction)
+	if !canWalk {
+		player.send(reason)
+		return
+	}
+
 	// They attempt to walk in that direction
 	if !playerMob.Walk(gamestate.world, direction) {
 		return
