@@ -177,29 +177,28 @@ func (npc *Npc) update(world *World) {
 			npcRoom := &world.Rooms[npc.Room]
 
 			// Determine valid exit room indices
-			exitRoomIndices := make([]int, 0, 4)
+			exitDirections := make([]int, 0, DIRECTION_COUNT)
 			for directionIndex := range DIRECTION_COUNT {
-				// Don't walk into non-existing rooms
-				adjacentRoomIndex := npcRoom.Exits[directionIndex]
-				if adjacentRoomIndex == ROOM_NONE {
+				// Check that the NPC can walk this direction
+				canWalk, _ := npcMob.CanWalk(world, Direction(directionIndex))
+				if !canWalk {
 					continue
 				}
 
-				// TODO: check for blocked or locked rooms
-
 				// Don't walk into a room that is in a different zone than the current room
+				adjacentRoomIndex := npcRoom.Exits[directionIndex]
 				adjacentRoom := &world.Rooms[adjacentRoomIndex]
 				if npcRoom.zone != adjacentRoom.zone {
 					continue
 				}
 
-				exitRoomIndices = append(exitRoomIndices, adjacentRoomIndex)
+				exitDirections = append(exitDirections, adjacentRoomIndex)
 			}
 
 			// Choose a room from the valid exits and move into it
-			if len(exitRoomIndices) != 0 {
-				index := world.Random.IntN(len(exitRoomIndices))
-				npcMob.Move(world, exitRoomIndices[index])
+			if len(exitDirections) != 0 {
+				index := world.Random.IntN(len(exitDirections))
+				npcMob.Walk(world, Direction(exitDirections[index]))
 			}
 
 			npc.movementTimer = NPC_MOVEMENT_STEP_DURATION
