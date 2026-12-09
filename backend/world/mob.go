@@ -935,6 +935,11 @@ func formatConditionMessage(message string, mobName string) string {
 }
 
 func (mob *Mob) addCondition(world *World, condition Condition) {
+	// Check for immunity
+	if mob.isImmuneTo(condition.Type) {
+		return
+	}
+
 	index := mob.findCondition(condition.Type)
 
 	// Add condition
@@ -997,6 +1002,36 @@ func (mob *Mob) removeConditionsOfKind(world *World, kind ConditionKind) {
 
 		index++
 	}
+}
+
+func (mob *Mob) isImmuneTo(conditionType *ConditionType) bool {
+	// Check condition immunities
+	for index := range len(mob.Conditions) {
+		condition := &mob.Conditions[index]
+		for effectIndex := range (condition.Type.Effects) {
+			effect := &condition.Type.Effects[effectIndex]
+			if effect.Type == CONDITION_EFFECT_TYPE_GRANT_IMMUNITY && effect.value.(*ConditionType) == conditionType {
+				return true
+			}
+		}
+	}
+
+	// Check equipment for immunities
+	if mob.IsPlayer() {
+		for index := range EQUIPMENT_SLOT_COUNT {
+			item := mob.Character.Equipment.Get(EquipmentSlot(index))
+			if item != nil && slices.Contains(item.Data.(ItemDataEquipment).immunities, conditionType) {
+				return true
+			}
+		}
+	}
+
+	// Check NPC data for immunities
+	if mob.IsNpc() && slices.Contains(mob.Npc.data.immunities, conditionType) {
+		return true
+	}
+
+	return false
 }
 
 // FLAGS

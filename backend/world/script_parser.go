@@ -606,3 +606,30 @@ func (parser *ScriptParser) getSpell(world *World, table *lua.Table, key string)
 
 	return spell
 }
+
+func (parser *ScriptParser) getOptionalImmunitiesArray(world *World, table *lua.Table, key string) []*ConditionType {
+	immunitiesTable := parser.getOptionalTable(table, key)
+	if immunitiesTable == nil {
+		return []*ConditionType{}
+	}
+
+	immunityCount := parser.rawLen(immunitiesTable)
+	immunities := make([]*ConditionType, 0, immunityCount)
+	for index := 1; index <= immunityCount; index++ {
+		itemKey := fmt.Sprintf("%s[%d]", key, index)
+		conditionTypeString, ok := parser.rawGetIndex(immunitiesTable, index).AsString()
+		if !ok {
+			parser.addProblem(itemKey, fmt.Errorf("must be a string"))
+			continue
+		}
+		conditionType, ok := world.ConditionTypes[conditionTypeString]
+		if !ok {
+			parser.addProblem(itemKey, fmt.Errorf("unrecognized condition type '%s'.", conditionTypeString))
+			continue
+		}
+
+		immunities = append(immunities, conditionType)
+	}
+
+	return immunities
+}

@@ -175,6 +175,7 @@ type ItemDataEquipment struct {
 	penetration int32
 
 	stats StatBlock
+	immunities []*ConditionType
 }
 
 type ItemDataSpellbook struct {

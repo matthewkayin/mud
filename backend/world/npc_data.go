@@ -43,6 +43,7 @@ type NpcData struct {
 	// STATS
 
 	stats StatBlock
+	immunities []*ConditionType
 
 	// ATTACKS
 
@@ -133,6 +134,9 @@ func (parser *ScriptParser) parserNpc(world *World, table *lua.Table, id string)
 				}
 		}
 	}
+
+	// Immunities
+	npcData.immunities = parser.getOptionalImmunitiesArray(world, table, "immunities")
 
 	// Attacks
 

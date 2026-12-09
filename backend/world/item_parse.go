@@ -84,6 +84,7 @@ func (parser *ScriptParser) parseItemType(world *World, table *lua.Table) *ItemT
 		}
 
 		data.stats = parser.getOptionalStatBlock(table, "stats")
+		data.immunities = parser.getOptionalImmunitiesArray(world, table, "immunities")
 
 		itemType.Data = data
 	}

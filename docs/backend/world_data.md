@@ -82,6 +82,8 @@ Kinds with a required skill (all weapons, `SHIELD`, `LIGHT_ARMOR` and `HEAVY_ARM
 Weapon kinds also need `damage` and `penetration`, both integers and not negative.
 
 Armor kinds also need `deflection`, `deflection_bonus` and `resistance` (integers, not negative), plus `evade_modifier`, `sneak_modifier` and `initiative_modifier` (integers). A character's stats add these up over every equipped item with armor data (see [stats.md](stats.md)).
+Weapon and armor kinds (and `FOCUS`) can also have `immunities`: an optional array of condition names from `conditions/`, such as `{ "Poison" }`. An unknown name is a load error. While the item is equipped, its wearer is immune to those conditions (see [Condition immunities](#condition-immunities)).
+
 Each item instance in the game has an `ItemId` that is unique while the server runs. IDs aren't saved: loaded items get new ones. Consumables and spell scrolls stack.
 
 #### Consumables
@@ -151,10 +153,15 @@ An NPC's ID is its script's filename without `.lua` (`npcs/happy_cow.lua` is `ha
 | `attacks_per_round` | integer | Optional, defaults to 1. Greater than 0. Each attack deals the NPC's `world.Stat.DAMAGE` stat with `penetration`. |
 | `stickiness` | integer | Optional, defaults to 0. A percent from 0 to 100 by which the NPC lowers the escape chance of players it's hostile to. Only the stickiest enemy in the room counts (see [mob_actions.md](mob_actions.md#escaping-combat)). |
 | `experience_worth` | integer | Optional, defaults to 0. Not negative. |
+| `immunities` | array | Optional. Names of conditions from `conditions/` the NPC is immune to, such as `{ "Poison" }`. An unknown name is a load error (see [Condition immunities](#condition-immunities)). |
 | `loot` | array | Optional. Items the NPC drops, in the same format as a room's `loot`. |
 | `wares` | array | Optional. Item names the NPC sells. An NPC with wares is a merchant: players `shop with` it, `buy` its wares at their `price` and `sell` it any item except gold for half its price, rounded down. |
 | `init` | function | Optional. `(self)`, called when the NPC spawns. Returns the NPC's instance state table. |
 | `update` | function | Optional. `(self, instance)`, called each world update with the table `init` returned. |
+
+#### Condition immunities
+
+`Mob.addCondition` (`backend/world/mob.go`) does nothing when the mob is immune to the condition (`Mob.isImmuneTo`): the condition isn't added or extended, and no message is sent. An NPC is immune to the conditions in its data's `immunities`. A player is immune to the conditions in the `immunities` of any item they have equipped, so removing the item ends the immunity. Any mob is immune to a condition while it has another condition with a `GRANT_IMMUNITY` effect naming it (`{ type = world.ConditionEffectType.GRANT_IMMUNITY, condition = "Poison" }`), so the immunity ends when that condition does. An unknown condition name is a load error. Becoming immune doesn't remove a condition the mob already has. `backend/scenarios/immunities_test.go` covers all three kinds.
 
 ### races and backgrounds
 
