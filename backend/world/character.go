@@ -28,6 +28,10 @@ type Character struct {
 
 	RoomsDiscovered []byte
 
+	Wimpy int32
+	WimpyUpdatesUntilFlee int
+	CameFrom Direction
+
 	MobData
 }
 
@@ -383,4 +387,68 @@ func (character *Character) HasKnownSpell(spell *Spell) bool {
 
 func (character *Character) HasPreparedSpell(spell *Spell) bool {
 	return slices.Index(character.SpellsPrepared, spell) != -1
+}
+
+// WIMPY
+
+const WIMPY_FLEE_INTERVAL_TICKS = 4
+
+func (character *Character) updateWimpy(world *World, mob *Mob) {
+	if !character.isWimpyTriggered(world, mob) {
+		character.WimpyUpdatesUntilFlee = 0
+		return
+	}
+
+	if character.WimpyUpdatesUntilFlee > 0 {
+		character.WimpyUpdatesUntilFlee--
+	}
+	if character.WimpyUpdatesUntilFlee > 0 {
+		return
+	}
+
+	// Collect the exits that exist
+	exitDirections := make([]Direction, 0, DIRECTION_COUNT)
+	for directionIndex := range DIRECTION_COUNT {
+		direction := Direction(directionIndex)
+		canWalk, _ := mob.CanWalk(world, direction)
+		if !canWalk {
+			continue
+		}
+
+		exitDirections = append(exitDirections, direction)
+	}
+	if len(exitDirections) == 0 {
+		mob.Message(world, "You want to flee, but there's nowhere to run!")
+		return
+	}
+
+	// Choose a flee direction, fleeing the way the character came from if possible
+	var direction Direction
+	if slices.Contains(exitDirections, character.CameFrom) {
+		direction = character.CameFrom
+	} else {
+		direction = exitDirections[world.Random.IntN(len(exitDirections))]
+	}
+	mob.Message(world, fmt.Sprintf("You panic and flee <p>%s</p>!", direction.String()))
+
+	// After a failed escape, wait before trying again. After reaching a new room, the first attempt there is immediate
+	if mob.Walk(world, direction) {
+		character.WimpyUpdatesUntilFlee = 0
+	} else {
+		character.WimpyUpdatesUntilFlee = WIMPY_FLEE_INTERVAL_TICKS
+	}
+}
+
+// Wimpy triggers when the character is alive, has wimpy on, has health at or below that percent of max health, and is in combat
+func (character *Character) isWimpyTriggered(world *World, mob *Mob) bool {
+	if character.Wimpy <= 0 {
+		return false
+	}
+
+	maxHealth := mob.Stat(STAT_MAX_HEALTH)
+	if character.Health <= 0 || ((character.Health * 100) > (character.Wimpy * maxHealth)) {
+		return false
+	}
+
+	return mob.IsInCombat(world)
 }

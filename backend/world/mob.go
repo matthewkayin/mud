@@ -3,6 +3,7 @@ package world
 import (
 	"fmt"
 	"log"
+	"mud/bitset"
 	"mud/util"
 	"strings"
 	"slices"
@@ -344,7 +345,34 @@ func (mob *Mob) IsAttacking(targetHandle MobHandle) bool {
 
 // Behavior
 
-func (mob *Mob) Move(world *World, newRoomIndex int) {
+func (mob *Mob) CanWalk(world *World, direction Direction) (bool, string) {
+	room := &world.Rooms[mob.Room]
+	exitIndex := room.Exits[direction]
+	if exitIndex == ROOM_NONE {
+		return false, "There is no exit in that direction."
+	}
+
+	// TODO: return false if the exit is blocked by a lock or a troll
+
+	return true, ""
+}
+
+// Moves the mob through the exit in that direction, rolling to escape if in combat. False if it didn't move
+func (mob *Mob) Walk(world *World, direction Direction) bool {
+	// Get new room index
+	room := &world.Rooms[mob.Room]
+	newRoomIndex := room.Exits[direction]
+
+	// Roll to escape (players only)
+	if mob.IsPlayer() && mob.IsInCombat(world) {
+		escaped, blocker := mob.RollEscape(world)
+		if !escaped {
+			message := fmt.Sprintf("<y>%s</y> tried to escape, but <y>%s</y> stopped them.", mob.Name, blocker.Name)
+			world.MessageRoom(mob.Room, message)
+			return false
+		}
+	}
+
 	// Clear the mob's action
 	if mob.Mode == MOB_MODE_ATTACK || mob.Mode == MOB_MODE_CAST {
 		mob.SetModeIdle()
@@ -364,6 +392,13 @@ func (mob *Mob) Move(world *World, newRoomIndex int) {
 	newRoom := &world.Rooms[newRoomIndex]
 	newRoom.AddOccupant(mob.Handle)
 
+	// If player, discover room and set CameFrom
+	if mob.IsPlayer() {
+		bitset.Set(mob.Character.RoomsDiscovered, newRoomIndex, true)
+		world.PlayerMinimapChanged(mob.Character.PlayerKey)
+		mob.Character.CameFrom = direction.Opposite()
+	}
+
 	// Narrate entrance
 	if !mob.CheckFlag(MOB_FLAG_HIDDEN) {
 		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> entered the room.", mob.Name))
@@ -374,6 +409,8 @@ func (mob *Mob) Move(world *World, newRoomIndex int) {
 			world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> tried to sneak into the room, but they were detected!", mob.Name))
 		}
 	}
+
+	return true
 }
 
 // UPDATE
@@ -523,6 +560,11 @@ func (mob *Mob) update(world *World) {
 			mob.tauntCooldown = MOB_TAUNT_COOLDOWN_MAX
 			mob.SetModeIdle()
 		}
+	}
+
+	// Flee automatically if the character's health is at or below their wimpy setting
+	if mob.IsPlayer() {
+		mob.Character.updateWimpy(world, mob)
 	}
 }
 

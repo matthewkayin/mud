@@ -71,7 +71,7 @@ Each tick, before switching targets, `Npc.update` stops an NPC's attack if its t
 
 ## Escaping combat
 
-A player who is in combat (`Mob.IsInCombat`) must roll to escape when they walk out of the room. `handleMove` (`backend/game/menu_world.go`) checks that the exit exists, then calls `Mob.RollEscape` (`backend/world/mob_checks.go`). Walking out of a room while not in combat never rolls.
+A player who is in combat (`Mob.IsInCombat`) must roll to escape when they walk out of the room. `Mob.Walk` (`backend/world/mob.go`, called by `handleMove`) checks that the exit exists, then calls `Mob.RollEscape` (`backend/world/mob_checks.go`). Walking out of a room while not in combat never rolls.
 
 ```
 chance = escapeChance × (1 − stickiness / 100)
@@ -81,6 +81,20 @@ chance = escapeChance × (1 − stickiness / 100)
 - `escapeChance` (`Mob.escapeChance`, 0 to 1) is the escape cooldown. Every mob starts at `MOB_ESCAPE_CHANCE_MAX` (1). Every escape attempt, pass or fail, drops it to 0, and `Mob.update` adds `MOB_ESCAPE_CHANCE_RECOVERY_RATE` (0.1) each tick, so it's full again after 10 ticks. A player can escape a first encounter easily, but can't keep running from room to room.
 
 The roll is a `CHECK_ESCAPE` check through `rollCheck`, so tests can force it. On a failure, the player stays in the room, the action they had started (such as an attack) keeps going, and the whole room is told which monster stopped them: "<y>Name</y> tried to escape, but <y>Monster</y> stopped them." `RollEscape` returns that monster along with the result. It's the stickiest enemy, the same one whose stickiness went into the roll. The message is the same whatever caused the failure: stickiness, the escape cooldown or bad luck. On a success, the player moves as usual, and `Mob.Move` ends their attack or cast.
+
+### Wimpy
+
+Players can set a health cutoff with the `wimpy` command (`backend/game/menu_world_combat.go`): `wimpy <percent>` sets it, from 1 to 100 percent of max health, `wimpy off` turns it off, and `wimpy` shows it. The cutoff is `Character.Wimpy`, a percent, where 0 means off. It's saved in the character's JSON as `Wimpy`, and saves without the field load it as 0.
+
+At the end of a player's `Mob.update`, after their action, `Character.updateWimpy` (`backend/world/character.go`) runs. Wimpy is triggered (`Character.isWimpyTriggered`) when the player is alive, has wimpy on, has health at or below that percent of max health (`Health * 100 <= Wimpy * max health`), and is in combat (`Mob.IsInCombat`). While it's triggered:
+
+- The player flees back the way they came (`Character.CameFrom`, set by `Mob.Walk`, not saved, north until the player moves). If that exit doesn't exist, a random exit is picked with `World.Random`. The player is told "You panic and flee <direction>!", then `updateWimpy` calls `Mob.Walk`, escape roll included. There's no "You moved into" message or room description after a flee.
+- After a failed escape, wimpy waits `WIMPY_FLEE_INTERVAL_TICKS` (4) updates before trying again, counted down in `Character.WimpyUpdatesUntilFlee`. Every attempt drops `escapeChance` to 0, so this gap decides each retry's chance: 4 updates of recovery gives 0.4, before stickiness. Trying every update would keep the chance near 0.
+- After reaching a new room, or whenever wimpy stops being triggered, the countdown goes back to 0, so the next attempt is immediate. A player who flees into another room with hostile monsters keeps fleeing from there.
+- In a room with no exits, the player is told "You want to flee, but there's nowhere to run!" on every update while wimpy is triggered, and nothing else happens.
+
+The countdown is on `Character`, not `Player`, so it carries through logging out and reconnecting: `Player` is deleted when the connection closes, but the `Character` stays loaded in `World.Characters`. The countdown isn't saved, so it resets when the server restarts.
+
 ## Wandering
 
 An NPC spawned with `NPC_MOVEMENT_TYPE_WANDER` (a room's `npcs` entry with `movement = world.NpcMovement.WANDER`, see [world_data.md](world_data.md)) takes a step every `NPC_MOVEMENT_STEP_DURATION` (one minute). Each tick it isn't `IsInCombat`, `Npc.update` counts down its `movementTimer`. When the timer runs out, the NPC moves with `Mob.Move` through a random exit into an adjacent room in the same zone as its current room, then the timer restarts. A new NPC starts with a full timer, so it doesn't move on its first update. The timer doesn't count down in combat, so a wandering NPC never walks out of a fight. `Mob.Move` announces "X left the room." to the old room and "X entered the room." to the new one, for NPCs and players alike.
