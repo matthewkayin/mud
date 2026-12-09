@@ -24,16 +24,14 @@ func TestWimpySettingIsShownAndChanged(test *testing.T) {
 	player.do("wimpy")
 	player.expectSaw("You do not automatically flee combat at any health threshold.")
 
-	player.do("wimpy 30")
-	player.do("wimpy 0")
-	player.expectSaw("You no longer automatically flee combat.")
-
 	// Out of range values are refused and leave the setting as it was
 	player.do("wimpy 20")
+	player.do("wimpy 0")
+	player.expectSaw("You must specify a percent between 1 and 100.")
 	player.do("wimpy 101")
-	player.expectSaw("You must specify a percent between 0 and 100.")
+	player.expectSaw("You must specify a percent between 1 and 100.")
 	player.do("wimpy -5")
-	player.expectSaw("You must specify a percent between 0 and 100.")
+	player.expectSaw("You must specify a percent between 1 and 100.")
 	player.do("wimpy lots")
 	player.expectSaw("Usage: wimpy [percent|off]")
 	player.do("wimpy")

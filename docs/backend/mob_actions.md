@@ -84,7 +84,7 @@ The roll is a `CHECK_ESCAPE` check through `rollCheck`, so tests can force it. O
 
 ### Wimpy
 
-Players can set a health cutoff with the `wimpy` command (`backend/game/menu_world_combat.go`): `wimpy <percent>` sets it, from 0 to 100 percent of max health, `wimpy off` or `wimpy 0` turns it off, and `wimpy` shows it. The cutoff is `Character.Wimpy`, a percent, where 0 means off. It's saved in the character's JSON as `Wimpy`, and saves without the field load it as 0.
+Players can set a health cutoff with the `wimpy` command (`backend/game/menu_world_combat.go`): `wimpy <percent>` sets it, from 1 to 100 percent of max health, `wimpy off` turns it off, and `wimpy` shows it. The cutoff is `Character.Wimpy`, a percent, where 0 means off. It's saved in the character's JSON as `Wimpy`, and saves without the field load it as 0.
 
 At the end of a player's `Mob.update`, after their action, `Character.updateWimpy` (`backend/world/character.go`) runs. Wimpy is triggered (`Character.isWimpyTriggered`) when the player is alive, has wimpy on, has health at or below that percent of max health (`Health * 100 <= Wimpy * max health`), and is in combat (`Mob.IsInCombat`). While it's triggered:
 

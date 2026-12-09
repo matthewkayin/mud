@@ -364,6 +364,8 @@ func (mob *Mob) Move(world *World, newRoomIndex int) {
 	mob.Room = newRoomIndex
 	newRoom := &world.Rooms[newRoomIndex]
 	newRoom.AddOccupant(mob.Handle)
+
+	// If player, discover room
 	if mob.IsPlayer() {
 		bitset.Set(mob.Character.RoomsDiscovered, newRoomIndex, true)
 		world.PlayerMinimapChanged(mob.Character.PlayerKey)

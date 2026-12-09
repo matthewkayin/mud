@@ -99,7 +99,7 @@ var MENU_WORLD_ENTRIES_COMBAT = map[string]MenuEntry {
 
 	"wimpy": {
 		usage: "wimpy [percent|off]",
-		description: "Flee combat automatically when your health is low. 'wimpy <percent>' makes you try to periodically escape your current room while you are in combat and your health is at or below that percent of your maximum health.",
+		description: "Flee combat automatically when your health is low. 'wimpy <percent>' makes you try to periodically escape your current room while you are in combat and your health is at or below that percent of your maximum health. Disable wimpy with 'wimpy off.'",
 		categories: []string { "combat" },
 		handler: func (gamestate *GameState, player *Player, args []string) bool {
 			if len(args) > 1 {
@@ -117,7 +117,7 @@ var MENU_WORLD_ENTRIES_COMBAT = map[string]MenuEntry {
 			}
 
 			// Check for "off" before parsing, since it isn't a number
-			if strings.ToLower(args[0]) == "off" {
+			if strings.EqualFold(args[0], "off") {
 				player.character.Wimpy = 0
 				player.send("You no longer automatically flee combat.")
 				return true
@@ -128,14 +128,8 @@ var MENU_WORLD_ENTRIES_COMBAT = map[string]MenuEntry {
 				return false
 			}
 
-			if fleeThreshold == 0 {
-				player.character.Wimpy = 0
-				player.send("You no longer automatically flee combat.")
-				return true
-			}
-
-			if fleeThreshold < 0 || fleeThreshold > 100 {
-				player.send("You must specify a percent between 0 and 100.")
+			if fleeThreshold < 1 || fleeThreshold > 100 {
+				player.send("You must specify a percent between 1 and 100.")
 				return true
 			}
 
