@@ -32,6 +32,7 @@ const (
 	CONDITION_EFFECT_TYPE_DAMAGE_OVER_TIME ConditionEffectType = iota
 	CONDITION_EFFECT_TYPE_HEAL_OVER_TIME
 	CONDITION_EFFECT_TYPE_STAT_CHANGE
+	CONDITION_EFFECT_TYPE_GRANT_IMMUNITY
 	CONDITION_EFFECT_TYPE_COUNT
 )
 
@@ -43,6 +44,8 @@ func (effectType ConditionEffectType) String() string {
 			return "Heal Over Time"
 		case CONDITION_EFFECT_TYPE_STAT_CHANGE:
 			return "Stat Change"
+		case CONDITION_EFFECT_TYPE_GRANT_IMMUNITY:
+			return "Grant Immunity"
 		default:
 			return ""
 	}
@@ -79,10 +82,16 @@ func (world *World) loadConditions() []ScriptProblem {
 
 	world.ConditionTypes = make(map[string]*ConditionType)
 
+	// Conditions might grant immunities to other conditions,
+	// which is tricky because it means they have to reference each-other in their scripts.
+	// Because of this, conditions are parsed in two passes, one to get the names,
+	// another to parse the conditions themselves
+
+	// First pass, parse condition names
 	for _, file := range files {
 		// Parse condition data
 		parser := newScriptParser(file.path, file.table)
-		conditionType := parser.parseCondition(file.table)
+		conditionType := parser.parseConditionStub(file.table)
 		if conditionType == nil {
 			problems = append(problems, parser.problems...)
 			continue
@@ -99,14 +108,37 @@ func (world *World) loadConditions() []ScriptProblem {
 		world.ConditionTypes[conditionType.Name] = conditionType
 	}
 
+	// If there are any problems, don't proceed
+	if len(problems) != 0 {
+		return problems
+	}
+
+	// Second pass, parse conditions
+	for _, file := range files {
+		parser := newScriptParser(file.path, file.table)
+		conditionName := parser.getString(file.table, "name")
+		conditionType, _ := world.ConditionTypes[conditionName]
+		parser.parseCondition(world, file.table, conditionType)
+	}
+
 	return problems
 }
 
-func (parser *ScriptParser) parseCondition(table *lua.Table) *ConditionType {
+// Parses just the condition name
+func (parser *ScriptParser) parseConditionStub(table *lua.Table) *ConditionType {
 	conditionType := &ConditionType{}
 
-	// Name, description
 	conditionType.Name = parser.getString(table, "name")
+
+	if len(parser.problems) != 0 {
+		return nil
+	}
+
+	return conditionType
+}
+
+func (parser *ScriptParser) parseCondition(world *World, table *lua.Table, conditionType *ConditionType) {
+	// Name, description
 	conditionType.StartMessage = parser.getOptionalString(table, "start_message")
 	conditionType.ExtendMessage = parser.getOptionalString(table, "extend_message")
 	conditionType.EndMessage = parser.getOptionalString(table, "end_message")
@@ -121,7 +153,7 @@ func (parser *ScriptParser) parseCondition(table *lua.Table) *ConditionType {
 	// Get effects table
 	effectsTable := parser.getTable(table, "effects")
 	if effectsTable == nil {
-		return nil
+		return
 	}
 
 	// Iterate through effects
@@ -147,7 +179,8 @@ func (parser *ScriptParser) parseCondition(table *lua.Table) *ConditionType {
 
 		// Get effect value based on type
 		switch effect.Type {
-			case CONDITION_EFFECT_TYPE_DAMAGE_OVER_TIME: {
+			case CONDITION_EFFECT_TYPE_DAMAGE_OVER_TIME,
+				CONDITION_EFFECT_TYPE_HEAL_OVER_TIME: {
 				dotValue := ConditionEffectValueDamageOverTime{}
 				dotValue.amount = parser.getInt32(effectTable, "amount")
 				parser.checkInt32Positive(dotValue.amount, "amount")
@@ -162,6 +195,15 @@ func (parser *ScriptParser) parseCondition(table *lua.Table) *ConditionType {
 				stats := parser.getOptionalStatBlock(effectTable, "stats")
 				effect.value = stats
 			}
+
+			case CONDITION_EFFECT_TYPE_GRANT_IMMUNITY: {
+				immunityName := parser.getString(effectTable, "condition")
+				immunityConditionType, exists := world.ConditionTypes[immunityName]
+				if !exists {
+					parser.addProblem("condition", fmt.Errorf("unrecognized condition type '%s'.", immunityName))
+				}
+				effect.value = immunityConditionType
+			}
 		}
 
 		// Add effect to effects list
@@ -169,9 +211,4 @@ func (parser *ScriptParser) parseCondition(table *lua.Table) *ConditionType {
 	}
 
 	parser.reportUnreadFields()
-	if len(parser.problems) != 0 {
-		return nil
-	}
-
-	return conditionType
 }
