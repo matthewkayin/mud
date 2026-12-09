@@ -413,7 +413,7 @@ func (mob *Mob) Walk(world *World, direction Direction) bool {
 	// If player, describe the new room
 	if mob.IsPlayer() {
 		mob.Message(world, fmt.Sprintf("You moved into <y>%s</y>.", newRoom.Name))
-		mob.Character.DescribeRoom(world, mob)
+		newRoom.DescribeToPlayer(world, mob.Character.PlayerKey)
 	}
 
 	return true

@@ -18,8 +18,7 @@ var MENU_WORLD_ENTRIES_LOOK = map[string]MenuEntry {
 			// If no args, then do a regular look
 			if len(args) == 0 {
 				player.send(fmt.Sprintf("You are in <y>%s</y>.", room.Name))
-				playerMob := gamestate.world.Mobs.Get(player.mobHandle)
-				player.character.DescribeRoom(gamestate.world, playerMob)
+				room.DescribeToPlayer(gamestate.world, player.key)
 				return true
 			}
 

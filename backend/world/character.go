@@ -5,7 +5,6 @@ import (
 	"math"
 	"slices"
 	"mud/bitset"
-	"mud/util"
 )
 
 type Character struct {
@@ -388,77 +387,6 @@ func (character *Character) HasKnownSpell(spell *Spell) bool {
 
 func (character *Character) HasPreparedSpell(spell *Spell) bool {
 	return slices.Index(character.SpellsPrepared, spell) != -1
-}
-
-// Describes the character's room to them: description, exits, chests, shrine, who else is here, and safe zone
-func (character *Character) DescribeRoom(world *World, mob *Mob) {
-	room := &world.Rooms[mob.Room]
-
-	// Description
-	mob.Message(world, room.Description)
-
-	// Exits
-	exitNames := make([]string, 0, DIRECTION_COUNT)
-	for directionIndex := range DIRECTION_COUNT {
-		direction := Direction(directionIndex)
-
-		if room.Exits[direction] == ROOM_NONE {
-			continue
-		}
-
-		exitNames = append(exitNames, fmt.Sprintf("<p>%s</p>", direction.String()))
-	}
-	if len(exitNames) == 0 {
-		mob.Message(world, "This room has no exits.")
-	} else {
-		mob.Message(world, fmt.Sprintf("Exits: %s", util.CombineNames(exitNames)))
-	}
-
-	// Send the list of chests
-	if len(room.Chests) != 0 {
-		chestNames := make([]string, 0, len(room.Chests))
-		for index := range len(room.Chests) {
-			chestNames = append(chestNames, room.Chests[index].Name)
-		}
-
-		mob.Message(world, fmt.Sprintf("You see %s.", util.CombineNames(chestNames)))
-	}
-
-	// Describe the shrine
-	if room.HasShrine() {
-		mob.Message(world, room.ShrineDescription)
-	}
-
-	// Send the list of visible occupants
-	visibleOccupants := room.VisibleOccupants(world, mob)
-	if len(visibleOccupants) > 1 {
-		occupantCount := len(visibleOccupants) - 1
-		occupantNames := make([]string, 0, occupantCount)
-
-		for _, handle := range visibleOccupants {
-			// Don't tell the character about themselves
-			if handle == mob.Handle {
-				continue
-			}
-
-			occupant := world.Mobs.Get(handle)
-			occupantNames = append(occupantNames, fmt.Sprintf("<y>%s</y>", occupant.Name))
-		}
-
-		if len(occupantNames) != 0 {
-			isString := "are"
-			if len(occupantNames) == 1 {
-				isString = "is"
-			}
-
-			mob.Message(world, fmt.Sprintf("%s %s here.", util.CombineNames(occupantNames), isString))
-		}
-	}
-
-	// Tell them if it's a safe zone
-	if room.IsSafeZone() {
-		mob.Message(world, "This is a <g>Safe Zone</g>. You will regain HP while you stay here.")
-	}
 }
 
 // WIMPY
