@@ -59,6 +59,8 @@ func (submenu *SubmenuGive) handleCommand(gamestate *GameState, player *Player, 
 		// Give the player the gift
 		item := giverMob.Character.Inventory.RemoveItems(gamestate.world, index, submenu.params.amount)
 		player.character.Inventory.AddItem(item)
+		player.isInventoryDirty = true
+		gamestate.markPlayerInventoryDirty(giverMob.Character.PlayerKey)
 		player.send(fmt.Sprintf("You received <g>%s</g>.", item.NameWithAmount()))
 		gamestate.messagePlayer(giverMob.Character.PlayerKey, fmt.Sprintf("<y>%s</y> accepted your gift.", player.character.Name))
 		player.submenu = nil
@@ -96,7 +98,7 @@ func (submenu *SubmenuGive) update(gamestate *GameState, player *Player) {
 	// Check the expiration time
 	if gamestate.world.Tick >= submenu.expirationTime {
 		player.send(fmt.Sprintf("Your gift from <y>%s</y> timed out.", submenu.params.giverName))
-		gamestate.world.MessagePlayer(giverMob.Character.PlayerKey, fmt.Sprintf("Your gift to <y>%s</y> timed out.", player.character.PlayerKey))
+		gamestate.messagePlayer(giverMob.Character.PlayerKey, fmt.Sprintf("Your gift to <y>%s</y> timed out.", player.character.Name))
 		player.submenu = nil
 		return
 	}
@@ -114,19 +116,19 @@ func (submenu *SubmenuGive) update(gamestate *GameState, player *Player) {
 func (submenu *SubmenuGive) getGiverMob(gamestate *GameState, player *Player) (*world.Mob, bool) {
 	giverMob, exists := gamestate.world.Mobs.GetIfExists(submenu.params.giverHandle)
 	if !exists {
-		player.send(fmt.Sprintf("Your gift from <y>%s</y> was cancelled because they are longer here.", submenu.params.giverName))
+		player.send(fmt.Sprintf("Your gift from <y>%s</y> was cancelled because they are no longer here.", submenu.params.giverName))
 		return nil, false
 	}
 
 	if giverMob.Room != player.character.Room {
-		player.send(fmt.Sprintf("Your gift from <y>%s</y> was cancelled because they are longer here.", submenu.params.giverName))
-		gamestate.messagePlayer(giverMob.Character.PlayerKey, fmt.Sprintf("Your gift to <y>%s</y> was cancelled because they are longer here.", player.character.Name))
+		player.send(fmt.Sprintf("Your gift from <y>%s</y> was cancelled because they are no longer here.", submenu.params.giverName))
+		gamestate.messagePlayer(giverMob.Character.PlayerKey, fmt.Sprintf("Your gift to <y>%s</y> was cancelled because they are no longer here.", player.character.Name))
 		return nil, false
 	}
 
 	if giverMob.IsInCombat(gamestate.world) {
 		player.send(fmt.Sprintf("Your gift from <y>%s</y> was cancelled because they are in combat.", submenu.params.giverName))
-		gamestate.messagePlayer(giverMob.Character.PlayerKey, fmt.Sprintf("Your gift to <y>%s</y> was cancelled because your are in combat.", player.character.Name))
+		gamestate.messagePlayer(giverMob.Character.PlayerKey, fmt.Sprintf("Your gift to <y>%s</y> was cancelled because you are in combat.", player.character.Name))
 		return nil, false
 	}
 

@@ -174,6 +174,11 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 				return true
 			}
 
+			if targetHandle == player.mobHandle {
+				player.send("You can't give items to yourself.")
+				return true
+			}
+
 			// Player item transfer
 			targetMob := gamestate.world.Mobs.Get(targetHandle)
 			if targetMob.IsPlayer() {
@@ -211,15 +216,17 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 					return true
 				}
 
-				item := &player.character.Inventory.Items[index]
+				// A copy of the item with the offered amount, so that messages name what was offered rather than the whole stack
+				offeredItem := player.character.Inventory.Items[index]
+				offeredItem.Amount = amount
 				targetPlayer.submenu = newSubmenuGive(gamestate, SubmenuGiveParams {
 					giverName: player.character.Name,
 					giverHandle: player.mobHandle,
-					item: item.Id,
+					item: offeredItem.Id,
 					amount: amount,
 				})
-				player.send(fmt.Sprintf("You offered <g>%s</g> to <y>%s</y>.", item.NameWithAmount(), targetMob.Name))
-				targetPlayer.send(fmt.Sprintf("<y>%s</y> offered you <g>%s</g>. Type 'yes' to accept or 'no' to reject.", player.character.Name, item.NameWithAmount()))
+				player.send(fmt.Sprintf("You offered <g>%s</g> to <y>%s</y>.", offeredItem.NameWithAmount(), targetMob.Name))
+				targetPlayer.send(fmt.Sprintf("<y>%s</y> offered you <g>%s</g>. Type 'yes' to accept or 'no' to reject.", player.character.Name, offeredItem.NameWithAmount()))
 				return true
 			}
 
