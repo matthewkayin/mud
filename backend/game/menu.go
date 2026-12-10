@@ -45,6 +45,9 @@ const (
 
 type Submenu interface {
 	handleCommand(gamestate *GameState, player *Player, input string) bool
+	update(gamestate *GameState, player *Player)
+	onLogout(gamestate *GameState, player *Player)
+	onDeath(gamestate *GameState, player *Player)
 }
 
 func NewMenu(params MenuNewParams) Menu {

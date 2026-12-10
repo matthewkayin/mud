@@ -323,6 +323,10 @@ func (gamestate *GameState) Update() {
 			player.onDeath(gamestate)
 		}
 
+		if player.submenu != nil {
+			player.submenu.update(gamestate, player)
+		}
+
 		// Send player heartbeat
 		player.sendHeartbeat(gamestate)
 	}

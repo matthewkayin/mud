@@ -100,9 +100,18 @@ func (submenu *SubmenuGive) update(gamestate *GameState, player *Player) {
 		player.submenu = nil
 		return
 	}
+
+	// Check player in combat
+	playerMob := gamestate.world.Mobs.Get(player.mobHandle)
+	if playerMob.IsInCombat(gamestate.world) {
+		player.send(fmt.Sprintf("Your gift from <y>%s</y> was cancelled because you are in combat.", submenu.params.giverName))
+		gamestate.messagePlayer(giverMob.Character.PlayerKey, fmt.Sprintf("Your gift to <y>%s</y> was cancelled because they are in combat.", player.character.Name))
+		player.submenu = nil
+		return
+	}
 }
 
-func (submenu *SubmenuGive) getGiverMob(gamestate *GameState, player *Player) (*Mob, bool) {
+func (submenu *SubmenuGive) getGiverMob(gamestate *GameState, player *Player) (*world.Mob, bool) {
 	giverMob, exists := gamestate.world.Mobs.GetIfExists(submenu.params.giverHandle)
 	if !exists {
 		player.send(fmt.Sprintf("Your gift from <y>%s</y> was cancelled because they are longer here.", submenu.params.giverName))
@@ -115,37 +124,25 @@ func (submenu *SubmenuGive) getGiverMob(gamestate *GameState, player *Player) (*
 		return nil, false
 	}
 
+	if giverMob.IsInCombat(gamestate.world) {
+		player.send(fmt.Sprintf("Your gift from <y>%s</y> was cancelled because they are in combat.", submenu.params.giverName))
+		gamestate.messagePlayer(giverMob.Character.PlayerKey, fmt.Sprintf("Your gift to <y>%s</y> was cancelled because your are in combat.", player.character.Name))
+		return nil, false
+	}
+
 	return giverMob, true
 }
 
-func (submenu *SubmenuGive) end(gamestate *GameState, player *Player, reason SubmenuEndReason) {
-	player.submenu = nil
-
-	reasonString := "."
+func (submenu *SubmenuGive) onLogout(gamestate *GameState, player *Player) {
 	giverMob, exists := gamestate.world.Mobs.GetIfExists(submenu.params.giverHandle)
-
-	switch reason {
-		case SUBMENU_END_REASON_TIMEOUT: {
-
-		}
-
-		case SUBMENU_END_RE
-	}
-
-	giverMob, exists := gamestate.world.Mobs.GetIfExists(submenu.params.giverHandle)
-	if exists && giverMob.IsPlayer() {
-		giverPlayer := gamestate.getPlayerByKey(giverMob.Character.PlayerKey)
-		if giverPlayer != nil {
-			giverPlayer.send(fmt.Sprintf("Your gift to <y>%s</y> was cancelled because %s.", player.character.Name, reason))
-		}
+	if exists {
+		gamestate.messagePlayer(giverMob.Character.PlayerKey, fmt.Sprintf("Your gift to <y>%s</y> was cancelled because they logged out.", player.character.Name))
 	}
 }
 
-func submenuGiveEndReasonString(reason SubmenuEndReason) string {
-	switch reason {
-		case SUBMENU_END_REASON_TIMEOUT:
-			" because the gift request timed out."
-		case SUBMENU_END_REASON_LOGOUT:
-			" because the recipient logged out"
+func (submenu *SubmenuGive) onDeath(gamestate *GameState, player *Player) {
+	giverMob, exists := gamestate.world.Mobs.GetIfExists(submenu.params.giverHandle)
+	if exists {
+		gamestate.messagePlayer(giverMob.Character.PlayerKey, fmt.Sprintf("Your gift to <y>%s</y> was cancelled because they died.", player.character.Name))
 	}
 }

@@ -331,16 +331,28 @@ func (player *Player) logout(gamestate *GameState) {
 		log.Printf("warn: on logout, player key %s not found in playerCharacterKeys.", player.key)
 	}
 
+	gamestate.worldAnnouncement(fmt.Sprintf("<y>%s</y> has left the world.", player.character.Name))
+
+	if player.submenu != nil {
+		player.submenu.onLogout(gamestate, player)
+		player.submenu = nil
+	}
+
 	room := &gamestate.world.Rooms[player.character.Room]
 	room.RemoveOccupant(player.mobHandle)
 	gamestate.world.Mobs.Remove(player.mobHandle)
-	gamestate.worldAnnouncement(fmt.Sprintf("<y>%s</y> has left the world.", player.character.Name))
 	gamestate.world.SaveCharacter(player.character)
 }
 
 func (player *Player) onDeath(gamestate *GameState) {
 	gamestate.worldAnnouncement(fmt.Sprintf("<y>%s</y> has died, and death is forever. RIP.", player.character.Name))
 	player.send("\n")
+
+	if player.submenu != nil {
+		player.submenu.onDeath(gamestate, player)
+		player.submenu = nil
+	}
+
 	gamestate.world.RemoveCharacter(player.character)
 	player.setMenuLogin(gamestate)
 }

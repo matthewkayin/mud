@@ -169,3 +169,7 @@ func (submenu *SubmenuCreate) setMode(gamestate *GameState, player *Player, mode
 		}
 	}
 }
+
+func (submenu *SubmenuCreate) update(gamestate *GameState, player *Player) {}
+func (submenu *SubmenuCreate) onLogout(gamestate *GameState, player *Player) {}
+func (submenu *SubmenuCreate) onDeath(gamestate *GameState, player *Player) {}
