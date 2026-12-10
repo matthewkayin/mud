@@ -77,9 +77,9 @@ Item reach. Replaces `world/item_target_test.go`:
 
 ### Spells
 
-- [ ] **Studying, preparing and casting.** Use a spellbook to learn Firebolt, `prepare` it, equip a focus,
+- [ ] **Studying, preparing and casting.** Use a spellbook to learn Firebolt, `prepare` it,
   `cast firebolt on dummy`. The dummy takes damage, the player's mana goes down, and the spells view updates.
-- [ ] **Spell rules.** Casting without a focus, without enough mana, or without preparing the spell is refused.
+- [ ] **Spell rules.** Casting without enough mana or without preparing the spell is refused.
   Studying a book for a skill you don't have is refused. You can't prepare more spells than your slots, and `forget`
   frees a slot.
 

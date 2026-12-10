@@ -8,7 +8,7 @@ import (
 )
 
 // In testdata/safe_zones, the Training Yard (the start room) is not a safe zone. It holds a neutral Training Dummy, a
-// Spellbook of Bless, The Ruler of Focus and a Moldy Apple. The Chapel (east of the yard) is a safe zone without a
+// Spellbook of Bless and a Moldy Apple. The Chapel (east of the yard) is a safe zone without a
 // shrine. The Shrine Room (west of the yard) has a shrine but is not a safe zone, so praying there can be checked
 // without safe zone healing. Bless is a Prayer spell that costs 4 MP and gives its target a Blessing of Might (a boon)
 // for 100 updates. The Moldy Apple poisons whoever eats it, and Poison deals 1 damage every 3 updates.
@@ -74,8 +74,6 @@ func TestPrayAtShrineRestoresManaAndCuresConditions(test *testing.T) {
 
 	player.do("take all")
 	player.expectSaw("You took")
-	player.do("equip focus in main hand")
-	player.expectSaw("You equipped The Ruler of Focus")
 
 	// Learn and prepare Bless in the chapel, then go back to the yard, where Priest doesn't regain HP
 	player.do("east")

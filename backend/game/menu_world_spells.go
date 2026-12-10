@@ -20,7 +20,6 @@ var MENU_WORLD_TOPICS_SPELLS = map[string]MenuHelpTopic {
 			"\n",
 			"=== Casting Spells ===",
 			"You can cast a prepared spell by using the 'cast' command. Spells usually cost mana. If you don't have enough mana to cast a spell, then you won't be able to use it.",
-			"Casting a spell also requires that you carry a magic focus in one of your hands.",
 			"Different spells have different cast times. A spell with an 'Instant' cast time will be cast on your next turn after you issue the cast command. Spells with longer cast times must be charged for a number of rounds before they go off.",
 			"If you are attacked while charging a spell, your character will roll a concentration check. If your character fails the check, your spell will be cancelled (though you will not lose any mana). The higher your Focus stat, the more likely you are to maintain concentration. Meanwhile, the more damage you take, the harder it is for you to maintain concentration.",
 			"\n",
@@ -144,12 +143,6 @@ var MENU_WORLD_ENTRIES_SPELLS = map[string]MenuEntry {
 			if userSpecifiedTarget && len(targetWords) == 0 {
 				player.send("When specifying 'on' you must specify a target.")
 				return false
-			}
-
-			// Check that player has a magic focus
-			if !player.character.Equipment.HasMagicFocus() {
-				player.send("You must be wielding a magic focus in order to cast spells.")
-				return true
 			}
 
 			// Find spell

@@ -276,8 +276,6 @@ You can forget a spell by speaking to a spell forgetter. This will allow you to 
 
 Each spellbook has a skill rank and a skill associated with it. To learn a spell from a book, you must have the rank and skill required. For example, if Firebolt is a Level 2 Evocation Spell, then you must have at least 2 in Evocation to learn it.
 
-Spellcasters must equip a magic focus item in one of their hands in order to be able to cast, so they are not constantly holding a spellbook, but the focus requirement maintains the equipment tax on spellcasting.
-
 ### Schools of Magic
 
 Each school of magic has a spread of things it is better and worse at. A caster who learns one school gets a lot of new options. Each additional school gives diminishing returns, because the caster ends up using only the best spells from each school.

@@ -33,7 +33,6 @@ world.ItemKind = {
 	LIGHT_ARMOR = "Light Armor",
 	HEAVY_ARMOR = "Heavy Armor",
 	ACCESSORY = "Accessory",
-	FOCUS = "Magic Focus",
 	SPELLBOOK = "Spellbook",
 	SPELL_SCROLL = "Spell Scroll",
 }
