@@ -19,7 +19,7 @@ type World struct {
 	PlayerInventoryChanged func(playerKey string)
 	// Called when a player moves, so the game can update the player's minimap
 	PlayerMinimapChanged func(playerKey string)
-	tick uint32
+	Tick uint32
 	// Every random roll in the world (combat, loot, initiative) uses this, so tests can seed it
 	Random *rand.Rand
 	// Results that tests forced for the next pass/fail checks of each type, used in order by rollCheck
@@ -149,7 +149,7 @@ func (world *World) MessageRoom(roomIndex int, message string) {
 
 func (world *World) Update() {
 	// Reset rooms, writing this check here means that we only need to check the tick once for all rooms
-	if world.tick % ROOM_RESET_FREQUENCY == 0 {
+	if world.Tick % ROOM_RESET_FREQUENCY == 0 {
 		for index := range len(world.Rooms) {
 			world.Rooms[index].Reset(world)
 		}
@@ -159,5 +159,5 @@ func (world *World) Update() {
 		world.Rooms[index].update(world)
 	}
 
-	world.tick++
+	world.Tick++
 }

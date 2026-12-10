@@ -205,7 +205,7 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 				}
 
 				// Announce gift
-				gamestate.world.MessageRoom(player.character.Room, fmt.Sprintf("<y>%s</y> gave <g>%s</g> to <y>%s</y>",
+				gamestate.world.MessageRoom(player.character.Room, fmt.Sprintf("<y>%s</y> offered <g>%s</g> to <y>%s</y>",
 					player.character.Name, result.item.NameWithAmount(), targetMob.Name))
 
 				// Set giver and receivers inventory to dirty

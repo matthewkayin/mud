@@ -35,6 +35,14 @@ type Menu struct {
 	interceptCommand func(gamestate *GameState, player *Player, verb string, args []string) bool
 }
 
+type SubmenuEndReason int
+const (
+	SUBMENU_END_REASON_TIMEOUT SubmenuEndReason = iota
+	SUBMENU_END_REASON_LOGOUT
+	SUBMENU_END_REASON_LEFT_ROOM
+	SUBMENU_END_REASON_ENTERED_COMBAT
+)
+
 type Submenu interface {
 	handleCommand(gamestate *GameState, player *Player, input string) bool
 }

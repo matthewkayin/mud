@@ -21,7 +21,7 @@ type SubmenuCreate struct {
 	characterSheet world.CharacterSheet
 }
 
-func NewSubmenuCreate(gamestate *GameState, player *Player) *SubmenuCreate {
+func newSubmenuCreate(gamestate *GameState, player *Player) *SubmenuCreate {
 	submenu := &SubmenuCreate {
 		mode: SUBMENU_CREATE_MODE_NAME,
 		characterSheet: world.CharacterSheet{},
