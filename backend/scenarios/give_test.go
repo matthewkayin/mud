@@ -247,7 +247,7 @@ func TestGiveRefusedWhenReceiverHasNoSpace(test *testing.T) {
 	alice.expectSaw("You took Anvil from the room.")
 
 	alice.do("give anvil to bob")
-	alice.expectSaw("There is not enough space in Bob for Anvil.")
+	alice.expectSaw("There is not enough space in Bob's inventory for Anvil.")
 	bob.expectNotSaw("offered you")
 }
 

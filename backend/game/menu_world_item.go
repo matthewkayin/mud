@@ -205,7 +205,7 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 					},
 					to: InventoryTransferLocation {
 						inventory: &targetMob.Character.Inventory,
-						name: targetMob.Name,
+						name: fmt.Sprintf("<y>%s's</y> inventory", targetMob.Name),
 						capacity: targetMob.InventoryCapacity(),
 					},
 					verb: "give",
