@@ -31,7 +31,7 @@ Every mob (player character or NPC) has a `Mode` and a `Target` (`backend/world/
 | --- | --- | --- |
 | `MOB_MODE_IDLE` | `SetModeIdle`, `Stop` | Doing nothing. |
 | `MOB_MODE_ATTACK` | `SetModeAttack` (`attack` command, hostile NPCs) | Keeps going until the target is gone, the mob stops, or (for NPCs) the target is no longer an enemy. A bow charges first, see [Charging and concentration](#charging-and-concentration). |
-| `MOB_MODE_CAST` | `SetModeCast` (`cast` command) | Checks mana each turn and counts `chargeTimer` down to 0, then calls `Mob.spellcast` (which casts `spellToCast`), spends the mana if the cast succeeded, and goes idle. |
+| `MOB_MODE_CAST` | `SetModeCast` (`cast` command) | Checks mana each turn and counts `chargeTimer` down. On the turn it reaches 0, calls `Mob.spellcast` (which casts `spellToCast`), spends the mana if the cast succeeded, and goes idle. |
 | `MOB_MODE_USE_ITEM` | `SetModeUseItem` (`use` command) | Resolves once in `Mob.update`, then goes idle. Spell scrolls also use this mode: `useItem` sets `spellToCast` to the scroll's spell and calls `Mob.spellcast`, so a scroll skips the cast mode's mana and `chargeTimer`. See [Spell scrolls](world_data.md#spell-scrolls). |
 | `MOB_MODE_TAUNT` | `SetModeTaunt` (`taunt` command) | Resolves once in `Mob.update`, then goes idle. See [Threat and taunt](#threat-and-taunt). |
 
@@ -55,16 +55,16 @@ Every mode a mob chooses to start must go through `Mob.beginAction`. It announce
 
 ## Charging and concentration
 
-Some actions charge before they go off. `Mob.chargeTimer` counts the rounds left to charge, and `Mob.isCharging` is true from the start of the action until it goes off. `beginAction` and `SetModeIdle` clear both.
+Some actions charge before they go off. `Mob.chargeTimer` is the number of the mob's turns the action takes, **counting the turn it goes off on**. Each of the mob's turns subtracts 1. While the timer is still above 0 after that, the turn is spent charging. The turn it reaches 0 (or below), the action goes off. A charge time of 1 is instant: the action goes off on the mob's next turn. A charge time of 2 charges for one turn and goes off on the turn after. `beginAction` and `SetModeIdle` set the timer to 0.
 
-- **Bows.** `SetModeAttack` starts a charge of `MOB_BOW_CHARGE_DURATION` (1) rounds when the mob wields a bow in its main hand (`isWieldingBow`, characters only). Each charging turn counts the timer down and announces "X is taking aim..." to the room, or tells only the mob "You are taking aim..." if it's hidden. The turn after the charge, the mob is revealed, the room hears "X loosed an arrow!", and the attack resolves. Only the first shot of an attack charges: later rounds fire right away.
-- **Spells.** `SetModeCast` sets the timer to the spell's `cast_time`. Each charging turn announces "X is casting a spell...", and the spell is cast on the turn after the timer reaches 0. An instant spell (`SPELL_CAST_TIME_INSTANT`) doesn't charge.
+- **Bows.** `SetModeAttack` sets the timer to `MOB_BOW_CHARGE_DURATION` (2) when the mob wields a bow in its main hand (`isWieldingBow`, characters only). So a bow takes aim for one turn and fires on the next. A charging turn announces "X is taking aim..." to the room, or tells only the mob "You are taking aim..." if it's hidden. When the shot goes off, the mob is revealed, the room hears "X loosed an arrow!", and the attack resolves. Only the first shot of an attack charges. After that the timer stays at or below 0, so later rounds fire right away.
+- **Spells.** `SetModeCast` sets the timer to the spell's `cast_time`. `SPELL_CAST_TIME_INSTANT` is 1, so an instant spell goes off on the caster's next turn. A spell with `cast_time = 3` announces "X is casting a spell..." on two turns and is cast on the third. The spell's description shows a cast time of 1 as "Instant" and any other cast time as its number.
 
-Melee attacks, instant spells, item uses (scrolls included) and taunts never charge.
+Melee attacks, item uses (scrolls included) and taunts don't set the timer, so it stays at 0.
 
-When a charging mob takes damage (`Mob.damage`, from an attack or `mob_magic_damage`), it rolls a `CHECK_CONCENTRATION` check (`rollConcentration` in `backend/world/mob_checks.go`), a contested chance of its `STAT_FOCUS` against half the damage. The check happens whenever damage lands during the charge, including before the mob's first turn. On a failure the room hears "X lost their concentration!", before the hit is announced, and:
+A mob is concentrating (`Mob.isConcentrating`) while `chargeTimer` is above 0. That is from the moment the action starts until the turn it goes off, including before the mob's first turn. When a concentrating mob takes damage (`Mob.damage`, from an attack or `mob_magic_damage`), it rolls a `CHECK_CONCENTRATION` check (`rollConcentration` in `backend/world/mob_checks.go`), a contested chance of its `STAT_FOCUS` against half the damage. Because an instant spell's timer is 1 until the caster's turn, damage that lands before that turn also rolls. On a failure the room hears "X lost their concentration!", before the hit is announced, and:
 
-- A bow restarts its charge. The mob keeps attacking, so no cancellation is announced, and it takes aim again on its next turn.
+- A bow's timer goes back to `MOB_BOW_CHARGE_DURATION`. The mob keeps attacking, so no cancellation is announced. If the failure comes before the mob's turn in a round, it takes aim again on that turn and fires on the next.
 - A spell is dropped silently with `SetModeIdle`.
 
 
