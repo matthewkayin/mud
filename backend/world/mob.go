@@ -26,6 +26,8 @@ const MOB_TAUNT_COOLDOWN_RATE float32 = 0.1
 // Each point of deflection above the attack's penetration adds this much percent chance to deflect
 const MOB_DEFLECTION_PER_POINT = 5
 
+const MOB_BOW_CHARGE_DURATION = 1
+
 type MobFlag uint32
 const (
 	MOB_FLAG_HIDDEN MobFlag = 1 << iota
@@ -102,7 +104,9 @@ type Mob struct {
 
 	// MOB_MODE_CAST state
 	spellToCast *Spell
-	spellTimer int
+
+	// Used by both Spell charge and bow charge
+	chargeTimer int
 
 	// Set when an action is queued and cleared on the mob's turn (Mob.update)
 	HasPendingAction bool
@@ -285,12 +289,15 @@ func (mob *Mob) SetModeAttack(world *World, targetHandle MobHandle) {
 		Type: MOB_TARGET_MOB,
 		Value: targetHandle,
 	})
+	if mob.isWieldingBow() {
+		mob.chargeTimer = MOB_BOW_CHARGE_DURATION
+	}
 }
 
 func (mob *Mob) SetModeCast(world *World, spellToCast *Spell, target MobTarget) {
 	mob.beginAction(world, MOB_MODE_CAST, target)
 	mob.spellToCast = spellToCast
-	mob.spellTimer = int(spellToCast.CastTime)
+	mob.chargeTimer = int(spellToCast.CastTime)
 }
 
 func (mob *Mob) SetModeUseItem(world *World, itemToUse ItemId, target MobTarget) {
@@ -312,6 +319,7 @@ func (mob *Mob) beginAction(world *World, mode MobMode, target MobTarget) {
 	mob.Mode = mode
 	mob.Target = target
 	mob.HasPendingAction = true
+	mob.chargeTimer = 0
 }
 
 // Announces that the mob cancelled its current action. Says nothing if the action hasn't started yet,
@@ -341,6 +349,11 @@ func (mob *Mob) IsAttacking(targetHandle MobHandle) bool {
 		return false
 	}
 	return mob.Target.Value.(MobHandle) == targetHandle
+}
+
+func (mob *Mob) isWieldingBow() bool {
+	weapon := mob.Character.Equipment.Get(EQUIPMENT_SLOT_MAIN_HAND)
+	return weapon != nil && weapon.Kind == ITEM_KIND_EQUIPMENT_TWO_HANDED_BOW
 }
 
 // Behavior
@@ -465,8 +478,23 @@ func (mob *Mob) update(world *World) {
 				break
 			}
 
+			// Charge bow
+			if mob.isWieldingBow() && mob.chargeTimer > 0 {
+				mob.chargeTimer--
+				if !mob.CheckFlag(MOB_FLAG_HIDDEN) {
+					world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> is taking aim...", mob.Name))
+				} else if mob.IsPlayer() {
+					world.MessagePlayer(mob.Character.PlayerKey, "You are taking aim...")
+				}
+			}
+
 			// Exit stealth
 			mob.Reveal(world)
+
+			// Announce bow shot
+			if mob.isWieldingBow() {
+				world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> loosed an arrow!", mob.Name))
+			}
 
 			// Attack
 			targetMob := mob.getTargetMobIfExists(world)
@@ -496,8 +524,8 @@ func (mob *Mob) update(world *World) {
 			}
 
 			// Check spell timer
-			if mob.spellTimer > 0 {
-				mob.spellTimer--
+			if mob.chargeTimer > 0 {
+				mob.chargeTimer--
 				world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> is casting a spell...", mob.Name))
 				break
 			}
@@ -574,10 +602,18 @@ func (mob *Mob) update(world *World) {
 	}
 }
 
-func (mob *Mob) damage(attackerHandle MobHandle, damage int32) {
+func (mob *Mob) damage(world *World, attackerHandle MobHandle, damage int32) {
 	mob.Health -= damage
 	mob.alertness = MOB_ALERTNESS_MAX
-	// targetMob.rollForConcentration(world, damage)
+
+	// Roll concetration
+	if mob.isConcentrating() {
+		concentrationBroken := !mob.rollConcentration(world, damage)
+		if concentrationBroken {
+			mob.SetModeIdle()
+			world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> lost their concentration!", mob.Name))
+		}
+	}
 
 	if mob.IsNpc() {
 		mob.Npc.onAttacked(attackerHandle, damage)
@@ -585,9 +621,9 @@ func (mob *Mob) damage(attackerHandle MobHandle, damage int32) {
 }
 
 // Returns the amount of damage dealt
-func (mob *Mob) magicDamage(attacker *Mob, baseDamage int32) int32 {
+func (mob *Mob) magicDamage(world *World, attacker *Mob, baseDamage int32) int32 {
 	damage := max(1, baseDamage + attacker.Stat(STAT_MAGIC_POWER) - mob.Stat(STAT_MAGIC_RESISTANCE))
-	mob.damage(attacker.Handle, damage)
+	mob.damage(world, attacker.Handle, damage)
 
 	return damage
 }
@@ -652,7 +688,7 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 	attack.damage = max(attack.damage, 1)
 
 	// Deal damage
-	targetMob.damage(mob.Handle, attack.damage)
+	targetMob.damage(world, mob.Handle, attack.damage)
 
 	// Broadcast result to room
 	var message string
@@ -1090,4 +1126,8 @@ func (mob *Mob) Reveal(world *World) {
 		mob.SetFlag(MOB_FLAG_HIDDEN, false)
 		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> is no longer hidden.", mob.Name))
 	}
+}
+
+func (mob *Mob) isConcentrating() bool {
+	return mob.chargeTimer > 0
 }
