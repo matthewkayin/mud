@@ -44,7 +44,7 @@ var MENU_LOGIN_PARAMS = MenuNewParams {
 					return false
 				}
 
-				player.submenu = NewSubmenuCreate(gamestate, player)
+				player.submenu = newSubmenuCreate(gamestate, player)
 
 				return true
 			},

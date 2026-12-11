@@ -58,6 +58,7 @@ Expectations check the output of the latest **step**. Each `client.do`, `game.ti
 | `client.createCharacter(name, race, class)`, `client.login(name)` | Go through character creation and login. |
 | `client.lastSheet` | The last character sheet the server sent in a heartbeat. |
 | `client.lastStatus` | The last status (HP, MP and condition names) the server sent in a heartbeat. Every update sends one. |
+| `client.lastInventory` | The last inventory the server sent in a heartbeat. The server only sends it when the inventory changes, on the next update. |
 
 Messages are stored with text tags removed (`<y>Hero</y>` becomes `Hero`), so assertions match what the player reads. Only the single-letter color tags (`w`, `r`, `g`, `b`, `y`, `p`) and the dialog tag (`d`), from `frontend/src/game/text_color.ts`, are removed, so other text in angle brackets, such as `<target>` in usage messages, is kept. When an expectation fails, the test prints the client's whole transcript and marks where the latest step starts and where the next positive expectation starts searching.
 
@@ -88,6 +89,7 @@ Keep fixtures minimal and name their contents for what the test needs (e.g. a "T
 | `scrolls` | Two rooms. "Library" spawns a neutral "Training Dummy" (15 HP, 1 damage, no loot) and its room loot is two Scrolls of Firebolt. "Hallway" (north of the Library) is empty. |
 | `escape` | Five rooms. "Hallway" (the start room) is empty. "Arena" (north) spawns a hostile "Goblin" with no stickiness. "Pit" (north of the Arena) is empty. "Bog" (east) spawns a hostile "Sticky Slime" (stickiness 100) and a hostile "Rat" (no stickiness). "Garden" (south) spawns a neutral "Cow". Every NPC has 1000 HP and deals 1 damage, so nothing dies. |
 | `concentration` | Three rooms. "Armory" (the start, a safe zone) holds a Longbow, an Iron Sword, the focus, a Spellbook of Firebolt and a Spellbook of Lightning (Evocation, cast time 3, so it charges for two turns). "Range" (east) spawns a neutral "Training Dummy" and "Gauntlet" (north) a hostile "Fast Dummy" (initiative 100). Both have 1000 HP, 100 accuracy and 1 damage. Adds the "Ranger" (Bows, Sneak) and "Mage" (Evocation) classes. |
+| `give` | Two rooms. "Plaza" (the start room) spawns a neutral "Training Dummy" (1000 HP, 1 damage, no loot), and its loot is 100 Gold, an Iron Sword (doesn't stack), two Anvils (size 60, so a player's inventory only fits one) and 50 Health Potions (size 1, stack). "Alley" (north of the Plaza) is empty. Used by the give and inventory transfer scenarios. |
 | `wandering` | Three rooms in a line going east: "Room 1" (the start), "Room 2" and "Room 3". Rooms 1 and 2 are in zone "A" and Room 3 is in zone "B". Room 2 spawns a neutral, wandering "Wolf" (30 HP, 1 damage, 100 accuracy), which can only walk between Rooms 1 and 2. |
 
 ## Determinism

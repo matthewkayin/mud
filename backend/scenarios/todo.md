@@ -65,8 +65,6 @@ Item reach. Replaces `world/item_target_test.go`:
 
 - [ ] **Taking and dropping.** `take all`, `take <item> from <container>`, `drop`, `put <item> into <container>`, and
   `take all` with too little inventory space ("You don't have enough space...").
-- [ ] **Giving between players.** `give <item> to <player>` moves it from one inventory to the other, and both players'
-  inventory views update.
 - [ ] **Equipping and removing.** A one-handed weapon needs `in main hand` or `in off hand`. A two-handed weapon takes
   both hands. `remove ... from <slot>` works. Equipment bonuses show up on the character sheet and go away when
   removed.

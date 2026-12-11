@@ -21,7 +21,7 @@ type SubmenuCreate struct {
 	characterSheet world.CharacterSheet
 }
 
-func NewSubmenuCreate(gamestate *GameState, player *Player) *SubmenuCreate {
+func newSubmenuCreate(gamestate *GameState, player *Player) *SubmenuCreate {
 	submenu := &SubmenuCreate {
 		mode: SUBMENU_CREATE_MODE_NAME,
 		characterSheet: world.CharacterSheet{},
@@ -169,3 +169,7 @@ func (submenu *SubmenuCreate) setMode(gamestate *GameState, player *Player, mode
 		}
 	}
 }
+
+func (submenu *SubmenuCreate) update(gamestate *GameState, player *Player) {}
+func (submenu *SubmenuCreate) onLogout(gamestate *GameState, player *Player) {}
+func (submenu *SubmenuCreate) onDeath(gamestate *GameState, player *Player) {}
