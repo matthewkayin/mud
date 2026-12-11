@@ -42,7 +42,6 @@ const (
 	ITEM_KIND_EQUIPMENT_OUTFIT_LIGHT_ARMOR
 	ITEM_KIND_EQUIPMENT_OUTFIT_HEAVY_ARMOR
 	ITEM_KIND_EQUIPMENT_ACCESSORY
-	ITEM_KIND_EQUIPMENT_FOCUS
 	ITEM_KIND_SPELLBOOK
 	ITEM_KIND_SPELL_SCROLL
 	ITEM_KIND_COUNT
@@ -91,8 +90,6 @@ func (kind ItemKind) String() string {
 		return "Heavy Armor"
 	case ITEM_KIND_EQUIPMENT_ACCESSORY:
 		return "Accessory"
-	case ITEM_KIND_EQUIPMENT_FOCUS:
-		return "Magic Focus"
 	case ITEM_KIND_SPELLBOOK:
 		return "Spellbook"
 	case ITEM_KIND_SPELL_SCROLL:
@@ -135,8 +132,6 @@ func (kind ItemKind) toScriptEnum() string {
 		return "HEAVY_ARMOR"
 	case ITEM_KIND_EQUIPMENT_ACCESSORY:
 		return "ACCESSORY"
-	case ITEM_KIND_EQUIPMENT_FOCUS:
-		return "FOCUS"
 	case ITEM_KIND_SPELLBOOK:
 		return "SPELLBOOK"
 	case ITEM_KIND_SPELL_SCROLL:
@@ -287,8 +282,7 @@ func (itemType *ItemType) IsEquipment() bool {
 		ITEM_KIND_EQUIPMENT_OUTFIT_LIGHT_ARMOR,
 		ITEM_KIND_EQUIPMENT_OUTFIT_HEAVY_ARMOR,
 		ITEM_KIND_EQUIPMENT_SHIELD,
-		ITEM_KIND_EQUIPMENT_ACCESSORY,
-		ITEM_KIND_EQUIPMENT_FOCUS:
+		ITEM_KIND_EQUIPMENT_ACCESSORY:
 			return true
 		default:
 			return false
@@ -382,7 +376,7 @@ func (kind ItemKind) requiredSkill() (Skill, bool) {
 func (itemType *ItemType) EquipmentSlotForItem() (EquipmentSlot, bool) {
 	if itemType.IsWeapon() {
 		return EQUIPMENT_SLOT_MAIN_HAND, true
-	} else if itemType.IsShield() || itemType.Kind == ITEM_KIND_EQUIPMENT_FOCUS {
+	} else if itemType.IsShield() {
 		return EQUIPMENT_SLOT_OFF_HAND, true
 	} else if itemType.IsOutfit() {
 		return EQUIPMENT_SLOT_OUTFIT, true

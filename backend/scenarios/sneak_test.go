@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// testdata/sneak has two rooms: the Hideout, a safe zone holding a Spellbook of Bless, a focus and a Potion, and the
+// testdata/sneak has two rooms: the Hideout, a safe zone holding a Spellbook of Bless and a Potion, and the
 // Den to its east. Each has a neutral Training Dummy with lots of health. Hiding only rolls stealth against enemies,
 // so the dummies are what the stealth checks roll against: player characters never count as observers.
 
@@ -38,8 +38,6 @@ func prepareBless(priest *testClient) {
 	priest.testgame.t.Helper()
 
 	priest.do("take bless")
-	priest.do("take focus")
-	priest.do("equip focus in main hand")
 	priest.do("use bless")
 	priest.do("prepare bless")
 	priest.expectSaw("You prepared Bless")

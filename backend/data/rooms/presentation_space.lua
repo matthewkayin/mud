@@ -16,11 +16,6 @@ room.loot = {
         drop_chance_percent = 100,
     },
     {
-        item = "The Ruler of Focus",
-        amount = 1,
-        drop_chance_percent = 100,
-    },
-    {
         item = "Scroll of Firebolt",
         amount = 2,
         drop_chance_percent = 100,

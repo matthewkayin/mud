@@ -7,7 +7,7 @@ import (
 // The Pantry in testdata/conditions holds two Moldy Apples, which poison whoever eats one for 10 updates, and an
 // Antidote, which removes Poison. Poison deals 1 damage every 3 updates. It also holds a Concotion, which gives
 // whoever uses it Blessing of Might (a boon), Debuff and Poison (both ailments) for 10 updates, and a Spellbook of
-// Purify and a focus, so that a priest can learn and cast Purify, which removes every ailment.
+// Purify, so that a priest can learn and cast Purify, which removes every ailment.
 
 func TestConditionsAntidoteCuresPoison(test *testing.T) {
 	game := newTestGame(test, "testdata/conditions", 1)
@@ -89,9 +89,6 @@ func TestConditionsPurifyRemovesAilmentsOnly(test *testing.T) {
 	player.expectSaw("You took")
 	player.do("take purify")
 	player.expectSaw("You took")
-	player.do("take focus")
-	player.expectSaw("You took")
-	player.do("equip focus in main hand")
 
 	// Using an item resolves on the next update
 	player.do("use concotion")
