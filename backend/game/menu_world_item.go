@@ -73,7 +73,7 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 					itemNames = append(itemNames, fmt.Sprintf("<g>%s</g>", item.NameWithAmount()))
 				}
 
-				player.send(fmt.Sprintf("You took %s from %s.", util.CombineNames(itemNames), containerName))
+				gamestate.world.MessageRoom(player.character.Room, fmt.Sprintf("You took %s from %s.", util.CombineNames(itemNames), containerName))
 				player.isInventoryDirty = true
 				return true
 			}
@@ -150,7 +150,7 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 				return true
 			}
 
-			player.send(fmt.Sprintf("You put <g>%s</g> into %s.", result.item.NameWithAmount(), containerName))
+			gamestate.world.MessageRoom(player.character.Room, fmt.Sprintf("You put <g>%s</g> into %s.", result.item.NameWithAmount(), containerName))
 			player.isInventoryDirty = true
 			return true
 		},
@@ -267,7 +267,7 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 				return true
 			}
 
-			player.send(fmt.Sprintf("You dropped <g>%s</g>.", result.item.NameWithAmount()))
+			gamestate.world.MessageRoom(player.character.Room, fmt.Sprintf("You dropped <g>%s</g>.", result.item.NameWithAmount()))
 			player.isInventoryDirty = true
 			return true
 		},
