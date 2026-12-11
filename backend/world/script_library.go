@@ -98,7 +98,7 @@ var SCRIPT_LIBRARY_GENERAL = map[string]lua.NativeFunc {
 	//
 	// @return integer
 	"get_ticks": func(frame lua.Frame) lua.Outcome {
-		return frame.ReturnNumber(float64(__world.tick))
+		return frame.ReturnNumber(float64(__world.Tick))
 	},
 }
 

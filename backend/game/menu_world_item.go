@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"log"
 	"mud/util"
 	"mud/world"
 	"strings"
@@ -96,9 +97,6 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 				player.send(err.Error())
 				return true
 			}
-			if result.notice != "" {
-				player.send(result.notice)
-			}
 
 			player.send(fmt.Sprintf("You took <g>%s</g> from %s.", result.item.NameWithAmount(), containerName))
 			player.isInventoryDirty = true
@@ -151,9 +149,6 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 				player.send(err.Error())
 				return true
 			}
-			if result.notice != "" {
-				player.send(result.notice)
-			}
 
 			player.send(fmt.Sprintf("You put <g>%s</g> into %s.", result.item.NameWithAmount(), containerName))
 			player.isInventoryDirty = true
@@ -179,10 +174,30 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 				return true
 			}
 
-			// Transfer
+			if targetHandle == player.mobHandle {
+				player.send("You can't give items to yourself.")
+				return true
+			}
+
+			// Player item transfer
 			targetMob := gamestate.world.Mobs.Get(targetHandle)
 			if targetMob.IsPlayer() {
-				result, err := gamestate.inventoryTransfer(InventoryTransferParams {
+				// Get target player
+				targetPlayer := gamestate.getPlayerByKey(targetMob.Character.PlayerKey)
+				if targetPlayer == nil {
+					log.Printf("warn: mob %s IsPlayer() but their player doesn't exist.", targetMob.Name)
+					player.send("Something went wrong.")
+					return true
+				}
+
+				// Check that player has no submenu
+				if targetPlayer.submenu != nil {
+					player.send(fmt.Sprintf("<y>%s</y> is busy with another request.", targetMob.Name))
+					return true
+				}
+
+				// Parse user input for the item to give
+				index, amount, err := inventoryTransferFindItem(InventoryTransferParams {
 					from: InventoryTransferLocation {
 						inventory: &player.character.Inventory,
 						name: "your inventory",
@@ -190,7 +205,7 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 					},
 					to: InventoryTransferLocation {
 						inventory: &targetMob.Character.Inventory,
-						name: targetMob.Name,
+						name: fmt.Sprintf("<y>%s's</y> inventory", targetMob.Name),
 						capacity: targetMob.InventoryCapacity(),
 					},
 					verb: "give",
@@ -200,19 +215,22 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 					player.send(err.Error())
 					return true
 				}
-				if result.notice != "" {
-					player.send(result.notice)
-				}
 
-				// Announce gift
-				gamestate.world.MessageRoom(player.character.Room, fmt.Sprintf("<y>%s</y> gave <g>%s</g> to <y>%s</y>",
-					player.character.Name, result.item.NameWithAmount(), targetMob.Name))
-
-				// Set giver and receivers inventory to dirty
-				targetPlayerIndex := gamestate.playerKeyToIndexMap[targetMob.Character.PlayerKey]
-				player.isInventoryDirty = true
-				gamestate.players[targetPlayerIndex].isInventoryDirty = true
+				// A copy of the item with the offered amount, so that messages name what was offered rather than the whole stack
+				offeredItem := player.character.Inventory.Items[index]
+				offeredItem.Amount = amount
+				targetPlayer.submenu = newSubmenuGive(gamestate, SubmenuGiveParams {
+					giverName: player.character.Name,
+					giverHandle: player.mobHandle,
+					item: offeredItem.Id,
+					amount: amount,
+				})
+				player.send(fmt.Sprintf("You offered <g>%s</g> to <y>%s</y>.", offeredItem.NameWithAmount(), targetMob.Name))
+				targetPlayer.send(fmt.Sprintf("<y>%s</y> offered you <g>%s</g>. Type 'yes' to accept or 'no' to reject.", player.character.Name, offeredItem.NameWithAmount()))
+				return true
 			}
+
+			// NPC item transfer
 			if targetMob.IsNpc() {
 				player.send("Oops! NPCs cannot receive gifts yet!")
 				return true
@@ -247,9 +265,6 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 			if err != nil {
 				player.send(err.Error())
 				return true
-			}
-			if result.notice != "" {
-				player.send(result.notice)
 			}
 
 			player.send(fmt.Sprintf("You dropped <g>%s</g>.", result.item.NameWithAmount()))
