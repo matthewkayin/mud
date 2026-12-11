@@ -113,7 +113,7 @@ var SCRIPT_LIBRARY_MOB = map[string]lua.NativeFunc {
 			frame.ThrowArgError(2, "base_damage must be positive")
 		}
 
-		damage := target.magicDamage(caster, int32(baseDamage))
+		damage := target.magicDamage(__world, caster, int32(baseDamage))
 		return frame.ReturnNumber(float64(damage))
 	},
 

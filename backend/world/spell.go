@@ -6,7 +6,7 @@ import (
 	"github.com/mmcdole/lunar"
 )
 
-const SPELL_CAST_TIME_INSTANT int32 = 0
+const SPELL_CAST_TIME_INSTANT int32 = 1
 
 type Spell struct {
 	Name string
