@@ -321,7 +321,7 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 				}
 
 				case world.ITEM_KIND_SPELL_SCROLL: {
-					// Anyone can use a scroll, so there are no focus, skill, prepared spell, or mana checks
+					// Anyone can use a scroll, so there are no skill, prepared spell, or mana checks
 					spell := item.Data.(world.ItemDataSpellScroll).Spell
 
 					// Find target. The spell decides what can be targeted

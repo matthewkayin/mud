@@ -66,7 +66,6 @@ Item kinds:
 | `CLOTHING` | Outfit | None | Armor |
 | `LIGHT_ARMOR`, `HEAVY_ARMOR` | Outfit | Light Armor, Heavy Armor | Armor |
 | `ACCESSORY` | Accessory | None | Armor |
-| `FOCUS` | Off hand | None | Durability only (`max_durability`, `reinforced_prefix`) |
 | `SPELLBOOK` | Can't be equipped | None (learning checks the spell's `required_skill`) | `spell` |
 | `SPELL_SCROLL` | Can't be equipped | None | `spell` |
 
@@ -82,7 +81,7 @@ Kinds with a required skill (all weapons, `SHIELD`, `LIGHT_ARMOR` and `HEAVY_ARM
 Weapon kinds also need `damage` and `penetration`, both integers and not negative.
 
 Armor kinds also need `deflection`, `deflection_bonus` and `resistance` (integers, not negative), plus `evade_modifier`, `sneak_modifier` and `initiative_modifier` (integers). A character's stats add these up over every equipped item with armor data (see [stats.md](stats.md)).
-Weapon and armor kinds (and `FOCUS`) can also have `immunities`: an optional array of condition names from `conditions/`, such as `{ "Poison" }`. An unknown name is a load error. While the item is equipped, its wearer is immune to those conditions (see [Condition immunities](#condition-immunities)).
+Weapon and armor kinds can also have `immunities`: an optional array of condition names from `conditions/`, such as `{ "Poison" }`. An unknown name is a load error. While the item is equipped, its wearer is immune to those conditions (see [Condition immunities](#condition-immunities)).
 
 Each item instance in the game has an `ItemId` that is unique while the server runs. IDs aren't saved: loaded items get new ones. Consumables and spell scrolls stack.
 
@@ -133,7 +132,7 @@ return item
 
 The spell decides what the scroll can target. `use <scroll> [on <target>]` finds the target with the spell's `target_type` and `validate_target`, exactly as `cast <spell> [on <target>]` would, and sets the mob to `MOB_MODE_USE_ITEM`. On the next world tick, `Mob.useItem` checks that the scroll and target still exist and sets `spellToCast` to the scroll's spell and calls `Mob.spellcast`, which runs the spell's `on_cast`. If the cast succeeds, one scroll is removed. If it fails (the target is gone, or `validate_target` refuses it), the player keeps the scroll.
 
-Anyone can use a scroll. Unlike `cast`, it doesn't need a magic focus, the spell's skill, or the spell known or prepared, and it doesn't cost mana. It also ignores the spell's `cast_time`: it always resolves on the user's next turn, so there's no charging and no concentration check.
+Anyone can use a scroll. Unlike `cast`, it doesn't need the spell's skill or the spell known or prepared, and it doesn't cost mana. It also ignores the spell's `cast_time`: it always resolves on the user's next turn, so there's no charging and no concentration check.
 
 Players can also `look at <item> [in <location>]` to see an item's name, kind, description and weapon or armor numbers (not its durability). It finds items the same way, with `fuzzyFindTargetItem` in `backend/game/fuzzy.go`. The location is `inventory`, `room`, an equipment slot, or a container in the room. `in` (in any case) only starts a location when the words after it name one (checked by `splitArgsByItemLocation`), so names containing "in", such as a room detail "light in window", are searched whole. Without a location, `look at` tries, in order: a mob, a container, an exact room detail, an item, and then a sentence of the room description. If items match but are ambiguous, the player is told so instead of the search moving on.
 

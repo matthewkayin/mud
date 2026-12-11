@@ -6,13 +6,13 @@ import (
 
 // In testdata/scrolls, the Library (the start room) spawns a neutral Training Dummy (15 HP) and its loot is two Scrolls
 // of Firebolt. The Hallway (north of the Library) is empty. Firebolt (from the base world) deals 20 base magic damage
-// and costs 4 MP, and the scroll casts it without a focus, mana or a prepared spell.
+// and costs 4 MP, and the scroll casts it without mana or a prepared spell.
 
-func TestScrollCastsSpellWithoutFocusManaOrPreparation(test *testing.T) {
+func TestScrollCastsSpellWithoutManaOrPreparation(test *testing.T) {
 	_, player := newScrollsGame(test)
 	manaBefore := expectStatus(test, player).Mana
 
-	// Hero is a warrior with no focus and no spells, but anyone can use a scroll
+	// Hero is a warrior with no spells, but anyone can use a scroll
 	player.do("use scroll on dummy")
 	player.tickUntilSaw("Hero used Scroll of Firebolt!", 1)
 	player.expectSawAll("A bolt of fire flew from Hero's hands!", "Training Dummy took")

@@ -12,11 +12,6 @@ room.loot = {
         item = "Spellbook of Heal",
         amount = 1,
         drop_chance_percent = 100
-    },
-    {
-        item = "The Ruler of Focus",
-        amount = 1,
-        drop_chance_percent = 100
     }
 }
 

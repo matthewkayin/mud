@@ -117,8 +117,6 @@ func TestHealingAggro(test *testing.T) {
 
 	// Have priest pick up and learn spell
 	priest.do("take heal book")
-	priest.do("take focus")
-	priest.do("equip focus in main hand")
 	// Spells can only be learned and prepared in a safe zone
 	priest.do("north")
 	priest.do("use heal book")
@@ -141,8 +139,6 @@ func TestHealingAggro(test *testing.T) {
 	priest.do("cast heal on hero")
 	game.tick(1)
 	priest.expectSawAll(
-		"Training Dummy dodged Hero's attack",
-		"Hero dodged Training Dummy's attack",
 		"Priest cast Heal",
 		"Hero regained",
 	)
@@ -179,8 +175,6 @@ func TestHealingAggroOnlyFromHealingThreats(test *testing.T) {
 
 	// Have priest pick up and learn the spell before combat starts, since spells can't be prepared in combat
 	priest.do("take heal book")
-	priest.do("take focus")
-	priest.do("equip focus in main hand")
 	// Spells can only be learned and prepared in a safe zone
 	priest.do("north")
 	priest.do("use heal book")

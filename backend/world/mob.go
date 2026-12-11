@@ -787,7 +787,7 @@ func (mob *Mob) useItem(world *World) {
 			})
 		}
 		case ITEM_KIND_SPELL_SCROLL: {
-			// Scrolls cast their spell right away, without mana, a cast time, or a focus. spellcast casts spellToCast,
+			// Scrolls cast their spell right away, without mana or a cast time. spellcast casts spellToCast,
 			// so set it to the scroll's spell first
 			scrollData := itemType.Data.(ItemDataSpellScroll)
 			mob.spellToCast = scrollData.Spell
