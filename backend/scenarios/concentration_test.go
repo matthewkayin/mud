@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// testdata/concentration has three rooms. The Armory (the start room) is a safe zone holding a Longbow, an Iron Sword,
-// a focus and the Spellbooks of Firebolt (instant) and Lightning (cast time 2). The Range, to its east, has a neutral
+// testdata/concentration has three rooms. The Armory (the start room) is a safe zone holding a Longbow, an Iron Sword
+// and the Spellbooks of Firebolt (instant) and Lightning (cast time 2). The Range, to its east, has a neutral
 // Training Dummy. The Gauntlet, to its north, has a hostile Fast Dummy with initiative 100, so it attacks the player
 // first in every round. Both dummies have 1000 HP and deal 1 damage.
 //
@@ -48,8 +48,6 @@ func equipLongbow(client *testClient) {
 func prepareSpell(mage *testClient, spellbook string, spell string) {
 	mage.testgame.t.Helper()
 
-	mage.do("take focus")
-	mage.do("equip focus in main hand")
 	mage.do("take " + spellbook)
 	mage.do("use " + spellbook)
 	mage.do("prepare " + spell)
@@ -177,7 +175,9 @@ func TestConcentrationHiddenArcherStaysHiddenWhileAiming(test *testing.T) {
 	brute.do("look at ranger")
 	brute.expectNotSaw("Ranger is unharmed.")
 
-	// Firing reveals the ranger
+	// Firing reveals the ranger. The arrow hits and the Dummy's attack back misses, so the ranger is unharmed
+	game.pushCheckResult(world.CHECK_TO_HIT, true)
+	game.pushCheckResult(world.CHECK_TO_HIT, false)
 	game.tick(1)
 	brute.expectSaw("Ranger is no longer hidden.")
 	brute.expectSaw("Ranger loosed an arrow!")
