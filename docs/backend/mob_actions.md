@@ -30,9 +30,9 @@ Every mob (player character or NPC) has a `Mode` and a `Target` (`backend/world/
 | Mode | Started by | Notes |
 | --- | --- | --- |
 | `MOB_MODE_IDLE` | `SetModeIdle`, `Stop` | Doing nothing. |
-| `MOB_MODE_ATTACK` | `SetModeAttack` (`attack` command, hostile NPCs) | Keeps going until the target is gone, the mob stops, or (for NPCs) the target is no longer an enemy. |
-| `MOB_MODE_CAST` | `SetModeCast` (`cast` command) | Checks mana each turn and counts `spellTimer` down to 0, then calls `Mob.spellcast` (which casts `spellToCast`), spends the mana if the cast succeeded, and goes idle. |
-| `MOB_MODE_USE_ITEM` | `SetModeUseItem` (`use` command) | Resolves once in `Mob.update`, then goes idle. Spell scrolls also use this mode: `useItem` sets `spellToCast` to the scroll's spell and calls `Mob.spellcast`, so a scroll skips the cast mode's mana and `spellTimer`. See [Spell scrolls](world_data.md#spell-scrolls). |
+| `MOB_MODE_ATTACK` | `SetModeAttack` (`attack` command, hostile NPCs) | Keeps going until the target is gone, the mob stops, or (for NPCs) the target is no longer an enemy. A bow charges first, see [Charging and concentration](#charging-and-concentration). |
+| `MOB_MODE_CAST` | `SetModeCast` (`cast` command) | Checks mana each turn and counts `chargeTimer` down to 0, then calls `Mob.spellcast` (which casts `spellToCast`), spends the mana if the cast succeeded, and goes idle. |
+| `MOB_MODE_USE_ITEM` | `SetModeUseItem` (`use` command) | Resolves once in `Mob.update`, then goes idle. Spell scrolls also use this mode: `useItem` sets `spellToCast` to the scroll's spell and calls `Mob.spellcast`, so a scroll skips the cast mode's mana and `chargeTimer`. See [Spell scrolls](world_data.md#spell-scrolls). |
 | `MOB_MODE_TAUNT` | `SetModeTaunt` (`taunt` command) | Resolves once in `Mob.update`, then goes idle. See [Threat and taunt](#threat-and-taunt). |
 
 ## Pending actions
@@ -53,7 +53,20 @@ Every mode a mob chooses to start must go through `Mob.beginAction`. It announce
 
 `attack` on the target the player is already attacking changes nothing and replies "You are already attacking X." This teaches players that attacks continue on their own.
 
-## Threat and taunt
+## Charging and concentration
+
+Some actions charge before they go off. `Mob.chargeTimer` counts the rounds left to charge, and `Mob.isCharging` is true from the start of the action until it goes off. `beginAction` and `SetModeIdle` clear both.
+
+- **Bows.** `SetModeAttack` starts a charge of `MOB_BOW_CHARGE_DURATION` (1) rounds when the mob wields a bow in its main hand (`isWieldingBow`, characters only). Each charging turn counts the timer down and announces "X is taking aim..." to the room, or tells only the mob "You are taking aim..." if it's hidden. The turn after the charge, the mob is revealed, the room hears "X loosed an arrow!", and the attack resolves. Only the first shot of an attack charges: later rounds fire right away.
+- **Spells.** `SetModeCast` sets the timer to the spell's `cast_time`. Each charging turn announces "X is casting a spell...", and the spell is cast on the turn after the timer reaches 0. An instant spell (`SPELL_CAST_TIME_INSTANT`) doesn't charge.
+
+Melee attacks, instant spells, item uses (scrolls included) and taunts never charge.
+
+When a charging mob takes damage (`Mob.damage`, from an attack or `mob_magic_damage`), it rolls a `CHECK_CONCENTRATION` check (`rollConcentration` in `backend/world/mob_checks.go`), a contested chance of its `STAT_FOCUS` against half the damage. The check happens whenever damage lands during the charge, including before the mob's first turn. On a failure the room hears "X lost their concentration!", before the hit is announced, and:
+
+- A bow restarts its charge. The mob keeps attacking, so no cancellation is announced, and it takes aim again on its next turn.
+- A spell is dropped silently with `SetModeIdle`.
+
 
 Each NPC keeps a threat table (`Npc.threats`, `backend/world/npc.go`) of the mobs that have attacked it. Each hit adds its damage plus `NPC_THREAT_OFFSET` to the attacker's threat, so that the NPC remembers attacks for a while. Every tick, `Npc.update` lowers each threat by 1 and drops threats that reach 0 or whose mob is dead or gone.
 

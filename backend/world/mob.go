@@ -26,7 +26,7 @@ const MOB_TAUNT_COOLDOWN_RATE float32 = 0.1
 // Each point of deflection above the attack's penetration adds this much percent chance to deflect
 const MOB_DEFLECTION_PER_POINT = 5
 
-const MOB_BOW_CHARGE_DURATION = 1
+const MOB_BOW_CHARGE_DURATION = 2
 
 type MobFlag uint32
 const (
@@ -276,6 +276,7 @@ func (mob *Mob) SetModeIdle() {
 		Value: nil,
 	}
 	mob.HasPendingAction = false
+	mob.chargeTimer = 0
 }
 
 // Cancels the mob's current action, announcing the cancellation if the action was in progress
@@ -352,6 +353,9 @@ func (mob *Mob) IsAttacking(targetHandle MobHandle) bool {
 }
 
 func (mob *Mob) isWieldingBow() bool {
+	if mob.Character == nil {
+		return false
+	}
 	weapon := mob.Character.Equipment.Get(EQUIPMENT_SLOT_MAIN_HAND)
 	return weapon != nil && weapon.Kind == ITEM_KIND_EQUIPMENT_TWO_HANDED_BOW
 }
@@ -479,12 +483,15 @@ func (mob *Mob) update(world *World) {
 			}
 
 			// Charge bow
-			if mob.isWieldingBow() && mob.chargeTimer > 0 {
+			if mob.isWieldingBow() {
 				mob.chargeTimer--
-				if !mob.CheckFlag(MOB_FLAG_HIDDEN) {
-					world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> is taking aim...", mob.Name))
-				} else if mob.IsPlayer() {
-					world.MessagePlayer(mob.Character.PlayerKey, "You are taking aim...")
+				if mob.chargeTimer > 0 {
+					if !mob.CheckFlag(MOB_FLAG_HIDDEN) {
+						world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> is taking aim...", mob.Name))
+					} else {
+						mob.Message(world, "You are taking aim...")
+					}
+					break
 				}
 			}
 
@@ -524,8 +531,8 @@ func (mob *Mob) update(world *World) {
 			}
 
 			// Check spell timer
+			mob.chargeTimer--
 			if mob.chargeTimer > 0 {
-				mob.chargeTimer--
 				world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> is casting a spell...", mob.Name))
 				break
 			}
@@ -610,7 +617,12 @@ func (mob *Mob) damage(world *World, attackerHandle MobHandle, damage int32) {
 	if mob.isConcentrating() {
 		concentrationBroken := !mob.rollConcentration(world, damage)
 		if concentrationBroken {
-			mob.SetModeIdle()
+			if mob.Mode == MOB_MODE_ATTACK {
+				// The bow starts charging again, but the mob keeps attacking, so there's no cancellation to announce
+				mob.chargeTimer = MOB_BOW_CHARGE_DURATION
+			} else {
+				mob.SetModeIdle()
+			}
 			world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> lost their concentration!", mob.Name))
 		}
 	}
@@ -687,9 +699,6 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 	// Calculate final damage
 	attack.damage = max(attack.damage, 1)
 
-	// Deal damage
-	targetMob.damage(world, mob.Handle, attack.damage)
-
 	// Broadcast result to room
 	var message string
 	if crit {
@@ -700,6 +709,11 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 		message = fmt.Sprintf("<y>%s</y> struck <y>%s</y> for <r>%d damage</r>.", mob.Name, targetMob.Name, attack.damage)
 	}
 	world.MessageRoom(mob.Room, message)
+
+	// Deal damage (this is done second so that damage results like lost concentration are announced after the damage announcement)
+	targetMob.damage(world, mob.Handle, attack.damage)
+
+	// Broadcast if target is dead
 	if targetMob.isDead() {
 		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> has <r>slain</r> <y>%s</y>.", mob.Name, targetMob.Name))
 	}
