@@ -2,10 +2,10 @@ package game
 
 import (
 	"fmt"
-	"log"
 	"mud/util"
 	"mud/world"
 	"strings"
+	"slices"
 )
 
 const SUBMENU_TRADE_REQUEST_DURATION uint32 = 60 / world.WORLD_SECONDS_PER_UPDATE
@@ -19,7 +19,7 @@ const (
 type Trader struct {
 	name string
 	handle world.MobHandle
-	offer world.Inventory
+	offer map[world.ItemId]int32
 	lockedIn bool
 }
 
@@ -78,8 +78,8 @@ func (submenu *SubmenuTrade) handleCommand(gamestate *GameState, player *Player,
 			counterparty := submenu.session.getCounterparty(player)
 
 			player.send(fmt.Sprintf("You are trading with <y>%s</y>.", counterpartyPlayer.character.Name))
-			player.send(fmt.Sprintf("Your offer: %s", trader.getOfferString()))
-			player.send(fmt.Sprintf("Their offer: %s", trader.getOfferString()))
+			player.send(fmt.Sprintf("Your offer: %s", trader.getOfferString(player)))
+			player.send(fmt.Sprintf("Their offer: %s", counterparty.getOfferString(counterpartyPlayer)))
 
 			if trader.lockedIn {
 				player.send("You have confirmed this trade.")
@@ -104,11 +104,13 @@ func (submenu *SubmenuTrade) handleCommand(gamestate *GameState, player *Player,
 
 			trader.lockedIn = true
 			player.send("You confirmed the trade.")
-			counterpartyPlayer.send(fmt.Sprintf("<y>%</y> confirmed the trade.", player.character.Name))
+			counterpartyPlayer.send(fmt.Sprintf("<y>%s</y> confirmed the trade.", player.character.Name))
 
 			if trader.lockedIn && counterparty.lockedIn {
 
 			}
+
+			return true
 		}
 
 		args := strings.Split(input, " ")
@@ -117,11 +119,39 @@ func (submenu *SubmenuTrade) handleCommand(gamestate *GameState, player *Player,
 		}
 
 		if strings.EqualFold(args[0], "offer") {
+			trader := submenu.session.getTrader(player)
 
+			itemWords := args[1:]
+			itemId, amount, err := trader.fuzzyFindInventoryItem(player, itemWords)
+			if err != nil {
+				player.send(err.Error())
+				return true
+			}
+
+			// If offer[itemId] doesn't yet exist, then this statement will behave the same as offer[itemId] = amount
+			trader.offer[itemId] += amount
+
+			// player.send(fmt.Sprintf("You offered <g>%s</g>.", ))
+
+			return true
 		}
 
 		if strings.EqualFold(args[0], "withdraw") {
+			trader := submenu.session.getTrader(player)
 
+			itemWords := args[1:]
+			itemId, amount, err := trader.fuzzyFindOfferedItem(player, itemWords)
+			if err != nil {
+				player.send(err.Error())
+				return true
+			}
+
+			trader.offer[itemId] -= amount
+			if trader.offer[itemId] == 0 {
+				delete(trader.offer, itemId)
+			}
+
+			return true
 		}
 	}
 
@@ -193,6 +223,17 @@ func (submenu *SubmenuTrade) validate(gamestate *GameState, player *Player) (*Pl
 		counterpartyPlayer.send("Your trade request expired.")
 		submenu.endTrade(gamestate)
 		return nil, nil, false
+	}
+
+	// Validate both party's offers
+	offersWereInvalid :=
+		!submenu.session.traderA.validateOffer(gamestate) ||
+		!submenu.session.traderB.validateOffer(gamestate)
+	if offersWereInvalid {
+		submenu.session.traderA.lockedIn = false
+		submenu.session.traderB.lockedIn = false
+		player.send("One or more offered items has been removed from a player's inventory.")
+		counterpartyPlayer.send("One or more offered items has been removed from a player's inventory.")
 	}
 
 	return counterpartyPlayer, counterpartyMob, true
@@ -280,7 +321,7 @@ func newTrader(player *Player) Trader {
 	return Trader {
 		name: player.character.Name,
 		handle: player.mobHandle,
-		offer: world.NewInventory(),
+		offer: make(map[world.ItemId]int32),
 		lockedIn: false,
 	}
 }
@@ -299,15 +340,141 @@ func (trader *Trader) getPlayer(gamestate *GameState) (*Player, *world.Mob, bool
 	return player, mob, true
 }
 
-func (trader *Trader) getOfferString() string {
-	if len(trader.offer.Items) == 0 {
+// Reconciles the offer against the players inventory, returns false if the offer did not match the inventory
+func (trader *Trader) validateOffer(gamestate *GameState) bool {
+	player, _, exists := trader.getPlayer(gamestate)
+	if !exists {
+		return false
+	}
+
+	offerIsValid := true
+	for itemId, amount := range trader.offer {
+		index, exists := player.character.Inventory.FindItemById(itemId)
+		if !exists {
+			delete(trader.offer, itemId)
+			offerIsValid = false
+		}
+
+		item := &player.character.Inventory.Items[index]
+		if item.Amount < amount {
+			trader.offer[itemId] = amount
+			offerIsValid = false
+		}
+	}
+
+	return offerIsValid
+}
+
+// Converts the offer mapping into an inventory object
+func (trader *Trader) getOfferInventory(player *Player) world.Inventory {
+	inventory := world.NewInventory()
+
+	for itemId, _ := range trader.offer {
+		// We can assume the items exist because we always validate on update and at the start of handleCommand
+		index, _ := player.character.Inventory.FindItemById(itemId)
+		item := player.character.Inventory.Items[index]
+		inventory.Items = append(inventory.Items, item)
+	}
+
+	return inventory
+}
+
+func (trader *Trader) getOfferString(player *Player) string {
+	// Return nothing if the offer is empty
+	if len(trader.offer) == 0 {
 		return "Nothing"
 	}
 
-	itemNames := make([]string, 0, len(trader.offer.Items))
-	for index := range len(trader.offer.Items) {
-		itemNames = append(itemNames, fmt.Sprintf("<g>%s</g>", trader.offer.Items[index].NameWithAmount()))
+	// Get a player handle
+	offerInventory := trader.getOfferInventory(player)
+	itemNames := make([]string, 0, len(offerInventory.Items))
+	for index := range len(offerInventory.Items) {
+		item := &offerInventory.Items[index]
+		itemNames = append(itemNames, fmt.Sprintf("<g>%s</g>", item.NameWithAmount()))
 	}
 
 	return util.CombineNames(itemNames)
+}
+
+func (trader *Trader) fuzzyFindInventoryItem(player *Player, itemWords []string) (world.ItemId, int32, error) {
+	// Parse amount
+	amount, itemWords := parseItemAmount(itemWords)
+	if len(itemWords) == 0 {
+		return 0, 0, fmt.Errorf("You must specify an item to offer.")
+	}
+
+	// Make a copy of the players inventory
+	inventory := world.Inventory {
+		Items: slices.Clone(player.character.Inventory.Items),
+	}
+
+	// Remove all already offered items from that inventory
+	for itemId, offeredAmount := range trader.offer {
+		// We can assume the item exists because their offer is validated on update and on handleCommand
+		index, _ := inventory.FindItemById(itemId)
+		item := &inventory.Items[index]
+		item.Amount -= offeredAmount
+		if item.Amount <= 0 {
+			inventory.Items = util.RemoveAtUnordered(inventory.Items, index)
+		}
+	}
+
+	// Find item
+	itemIndex, result := fuzzyFindInventoryItem(&inventory, itemWords)
+	if result == FUZZY_RESULT_NOT_FOUND {
+		// Check to see if they have already offered the item
+		index, result := fuzzyFindInventoryItem(&player.character.Inventory, itemWords)
+		if result == FUZZY_RESULT_OK {
+			item := &player.character.Inventory.Items[index]
+			return 0, 0, fmt.Errorf("You have already offered <g>%s</g>.", item.NameWithAmount())
+		}
+	}
+	if result != FUZZY_RESULT_OK {
+		return 0, 0, fmt.Errorf("%s", fuzzyFindInventoryItemResultString(result, "your inventory", itemWords))
+	}
+	item := &inventory.Items[itemIndex]
+
+	// Prevent user from transfering multiple of a non-stacking item
+	if amount != 1 && !item.CanStack() {
+		return 0, 0, fmt.Errorf("You can only offer 1 <g>%s</g> at once.", item.NameWithCondition())
+	}
+
+	// Handle "all" amount
+	if amount == INVENTORY_TRANSFER_AMOUNT_ALL {
+		amount = item.Amount
+	}
+
+	// Return found item
+	return item.Id, item.Amount, nil
+}
+
+func (trader *Trader) fuzzyFindOfferedItem(player *Player, itemWords []string) (world.ItemId, int32, error) {
+	// Parse amount
+	amount, itemWords := parseItemAmount(itemWords)
+	if len(itemWords) == 0 {
+		return 0, 0, fmt.Errorf("You must specify an item to offer.")
+	}
+
+	// Get offer inventory
+	offerInventory := trader.getOfferInventory(player)
+
+	// Find item
+	index, result := fuzzyFindInventoryItem(&offerInventory, itemWords)
+	if result != FUZZY_RESULT_OK {
+		return 0, 0, fmt.Errorf("%s", fuzzyFindInventoryItemResultString(result, "your offer", itemWords))
+	}
+	item := &offerInventory.Items[index]
+
+	// Prevent user from transfering multiple of a non-stacking item
+	if amount != 1 && !item.CanStack() {
+		return 0, 0, fmt.Errorf("You can only offer 1 <g>%s</g> at once.", item.NameWithCondition())
+	}
+
+	// Handle "all" amount
+	if amount == INVENTORY_TRANSFER_AMOUNT_ALL {
+		amount = item.Amount
+	}
+
+	// Return found item
+	return item.Id, item.Amount, nil
 }
