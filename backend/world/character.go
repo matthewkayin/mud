@@ -66,7 +66,7 @@ func (world *World) NewCharacter(playerKey string, characterSheet *CharacterShee
 	// Set attributes and skills
 	character.Level = 1
 	character.calculateAttributes()
-	character.Skills = character.Race.Skills | character.Class.Skills
+	character.Skills = character.Class.Skills
 
 	character.RoomsDiscovered = bitset.New(len(world.Rooms))
 

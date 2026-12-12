@@ -6,7 +6,7 @@ import (
 	"strconv"
 )
 
-const ATTR_SCALING_FACTOR float32 = 1.0 / 5.0
+const ATTR_SCALING_FACTOR float32 = 1.0 / 10.0
 
 type Attribute int
 const (
