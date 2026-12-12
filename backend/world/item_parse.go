@@ -69,6 +69,12 @@ func (parser *ScriptParser) parseItemType(world *World, table *lua.Table) *ItemT
 		return nil
 	}
 
+	// Equipment, consumables and scrolls can require a character level. A spellbook uses its spell's
+	if itemType.IsEquipment() || itemType.Kind == ITEM_KIND_CONSUMABLE || itemType.Kind == ITEM_KIND_SPELL_SCROLL {
+		itemType.RequiredLevel = parser.getOptionalInt32(table, "required_level", 0)
+		parser.checkInt32NonNegative(itemType.RequiredLevel, "required_level")
+	}
+
 	if itemType.IsEquipment() {
 		var data ItemDataEquipment
 

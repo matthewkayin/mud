@@ -16,9 +16,8 @@ const (
 	SKILL_SWORDS
 	SKILL_AXES
 	SKILL_SHIELDS
-	SKILL_BLUNT
+	SKILL_HAMMERS
 	SKILL_BOWS
-	SKILL_DAGGERS
 	SKILL_SNEAK
 	SKILL_SECURITY
 	SKILL_METAMAGIC
@@ -46,12 +45,10 @@ func (skill Skill) String() string {
 			return "Axes"
 		case SKILL_SHIELDS:
 			return "Shields"
-		case SKILL_BLUNT:
-			return "Blunt"
+		case SKILL_HAMMERS:
+			return "Hammers"
 		case SKILL_BOWS:
 			return "Bows"
-		case SKILL_DAGGERS:
-			return "Daggers"
 		case SKILL_SNEAK:
 			return "Sneak"
 		case SKILL_SECURITY:

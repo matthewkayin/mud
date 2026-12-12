@@ -31,11 +31,12 @@ const (
 	ITEM_KIND_MISC
 	ITEM_KIND_EQUIPMENT_ONE_HANDED_SWORD
 	ITEM_KIND_EQUIPMENT_ONE_HANDED_AXE
-	ITEM_KIND_EQUIPMENT_ONE_HANDED_BLUNT
-	ITEM_KIND_EQUIPMENT_ONE_HANDED_DAGGER
+	ITEM_KIND_EQUIPMENT_ONE_HANDED_HAMMER
+	ITEM_KIND_EQUIPMENT_ONE_HANDED_BASIC_WEAPON
 	ITEM_KIND_EQUIPMENT_TWO_HANDED_SWORD
 	ITEM_KIND_EQUIPMENT_TWO_HANDED_AXE
-	ITEM_KIND_EQUIPMENT_TWO_HANDED_BLUNT
+	ITEM_KIND_EQUIPMENT_TWO_HANDED_HAMMER
+	ITEM_KIND_EQUIPMENT_TWO_HANDED_BASIC_WEAPON
 	ITEM_KIND_EQUIPMENT_TWO_HANDED_BOW
 	ITEM_KIND_EQUIPMENT_SHIELD
 	ITEM_KIND_EQUIPMENT_OUTFIT_CLOTHING
@@ -68,16 +69,18 @@ func (kind ItemKind) String() string {
 		return "Sword (One-Handed)"
 	case ITEM_KIND_EQUIPMENT_ONE_HANDED_AXE:
 		return "Axe (One-Handed)"
-	case ITEM_KIND_EQUIPMENT_ONE_HANDED_BLUNT:
-		return "Blunt Weapon (One-Handed)"
-	case ITEM_KIND_EQUIPMENT_ONE_HANDED_DAGGER:
-		return "Dagger"
+	case ITEM_KIND_EQUIPMENT_ONE_HANDED_HAMMER:
+		return "Hammer (One-Handed)"
+	case ITEM_KIND_EQUIPMENT_ONE_HANDED_BASIC_WEAPON:
+		return "Basic Weapon (One-Handed)"
 	case ITEM_KIND_EQUIPMENT_TWO_HANDED_SWORD:
 		return "Sword (Two-Handed)"
 	case ITEM_KIND_EQUIPMENT_TWO_HANDED_AXE:
 		return "Axe (Two-Handed)"
-	case ITEM_KIND_EQUIPMENT_TWO_HANDED_BLUNT:
-		return "Blunt Weapon (Two-Handed)"
+	case ITEM_KIND_EQUIPMENT_TWO_HANDED_HAMMER:
+		return "Hammer (Two-Handed)"
+	case ITEM_KIND_EQUIPMENT_TWO_HANDED_BASIC_WEAPON:
+		return "Basic Weapon (Two-Handed)"
 	case ITEM_KIND_EQUIPMENT_TWO_HANDED_BOW:
 		return "Bow"
 	case ITEM_KIND_EQUIPMENT_SHIELD:
@@ -110,16 +113,18 @@ func (kind ItemKind) toScriptEnum() string {
 		return "ONE_HANDED_SWORD"
 	case ITEM_KIND_EQUIPMENT_ONE_HANDED_AXE:
 		return "ONE_HANDED_AXE"
-	case ITEM_KIND_EQUIPMENT_ONE_HANDED_BLUNT:
-		return "ONE_HANDED_BLUNT"
-	case ITEM_KIND_EQUIPMENT_ONE_HANDED_DAGGER:
-		return "DAGGER"
+	case ITEM_KIND_EQUIPMENT_ONE_HANDED_HAMMER:
+		return "ONE_HANDED_HAMMER"
+	case ITEM_KIND_EQUIPMENT_ONE_HANDED_BASIC_WEAPON:
+		return "ONE_HANDED_BASIC_WEAPON"
 	case ITEM_KIND_EQUIPMENT_TWO_HANDED_SWORD:
 		return "TWO_HANDED_SWORD"
 	case ITEM_KIND_EQUIPMENT_TWO_HANDED_AXE:
 		return "TWO_HANDED_AXE"
-	case ITEM_KIND_EQUIPMENT_TWO_HANDED_BLUNT:
-		return "TWO_HANDED_BLUNT"
+	case ITEM_KIND_EQUIPMENT_TWO_HANDED_HAMMER:
+		return "TWO_HANDED_HAMMER"
+	case ITEM_KIND_EQUIPMENT_TWO_HANDED_BASIC_WEAPON:
+		return "TWO_HANDED_BASIC_WEAPON"
 	case ITEM_KIND_EQUIPMENT_TWO_HANDED_BOW:
 		return "BOW"
 	case ITEM_KIND_EQUIPMENT_SHIELD:
@@ -152,6 +157,8 @@ type ItemType struct {
 	Kind ItemKind
 	Price int32
 	size int32
+	// Character level needed to equip or use the item. 0 means none. Spellbooks use their spell's
+	RequiredLevel int32
 	Data any
 }
 
@@ -238,6 +245,11 @@ func (item *Item) DescribeToPlayer(world *World, playerKey string) {
 	world.MessagePlayer(playerKey, fmt.Sprintf("<g>%s</g> (%s).", item.NameWithAmount(), item.Kind.String()))
 	world.MessagePlayer(playerKey, item.Description)
 
+	requiredLevel := item.LevelRequirement()
+	if requiredLevel > 0 {
+		world.MessagePlayer(playerKey, fmt.Sprintf("Requires level %d.", requiredLevel))
+	}
+
 	if item.IsEquipment() {
 		data := item.Data.(ItemDataEquipment)
 		if item.IsWeapon() {
@@ -247,6 +259,14 @@ func (item *Item) DescribeToPlayer(world *World, playerKey string) {
 			world.MessagePlayer(playerKey, line)
 		}
 	}
+}
+
+// The character level needed to equip, use or learn from the item. 0 means none
+func (itemType *ItemType) LevelRequirement() int32 {
+	if itemType.Kind == ITEM_KIND_SPELLBOOK {
+		return itemType.Data.(ItemDataSpellbook).Spell.RequiredLevel
+	}
+	return itemType.RequiredLevel
 }
 
 func (item *Item) Size() int32 {
@@ -272,11 +292,12 @@ func (itemType *ItemType) IsEquipment() bool {
 	switch itemType.Kind {
 		case ITEM_KIND_EQUIPMENT_ONE_HANDED_SWORD,
 		ITEM_KIND_EQUIPMENT_ONE_HANDED_AXE,
-		ITEM_KIND_EQUIPMENT_ONE_HANDED_BLUNT,
-		ITEM_KIND_EQUIPMENT_ONE_HANDED_DAGGER,
+		ITEM_KIND_EQUIPMENT_ONE_HANDED_HAMMER,
+		ITEM_KIND_EQUIPMENT_ONE_HANDED_BASIC_WEAPON,
 		ITEM_KIND_EQUIPMENT_TWO_HANDED_SWORD,
 		ITEM_KIND_EQUIPMENT_TWO_HANDED_AXE,
-		ITEM_KIND_EQUIPMENT_TWO_HANDED_BLUNT,
+		ITEM_KIND_EQUIPMENT_TWO_HANDED_HAMMER,
+		ITEM_KIND_EQUIPMENT_TWO_HANDED_BASIC_WEAPON,
 		ITEM_KIND_EQUIPMENT_TWO_HANDED_BOW,
 		ITEM_KIND_EQUIPMENT_OUTFIT_CLOTHING,
 		ITEM_KIND_EQUIPMENT_OUTFIT_LIGHT_ARMOR,
@@ -297,8 +318,8 @@ func (itemType *ItemType) IsOneHandedWeapon() bool {
 	switch itemType.Kind {
 	 	case ITEM_KIND_EQUIPMENT_ONE_HANDED_SWORD,
 	   		 ITEM_KIND_EQUIPMENT_ONE_HANDED_AXE,
-			 ITEM_KIND_EQUIPMENT_ONE_HANDED_BLUNT,
-			 ITEM_KIND_EQUIPMENT_ONE_HANDED_DAGGER:
+			 ITEM_KIND_EQUIPMENT_ONE_HANDED_HAMMER,
+			 ITEM_KIND_EQUIPMENT_ONE_HANDED_BASIC_WEAPON:
 			 return true
 		default:
 			 return false
@@ -309,7 +330,8 @@ func (itemType *ItemType) IsTwoHandedWeapon() bool {
 	switch itemType.Kind {
 	 	case ITEM_KIND_EQUIPMENT_TWO_HANDED_SWORD,
 	   		 ITEM_KIND_EQUIPMENT_TWO_HANDED_AXE,
-			 ITEM_KIND_EQUIPMENT_TWO_HANDED_BLUNT,
+			 ITEM_KIND_EQUIPMENT_TWO_HANDED_HAMMER,
+			 ITEM_KIND_EQUIPMENT_TWO_HANDED_BASIC_WEAPON,
 			 ITEM_KIND_EQUIPMENT_TWO_HANDED_BOW:
 			 return true
 		default:
@@ -355,11 +377,9 @@ func (kind ItemKind) requiredSkill() (Skill, bool) {
 		case ITEM_KIND_EQUIPMENT_ONE_HANDED_AXE,
 			 ITEM_KIND_EQUIPMENT_TWO_HANDED_AXE:
 			return SKILL_AXES, true
-		case ITEM_KIND_EQUIPMENT_ONE_HANDED_BLUNT,
-			 ITEM_KIND_EQUIPMENT_TWO_HANDED_BLUNT:
-			return SKILL_BLUNT, true
-		case ITEM_KIND_EQUIPMENT_ONE_HANDED_DAGGER:
-			return SKILL_DAGGERS, true
+		case ITEM_KIND_EQUIPMENT_ONE_HANDED_HAMMER,
+			 ITEM_KIND_EQUIPMENT_TWO_HANDED_HAMMER:
+			return SKILL_HAMMERS, true
 		case ITEM_KIND_EQUIPMENT_TWO_HANDED_BOW:
 			return SKILL_BOWS, true
 		case ITEM_KIND_EQUIPMENT_OUTFIT_LIGHT_ARMOR:

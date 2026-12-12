@@ -54,14 +54,15 @@ Unknown fields are an error, in the script's own table and in every table inside
 | `kind` | `world.ItemKind.*` | See the kinds below. |
 | `price` | integer | Not negative. |
 | `size` | integer | Not negative. |
+| `required_level` | integer | Optional, not negative, default 0 (none). Only on equipment, `CONSUMABLE` and `SPELL_SCROLL` items. The character level needed to equip or use the item. `look` shows it as "Requires level N." |
 
 Item kinds:
 
 | Kind | Equips to | Required skill | Extra fields |
 |---|---|---|---|
 | `CONSUMABLE`, `MISC` | Can't be equipped | None | None |
-| `ONE_HANDED_SWORD`, `ONE_HANDED_AXE`, `ONE_HANDED_BLUNT`, `DAGGER` | Main hand or off hand | Swords, Axes, Bludgeoning, Daggers | Weapon |
-| `TWO_HANDED_SWORD`, `TWO_HANDED_AXE`, `TWO_HANDED_BLUNT`, `BOW` | Both hands | Swords, Axes, Bludgeoning, Marksmanship | Weapon |
+| `ONE_HANDED_SWORD`, `ONE_HANDED_AXE`, `ONE_HANDED_HAMMER`, `ONE_HANDED_BASIC_WEAPON` | Main hand or off hand | Swords, Axes, Hammers, None | Weapon |
+| `TWO_HANDED_SWORD`, `TWO_HANDED_AXE`, `TWO_HANDED_HAMMER`, `TWO_HANDED_BASIC_WEAPON`, `BOW` | Both hands | Swords, Axes, Hammers, None, Marksmanship | Weapon |
 | `SHIELD` | Off hand | Shields | Armor |
 | `CLOTHING` | Outfit | None | Armor |
 | `LIGHT_ARMOR`, `HEAVY_ARMOR` | Outfit | Light Armor, Heavy Armor | Armor |
@@ -110,7 +111,7 @@ An item target is a `world.ItemTarget`: the item's `ItemId` and its holder, whic
 
 #### Spellbooks
 
-Items with `kind = world.ItemKind.SPELLBOOK` have a `spell` field: the name of a spell in `spells/`. An unknown name is a load error. Using a spellbook teaches the player its spell right away and removes the book. The player must have the spell's `required_skill`, not already know the spell, and be in a safe zone.
+Items with `kind = world.ItemKind.SPELLBOOK` have a `spell` field: the name of a spell in `spells/`. An unknown name is a load error. Using a spellbook teaches the player its spell right away and removes the book. The player must have the spell's `required_skill`, be at least its `required_level`, not already know the spell, and be in a safe zone. A spell's `required_level` is optional (integer, not negative, default 0) and is shown by `study` and by `look` on the spellbook. Learning is the only way to know a spell, so prepare and cast don't check it.
 
 #### Spell scrolls
 

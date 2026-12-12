@@ -9,7 +9,6 @@ race.attributes = {
 }
 
 race.skills = {
-    world.Skill.DAGGERS,
     world.Skill.CANTRIPS,
 }
 

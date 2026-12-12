@@ -17,7 +17,7 @@ class.skills = {
     world.Skill.PRAYER,
     world.Skill.EVOCATION,
     world.Skill.CONJURATION,
-    world.Skill.BLUNT,
+    world.Skill.HAMMERS,
 }
 
 return class

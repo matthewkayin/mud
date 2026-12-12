@@ -13,7 +13,7 @@ class.attributes = {
 }
 
 class.skills = {
-    world.Skill.BLUNT,
+    world.Skill.HAMMERS,
     world.Skill.EVOCATION,
     world.Skill.DRUIDRY,
     world.Skill.CONJURATION,
