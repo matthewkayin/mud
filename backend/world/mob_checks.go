@@ -10,6 +10,7 @@ const (
 	CHECK_TAUNT
 	CHECK_ESCAPE
 	CHECK_STEALTH
+	CHECK_CONCENTRATION
 	CHECK_TYPE_COUNT
 )
 
@@ -33,6 +34,8 @@ func (checkType CheckType) String() string {
 			return "escape"
 		case CHECK_STEALTH:
 			return "stealth"
+		case CHECK_CONCENTRATION:
+			return "concentration"
 		default:
 			return "unknown"
 	}
@@ -152,4 +155,9 @@ func (mob *Mob) rollStealth(world *World) bool {
 	}
 
 	return rollCheck(world, CHECK_STEALTH, minChance)
+}
+
+func (mob *Mob) rollConcentration(world *World, attackDamage int32) bool {
+	chance := contestedCheckChance(mob.Stat(STAT_FOCUS), attackDamage / 2, 1.0)
+	return rollCheck(world, CHECK_CONCENTRATION, chance)
 }

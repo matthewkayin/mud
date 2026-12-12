@@ -14,7 +14,7 @@ world = {}
 ---@field durability integer
 
 ---@type number
-world.SPELL_CAST_TIME_INSTANT = 0
+world.SPELL_CAST_TIME_INSTANT = 1
 
 ---@enum ItemKind
 world.ItemKind = {

@@ -21,6 +21,8 @@ The `hide` command requires the Sneak skill ("You don't know how to do that." ot
 
 `Mob.Reveal` clears the flag and announces it. `Mob.update` calls it when an attack, cast, item use or taunt resolves, so these actions always reveal the mob. Commands that resolve instantly in their handlers (looking, taking items, talking) don't.
 
+A bow attack reveals the mob when the arrow is loosed, not while the mob takes aim (see [Charging and concentration](mob_actions.md#charging-and-concentration)). While aiming, a hidden mob stays hidden and untargetable, and only it is told "You are taking aim...", so the room isn't tipped off.
+
 Lua can hide a mob, for example as part of an NPC's behavior, with `world.mob_hide(mob)`, which says nothing, or `world.mob_narrate_hide(mob)`, which uses the same messages as the `hide` command. Both return whether the mob is now hidden.
 
 ## Moving while hidden
