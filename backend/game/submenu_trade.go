@@ -6,8 +6,6 @@ import (
 	"mud/world"
 	"slices"
 	"strings"
-
-	"golang.org/x/telemetry/counter"
 )
 
 const SUBMENU_TRADE_REQUEST_DURATION uint32 = 60 / world.WORLD_SECONDS_PER_UPDATE
@@ -109,16 +107,16 @@ func (submenu *SubmenuTrade) handleCommand(gamestate *GameState, player *Player,
 			counterpartyPlayer.send(fmt.Sprintf("<y>%s</y> confirmed the trade.", player.character.Name))
 
 			if trader.lockedIn && counterparty.lockedIn {
-				// Check player inventory size
-				if !player.character.Inventory.HasSpaceFor(counterparty.offer.Size(), world.INVENTORY_CAPACITY_PLAYER) {
+				// Check player inventory size, counting the space their own offer frees up
+				if !player.character.Inventory.HasSpaceFor(counterparty.offer.Size() - trader.offer.Size(), world.INVENTORY_CAPACITY_PLAYER) {
 					player.send(fmt.Sprintf("The trade could not complete because you don't have enough room in your inventory for <y>%s's</y> offer.", counterparty.name))
 					counterpartyPlayer.send(fmt.Sprintf("The trade could not complete because <y>%s</y> doesn't have enough room in their inventory for your offer.", trader.name))
 					submenu.session.unlockTraders()
 					return true
 				}
 
-				// Check counterparty inventory size
-				if !counterpartyPlayer.character.Inventory.HasSpaceFor(trader.offer.Size(), world.INVENTORY_CAPACITY_PLAYER) {
+				// Check counterparty inventory size, counting the space their own offer frees up
+				if !counterpartyPlayer.character.Inventory.HasSpaceFor(trader.offer.Size() - counterparty.offer.Size(), world.INVENTORY_CAPACITY_PLAYER) {
 					counterpartyPlayer.send(fmt.Sprintf("The trade could not complete because you don't have enough room in your inventory for <y>%s's</y> offer.", trader.name))
 					player.send(fmt.Sprintf("The trade could not complete because <y>%s</y> doesn't have enough room in their inventory for your offer.", counterparty.name))
 					submenu.session.unlockTraders()
@@ -247,8 +245,12 @@ func (submenu *SubmenuTrade) validate(gamestate *GameState, player *Player) (*Pl
 
 	// Check request expiration
 	if submenu.session.isExpired(gamestate) {
-		player.send(fmt.Sprintf("<y>%s's</y> trade request expired.", counterparty.name))
-		counterpartyPlayer.send("Your trade request expired.")
+		requesterPlayer, receiverPlayer := player, counterpartyPlayer
+		if submenu.session.isReceiver(player) {
+			requesterPlayer, receiverPlayer = counterpartyPlayer, player
+		}
+		requesterPlayer.send("Your trade request expired.")
+		receiverPlayer.send(fmt.Sprintf("<y>%s's</y> trade request expired.", submenu.session.traderA.name))
 		submenu.endTrade(gamestate)
 		return nil, nil, false
 	}
@@ -440,6 +442,8 @@ func (trader *Trader) giveOfferToCounterparty(gamestate *GameState, player *Play
 		index, _ := player.character.Inventory.FindItemById(offeredItem.Id)
 		item := player.character.Inventory.RemoveItems(gamestate.world, index, offeredItem.Amount)
 		counterpartyPlayer.character.Inventory.AddItem(item)
+		player.isInventoryDirty = true
+		counterpartyPlayer.isInventoryDirty = true
 		counterpartyPlayer.send(fmt.Sprintf("You got <g>%s</g> from <y>%s</y>.", item.NameWithAmount(), trader.name))
 	}
 

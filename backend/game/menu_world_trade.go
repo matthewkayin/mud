@@ -40,21 +40,28 @@ var MENU_WORLD_ENTRIES_TRADE = map[string]MenuEntry{
 				return true
 			}
 
+			// Check that the target is not the player
+			if targetHandle == player.mobHandle {
+				player.send("You can't trade with yourself.")
+				return true
+			}
+
 			// Check that the target is a player
 			targetMob := gamestate.world.Mobs.Get(targetHandle)
 			if !targetMob.IsPlayer() {
 				player.send(fmt.Sprintf("You cannot trade with <y>%s</y> because they are not a player.", targetMob.Name))
+				return true
 			}
 
 			// Validate that player is free
-			counterpartyPlayer := gamestate.getPlayerByKey(targetMob.Character.PlayerKey)
-			if counterpartyPlayer.submenu != nil {
+			if player.submenu != nil {
 				player.send(fmt.Sprintf("You cannot start trading with <y>%s</y> because you are busy with another request.", targetMob.Name))
 				return true
 			}
 
 			// Validate that counterparty is free
-			if player.submenu != nil {
+			counterpartyPlayer := gamestate.getPlayerByKey(targetMob.Character.PlayerKey)
+			if counterpartyPlayer.submenu != nil {
 				player.send(fmt.Sprintf("You cannot start trading with <y>%s</y> because they are busy with another request.", targetMob.Name))
 				return true
 			}
