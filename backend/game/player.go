@@ -184,7 +184,7 @@ func getSocketCharacterSheet(character *world.Character) SocketCharacterSheet {
 		})
 	}
 
-	skills := character.Skills.ToStringArray()
+	skills := character.Skills().ToStringArray()
 	if skills == nil {
 		skills = []string{}
 	}

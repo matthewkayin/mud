@@ -12,13 +12,14 @@ type Character struct {
 
 	Race *RaceData
 	Class *ClassData
+	// Is nil if character does not yet have a job
+	Job *JobData
 
 	Level int32
 	Experience int32
 
 	// Calculated on load and level up. Not saved
 	Attributes AttributeBlock
-	Skills SkillFlags
 
 	Equipment Equipment
 	Inventory Inventory
@@ -62,11 +63,11 @@ func (world *World) NewCharacter(playerKey string, characterSheet *CharacterShee
 	character.Name = characterSheet.Name
 	character.Race = characterSheet.Race
 	character.Class = characterSheet.Class
+	character.Job = nil
 
 	// Set attributes and skills
 	character.Level = 1
 	character.calculateAttributes()
-	character.Skills = character.Race.Skills | character.Class.Skills
 
 	character.RoomsDiscovered = bitset.New(len(world.Rooms))
 
@@ -84,6 +85,14 @@ func (world *World) NewCharacter(playerKey string, characterSheet *CharacterShee
 	character.Mana = character.Stats.Values[STAT_MAX_MANA]
 
 	return character
+}
+
+func (character *Character) Skills() SkillFlags {
+	skills := character.Class.Skills
+	if character.Job != nil {
+		skills |= character.Job.Skills
+	}
+	return skills
 }
 
 func (character *Character) Attribute(attr Attribute) int32 {
@@ -208,6 +217,9 @@ func (character *Character) grantExperience(world *World, amount int32) {
 
 func (character *Character) calculateAttributes() {
 	baseAttributes := character.Race.Attributes.Add(&character.Class.Attributes)
+	if character.Job != nil {
+		baseAttributes = baseAttributes.Add(&character.Job.Attributes)
+	}
 	character.Attributes = baseAttributes.ScaledToLevel(character.Level)
 }
 
@@ -292,7 +304,7 @@ func (character *Character) EquipFromInventory(world *World, itemIndex int, slot
 
 	// Check skill requirement
 	skill, hasRequirement := item.Kind.requiredSkill()
-	if hasRequirement && !character.Skills.Has(skill) {
+	if hasRequirement && !character.Skills().Has(skill) {
 		return item, nil, fmt.Errorf("You need the skill %s to equip %s.", skill.String(), item.NameWithCondition())
 	}
 

@@ -59,7 +59,7 @@ var MENU_WORLD_ENTRIES_COMBAT = map[string]MenuEntry {
 			}
 
 			// Check that the player knows how to taunt
-			if !player.character.Skills.Has(world.SKILL_TAUNT) {
+			if !player.character.Skills().Has(world.SKILL_TAUNT) {
 				player.send("You don't know how to do that.")
 				return true
 			}

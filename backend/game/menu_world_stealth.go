@@ -15,7 +15,7 @@ var MENU_WORLD_ENTRIES_STEALTH = map[string]MenuEntry {
 			}
 
 			// Check if they know how to sneak
-			if !player.character.Skills.Has(world.SKILL_SNEAK) {
+			if !player.character.Skills().Has(world.SKILL_SNEAK) {
 				player.send("You don't know how to do that.")
 				return true
 			}
