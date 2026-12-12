@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"mud/util"
 	"mud/world"
-	"strings"
 	"slices"
+	"strings"
+
+	"golang.org/x/telemetry/counter"
 )
 
 const SUBMENU_TRADE_REQUEST_DURATION uint32 = 60 / world.WORLD_SECONDS_PER_UPDATE
@@ -107,7 +109,26 @@ func (submenu *SubmenuTrade) handleCommand(gamestate *GameState, player *Player,
 			counterpartyPlayer.send(fmt.Sprintf("<y>%s</y> confirmed the trade.", player.character.Name))
 
 			if trader.lockedIn && counterparty.lockedIn {
+				// Check player inventory size
+				if !player.character.Inventory.HasSpaceFor(counterparty.offer.Size(), world.INVENTORY_CAPACITY_PLAYER) {
+					player.send(fmt.Sprintf("The trade could not complete because you don't have enough room in your inventory for <y>%s's</y> offer.", counterparty.name))
+					counterpartyPlayer.send(fmt.Sprintf("The trade could not complete because <y>%s</y> doesn't have enough room in their inventory for your offer.", trader.name))
+					submenu.session.unlockTraders()
+					return true
+				}
 
+				// Check counterparty inventory size
+				if !counterpartyPlayer.character.Inventory.HasSpaceFor(trader.offer.Size(), world.INVENTORY_CAPACITY_PLAYER) {
+					counterpartyPlayer.send(fmt.Sprintf("The trade could not complete because you don't have enough room in your inventory for <y>%s's</y> offer.", trader.name))
+					player.send(fmt.Sprintf("The trade could not complete because <y>%s</y> doesn't have enough room in their inventory for your offer.", counterparty.name))
+					submenu.session.unlockTraders()
+					return true
+				}
+
+				// Make the trade
+				trader.giveOfferToCounterparty(gamestate, player, counterpartyPlayer)
+				counterparty.giveOfferToCounterparty(gamestate, counterpartyPlayer, player)
+				submenu.endTrade(gamestate)
 			}
 
 			return true
@@ -260,16 +281,6 @@ func (submenu *SubmenuTrade) endTrade(gamestate *GameState) {
 // SESSION
 
 func initTradeSession(gamestate *GameState, playerA *Player, playerB *Player) {
-	if playerA.submenu != nil {
-		playerA.send(fmt.Sprintf("You cannot start trading with <y>%s</y> because you are busy with another request.", playerB.character.Name))
-		return
-	}
-
-	if playerB.submenu != nil {
-		playerA.send(fmt.Sprintf("You cannot start trading with <y>%s</y> because they are busy with another request.", playerB.character.Name))
-		return
-	}
-
 	session := &TradeSession {
 		status: TRADE_SESSION_STATUS_REQUEST_PENDING,
 		requestExpirationTime: gamestate.world.Tick + SUBMENU_TRADE_REQUEST_DURATION,
@@ -283,9 +294,6 @@ func initTradeSession(gamestate *GameState, playerA *Player, playerB *Player) {
 	playerB.submenu = &SubmenuTrade {
 		session: session,
 	}
-
-	playerA.send(fmt.Sprintf("You sent a trade request to <y>%s</y>. If you want to cancel this request, type 'cancel'.", playerB.character.Name))
-	playerB.send(fmt.Sprintf("<y>%s</y> is requesting to trade. Type 'accept' or 'reject' to respond.", playerA.character.Name))
 }
 
 // Returns the trader associated with the passed-in player
@@ -420,6 +428,22 @@ func (trader *Trader) getOfferString() string {
 	}
 
 	return util.CombineNames(itemNames)
+}
+
+func (trader *Trader) giveOfferToCounterparty(gamestate *GameState, player *Player, counterpartyPlayer *Player) {
+	if len(trader.offer.Items) == 0 {
+		counterpartyPlayer.send(fmt.Sprintf("You got nothing from <y>%s</y>.", trader.name))
+	}
+
+	for offeredIndex := range len(trader.offer.Items) {
+		offeredItem := &trader.offer.Items[offeredIndex]
+		index, _ := player.character.Inventory.FindItemById(offeredItem.Id)
+		item := player.character.Inventory.RemoveItems(gamestate.world, index, offeredItem.Amount)
+		counterpartyPlayer.character.Inventory.AddItem(item)
+		counterpartyPlayer.send(fmt.Sprintf("You got <g>%s</g> from <y>%s</y>.", item.NameWithAmount(), trader.name))
+	}
+
+	counterpartyPlayer.send(fmt.Sprintf("Your trade with <y>%s</y> is complete!", trader.name))
 }
 
 // Finds an item in the player's inventory that has not yet been offered.
