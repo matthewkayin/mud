@@ -49,6 +49,8 @@ type World struct {
 	NextItemId ItemId
 	ItemGold *ItemType
 
+	Recipes map[string]*Recipe
+
 	NpcData map[string]*NpcData
 
 	// The name of every room file that parsed, keyed by its path relative to the rooms folder.
@@ -84,6 +86,7 @@ func NewWorld(dataFolder fs.FS, scriptStdout io.Writer) (*World, []ScriptProblem
 		world.loadConditions,
 		world.loadSpells,
 		world.loadItemTypes,
+		world.loadRecipes,
 		world.loadNpcData,
 		world.loadRaceData,
 		world.loadClassData,

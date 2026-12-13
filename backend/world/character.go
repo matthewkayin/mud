@@ -27,6 +27,8 @@ type Character struct {
 	SpellsKnown []*Spell
 	SpellsPrepared []*Spell
 
+	RecipesKnown []*Recipe
+
 	RoomsDiscovered []byte
 
 	Wimpy int32
@@ -408,6 +410,12 @@ func (character *Character) HasKnownSpell(spell *Spell) bool {
 
 func (character *Character) HasPreparedSpell(spell *Spell) bool {
 	return slices.Index(character.SpellsPrepared, spell) != -1
+}
+
+// RECIPES
+
+func (character *Character) HasKnownRecipe(recipe *Recipe) bool {
+	return slices.Index(character.RecipesKnown, recipe) != -1
 }
 
 // WIMPY

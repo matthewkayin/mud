@@ -35,6 +35,7 @@ type CharacterJson struct {
 	Equipment []EquipmentSlotJson
 	SpellsKnown []string
 	SpellsPrepared []string
+	RecipesKnown []string
 
 	// Old saves without this field load it as 0, which means wimpy is off
 	Wimpy int32
@@ -159,6 +160,7 @@ func (world *World) characterToJson(character *Character) CharacterJson {
 		Equipment: make([]EquipmentSlotJson, 0, EQUIPMENT_SLOT_COUNT),
 		SpellsKnown: world.SpellListToStringArray(character.SpellsKnown),
 		SpellsPrepared: make([]string, 0, len(character.SpellsPrepared)),
+		RecipesKnown: make([]string, 0, len(character.RecipesKnown)),
 
 		Wimpy: character.Wimpy,
 	}
@@ -203,6 +205,11 @@ func (world *World) characterToJson(character *Character) CharacterJson {
 			Slot: EquipmentSlot(index).String(),
 			Item: itemToJson(&character.Equipment.SlotItem[index]),
 		})
+	}
+
+	// Recipes
+	for index := range len(character.RecipesKnown) {
+		characterJson.RecipesKnown = append(characterJson.RecipesKnown, character.RecipesKnown[index].Name)
 	}
 
 	return characterJson
@@ -316,6 +323,18 @@ func (world *World) characterFromJson(characterJson *CharacterJson) (*Character,
 	character.SpellsPrepared, err = world.spellListFromStringArray(characterJson.SpellsPrepared)
 	if err != nil {
 		return nil, err
+	}
+
+	// Recipes
+	character.RecipesKnown = make([]*Recipe, 0, max(1, len(characterJson.RecipesKnown)))
+	for index := range len(characterJson.RecipesKnown) {
+		recipeName := characterJson.RecipesKnown[index]
+		recipe, exists := world.Recipes[recipeName]
+		if !exists {
+			return nil, fmt.Errorf("Character has recipe %s which does not exist.", recipeName)
+		}
+
+		character.RecipesKnown = append(character.RecipesKnown, recipe)
 	}
 
 	// Stats depend on attributes and equipment, so they are calculated once both are loaded
