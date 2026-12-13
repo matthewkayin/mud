@@ -5,7 +5,7 @@ spell.description = "Charges up, then strikes the target with lightning."
 spell.required_skill = world.Skill.EVOCATION
 
 spell.mana_cost = 4
-spell.cast_time = 3
+spell.cast_time = 2
 spell.target_type = world.TargetType.ENEMY
 
 function spell.on_cast(caster, target)

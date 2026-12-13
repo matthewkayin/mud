@@ -55,6 +55,7 @@ Expectations check the output of the latest **step**. Each `client.do`, `game.ti
 | `client.expectNotSawAttack(attacker, defender)` | Like `expectNotSaw`, for any attack by `attacker` on `defender`. |
 | `client.tickUntilSawAttack(attacker, defender, maxTicks)`, `client.tickUntilSawHit(attacker, defender, maxTicks)` | Like `tickUntilSaw`, for an attack or a hit. |
 | `game.pushCheckResult(checkType, result)` | Forces the world's next check of `checkType` (a `world.CheckType`) to pass or fail instead of rolling. See [Determinism](#determinism). |
+| `game.expectNotChecked(checkType)` | Fails if the latest step made any check of `checkType`, forced or not (counted with `World.CheckCount`). Use it when a scenario must not roll a check at all, since an unforced roll can pass by chance. |
 | `client.createCharacter(name, race, class)`, `client.login(name)` | Go through character creation and login. |
 | `client.lastSheet` | The last character sheet the server sent in a heartbeat. |
 | `client.lastStatus` | The last status (HP, MP and condition names) the server sent in a heartbeat. Every update sends one. |

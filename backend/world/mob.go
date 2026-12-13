@@ -1142,6 +1142,7 @@ func (mob *Mob) Reveal(world *World) {
 	}
 }
 
+// A queued action hasn't started charging until the mob's turn, so it can't be interrupted yet
 func (mob *Mob) isConcentrating() bool {
-	return mob.chargeTimer > 0
+	return mob.chargeTimer > 0 && !mob.HasPendingAction
 }

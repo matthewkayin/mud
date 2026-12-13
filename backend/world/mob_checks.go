@@ -52,6 +52,11 @@ func (world *World) UnusedCheckResultCount(checkType CheckType) int {
 	return len(world.forcedCheckResults[checkType])
 }
 
+// How many checks of checkType have been made, forced or not. Only for tests
+func (world *World) CheckCount(checkType CheckType) int {
+	return world.checkCounts[checkType]
+}
+
 func contestedCheckChance(rank int32, difficulty int32, weight float32) float32 {
 	if rank == 0 && difficulty == 0 {
 		return CHECK_CHANCE_MAX
@@ -62,6 +67,8 @@ func contestedCheckChance(rank int32, difficulty int32, weight float32) float32 
 
 // Passes with the given chance (0 to 1), unless a test forced the result of the next check of checkType
 func rollCheck(world *World, checkType CheckType, chance float32) bool {
+	world.checkCounts[checkType]++
+
 	// Always roll, so a forced check doesn't change the numbers later rolls get
 	result := world.Random.Float32() < chance
 
