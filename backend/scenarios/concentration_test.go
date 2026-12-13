@@ -5,13 +5,15 @@ import (
 	"testing"
 )
 
-// testdata/concentration has three rooms. The Armory (the start room) is a safe zone holding a Longbow, an Iron Sword
+// testdata/concentration has four rooms. The Armory (the start room) is a safe zone holding a Longbow, an Iron Sword
 // and the Spellbooks of Firebolt (instant) and Lightning (cast time 2). The Range, to its east, has a neutral
 // Training Dummy. The Gauntlet, to its north, has a hostile Fast Dummy with initiative 100, so it attacks the player
-// first in every round. Both dummies have 1000 HP and deal 1 damage.
+// first in every round. The Pen, to its west, has a hostile Slow Dummy with initiative 0, so it attacks the player
+// last in every round. All dummies have 1000 HP and deal 1 damage.
 //
-// Each tick is one round. In the Gauntlet, the tests force the Fast Dummy's to-hit check every round: a hit when a
-// concentration check should happen, and a miss otherwise, since a miss deals no damage and rolls no concentration.
+// Each tick is one round. In the Gauntlet and the Pen, the tests force the dummy's to-hit check every round. A miss
+// deals no damage and rolls no concentration. A mob only rolls concentration once its action has started charging, on
+// its first turn after queueing it, so a hit before that turn rolls nothing.
 
 type concentrationCharacter struct {
 	name string
@@ -151,6 +153,22 @@ func TestConcentrationBowRestartsAimAfterFailedCheck(test *testing.T) {
 	ranger.expectNotSaw("stopped attacking")
 }
 
+// Scenario 4b. A hit before the ranger's first turn comes before the bow starts charging, so it rolls no concentration
+func TestConcentrationBowIsNotInterruptedBeforeTakingAim(test *testing.T) {
+	game, clients := newConcentrationGame(test, concentrationCharacter{ "Ranger", "ranger" })
+	ranger := clients[0]
+
+	equipLongbow(ranger)
+	ranger.do("north")
+	ranger.do("attack fast dummy")
+	game.pushCheckResult(world.CHECK_TO_HIT, true)
+	game.tick(1)
+	game.expectNotChecked(world.CHECK_CONCENTRATION)
+	ranger.expectSawHit("Fast Dummy", "Ranger")
+	ranger.expectSaw("Ranger is taking aim...")
+	ranger.expectNotSawAll("lost their concentration", "loosed an arrow")
+}
+
 // Scenario 5
 func TestConcentrationHiddenArcherStaysHiddenWhileAiming(test *testing.T) {
 	game, clients := newConcentrationGame(test, concentrationCharacter{ "Ranger", "ranger" }, concentrationCharacter{ "Brute", "warrior" })
@@ -188,8 +206,8 @@ func TestConcentrationHiddenArcherStaysHiddenWhileAiming(test *testing.T) {
 	brute.expectSaw("Ranger is unharmed.")
 }
 
-// Scenario 6a. An instant spell is concentrating until the caster's turn, so a hit before it rolls concentration
-func TestConcentrationInstantSpellGoesOffAfterPassedCheck(test *testing.T) {
+// Scenario 6. An instant spell goes off on the caster's first turn, so a hit before that turn can't interrupt it
+func TestConcentrationInstantSpellIsNeverInterrupted(test *testing.T) {
 	game, clients := newConcentrationGame(test, concentrationCharacter{ "Mage", "mage" })
 	mage := clients[0]
 
@@ -198,62 +216,45 @@ func TestConcentrationInstantSpellGoesOffAfterPassedCheck(test *testing.T) {
 
 	mage.do("cast firebolt on fast dummy")
 	game.pushCheckResult(world.CHECK_TO_HIT, true)
-	game.pushCheckResult(world.CHECK_CONCENTRATION, true)
 	game.tick(1)
+	game.expectNotChecked(world.CHECK_CONCENTRATION)
 	mage.expectSawHit("Fast Dummy", "Mage")
 	mage.expectSaw("Mage cast Firebolt!")
 	mage.expectNotSawAll("lost their concentration", "is casting a spell")
 }
 
-// Scenario 6b
-func TestConcentrationInstantSpellStopsAfterFailedCheck(test *testing.T) {
-	game, clients := newConcentrationGame(test, concentrationCharacter{ "Mage", "mage" })
-	mage := clients[0]
-
-	prepareSpell(mage, "spellbook of firebolt", "Firebolt")
-	mage.do("north")
-
-	mage.do("cast firebolt on fast dummy")
-	game.pushCheckResult(world.CHECK_TO_HIT, true)
-	game.pushCheckResult(world.CHECK_CONCENTRATION, false)
-	game.tick(1)
-	mage.expectSawHit("Fast Dummy", "Mage")
-	mage.expectSaw("Mage lost their concentration!")
-	mage.expectNotSawAll("is casting a spell", "cast Firebolt")
-}
-
-// Starts the mage's Lightning cast on the Fast Dummy and plays the first round, in which the mage charges the spell.
-// The mage must be in the Armory with Lightning prepared
+// Starts the mage's Lightning cast on the Fast Dummy and plays the first round. The dummy hits the mage before the
+// mage's first turn, which rolls no concentration since the spell hasn't started charging, and the mage then charges
+// the spell. The mage must be in the Armory with Lightning prepared
 func startChargingLightning(game *testGame, mage *testClient) {
 	game.t.Helper()
 
 	mage.do("north")
 	mage.do("cast lightning on fast dummy")
-	game.pushCheckResult(world.CHECK_TO_HIT, false)
+	game.pushCheckResult(world.CHECK_TO_HIT, true)
 	game.tick(1)
+	game.expectNotChecked(world.CHECK_CONCENTRATION)
+	mage.expectSawHit("Fast Dummy", "Mage")
 	mage.expectSaw("Mage is casting a spell...")
-	mage.expectNotSaw("cast Lightning")
+	mage.expectNotSawAll("lost their concentration", "cast Lightning")
 }
 
 // Scenario 7
-func TestConcentrationChargedSpellContinuesAfterPassedCheck(test *testing.T) {
+func TestConcentrationChargedSpellCastAfterPassedCheck(test *testing.T) {
 	game, clients := newConcentrationGame(test, concentrationCharacter{ "Mage", "mage" })
 	mage := clients[0]
 
 	prepareSpell(mage, "spellbook of lightning", "Lightning")
 	startChargingLightning(game, mage)
 
+	// The dummy hits the charging mage before the mage's turn, and the mage keeps their concentration
 	game.pushCheckResult(world.CHECK_TO_HIT, true)
 	game.pushCheckResult(world.CHECK_CONCENTRATION, true)
 	game.tick(1)
 	mage.expectSawHit("Fast Dummy", "Mage")
-	mage.expectSaw("Mage is casting a spell...")
-	mage.expectNotSawAll("lost their concentration", "cast Lightning")
-
-	game.pushCheckResult(world.CHECK_TO_HIT, false)
-	game.tick(1)
 	mage.expectSaw("Mage cast Lightning!")
 	mage.expectSaw("Lightning struck Fast Dummy")
+	mage.expectNotSaw("lost their concentration")
 }
 
 // Scenario 8
@@ -277,4 +278,47 @@ func TestConcentrationChargedSpellStopsAfterFailedCheck(test *testing.T) {
 	if mage.lastStatus == nil || mage.lastStatus.PendingAction {
 		test.Fatalf("Expected Mage to have no pending action, got status %+v.\n%s", mage.lastStatus, mage.transcript())
 	}
+}
+
+// Scenario 9. The mage acts first, so the spell is already charging when the dummy hits later in the same round
+func TestConcentrationChargedSpellChecksInFirstRoundWhenCasterActsFirst(test *testing.T) {
+	game, clients := newConcentrationGame(test, concentrationCharacter{ "Mage", "mage" })
+	mage := clients[0]
+
+	prepareSpell(mage, "spellbook of lightning", "Lightning")
+	mage.do("west")
+	mage.do("cast lightning on slow dummy")
+
+	game.pushCheckResult(world.CHECK_TO_HIT, true)
+	game.pushCheckResult(world.CHECK_CONCENTRATION, true)
+	game.tick(1)
+	mage.expectSaw("Mage is casting a spell...")
+	mage.expectSawHit("Slow Dummy", "Mage")
+	mage.expectNotSawAll("lost their concentration", "cast Lightning")
+
+	game.pushCheckResult(world.CHECK_TO_HIT, false)
+	game.tick(1)
+	mage.expectSaw("Mage cast Lightning!")
+	mage.expectSaw("Lightning struck Slow Dummy")
+}
+
+// Scenario 10
+func TestConcentrationChargedSpellStopsInFirstRoundWhenCasterActsFirst(test *testing.T) {
+	game, clients := newConcentrationGame(test, concentrationCharacter{ "Mage", "mage" })
+	mage := clients[0]
+
+	prepareSpell(mage, "spellbook of lightning", "Lightning")
+	mage.do("west")
+	mage.do("cast lightning on slow dummy")
+
+	game.pushCheckResult(world.CHECK_TO_HIT, true)
+	game.pushCheckResult(world.CHECK_CONCENTRATION, false)
+	game.tick(1)
+	mage.expectSaw("Mage is casting a spell...")
+	mage.expectSawHit("Slow Dummy", "Mage")
+	mage.expectSaw("Mage lost their concentration!")
+
+	game.pushCheckResult(world.CHECK_TO_HIT, false)
+	game.tick(1)
+	mage.expectNotSawAll("is casting a spell", "cast Lightning")
 }
