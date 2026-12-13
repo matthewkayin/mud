@@ -8,7 +8,7 @@ import (
 )
 
 // The Weapon Rack in testdata/sheet holds an Iron Sword (damage 5, penetration 1), a Dagger (damage 3, penetration 2)
-// and a Greatsword (two-handed, damage 9, penetration 3). A human warrior has 10 STR (a Damage stat of 5) and 4 AGI.
+// and a Greatsword (two-handed, damage 9, penetration 3). A human warrior has 10 STR and 4 AGI.
 // A human priest has 8 STR. Weapons deal damage * STR / 10. The off hand loses (1 - AGI / 29) * 50% of that,
 // where 29 is a base 10 AGI at level 20.
 // It also holds Apprenticeship Papers, which make the user a Blacksmith when used.
@@ -37,11 +37,11 @@ func TestSheetWeapons(test *testing.T) {
 	damageStatIndex := slices.IndexFunc(player.lastSheet.Stats, func(stat game.SocketSheetValue) bool {
 		return stat.Name == "Damage"
 	})
-	if damageStatIndex == -1 || player.lastSheet.Stats[damageStatIndex].Value != 5 {
-		test.Fatalf("Expected Hero's Damage stat to be 5, got sheet %+v.", player.lastSheet)
+	if damageStatIndex == -1 || player.lastSheet.Stats[damageStatIndex].Value != 0 {
+		test.Fatalf("Expected Hero's Damage stat to be 0 without gear, got sheet %+v.", player.lastSheet)
 	}
 
-	// Unarmed attacks deal the Damage stat
+	// Unarmed attacks deal STR / 2
 	expectSheetWeapons(test, player, []game.SocketSheetWeapon {
 		{ Slot: "Unarmed", Damage: 5, Penetration: 0, CriticalModifier: "1.0", AttacksPerRound: 1 },
 	})

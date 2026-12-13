@@ -163,7 +163,7 @@ func (character *Character) GetWeapons() []CharacterWeapon {
 	// Unarmed, only if main and off hand both did not produce a weapon and character has a free hand
 	if len(weapons) == 0 && (mainItem == nil || offItem == nil) {
 		weapons = append(weapons, CharacterWeapon {
-			Damage: character.Stats.Values[STAT_DAMAGE],
+			Damage: character.Attribute(ATTR_STR) / 2,
 			Penetration: 0,
 			AttacksPerRound: 1,
 		})
@@ -177,7 +177,8 @@ func (character *Character) weaponDamageWithModifiers(slot EquipmentSlot) int32 
 
 	if slot == EQUIPMENT_SLOT_MAIN_HAND || slot == EQUIPMENT_SLOT_OFF_HAND {
 		weaponData := character.Equipment.Get(slot).ItemType.Data.(ItemDataEquipment)
-		attackDamage = (weaponData.damage * character.Attribute(ATTR_STR)) / 10
+		bonusDamage := character.Stats.Values[STAT_DAMAGE]
+		attackDamage = ((weaponData.damage + bonusDamage) * character.Attribute(ATTR_STR)) / 10
 	}
 
 	if slot == EQUIPMENT_SLOT_OFF_HAND {
@@ -273,7 +274,6 @@ func (character *Character) calculateStats() {
 	stats.Values[STAT_DEFLECTION] = 0
 	stats.Values[STAT_DEFLECTION_AMOUNT] = 40
 	stats.Values[STAT_RESISTANCE] = 0
-	stats.Values[STAT_DAMAGE] = attributes.Values[ATTR_STR] / 2
 	stats.Values[STAT_MAGIC_POWER] = attributes.Values[ATTR_FTH] / 2
 	stats.Values[STAT_MAGIC_RESISTANCE] = attributes.Values[ATTR_FTH] / 2
 	stats.Values[STAT_FOCUS] = attributes.Values[ATTR_INT] / 2

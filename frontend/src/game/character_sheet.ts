@@ -13,6 +13,13 @@ const STAT_NAME_GAP = '   ';
 // Between the stat columns
 const STAT_COLUMN_GAP = '      ';
 
+// Stats shown under a different name than the server sends
+const STAT_DISPLAY_NAMES: Record<string, string> = {
+  Damage: 'Bonus Damage',
+};
+
+const getStatDisplayName = (name: string): string => STAT_DISPLAY_NAMES[name] ?? name;
+
 const formatLabel = (label: string, value: string): string => `${label.padEnd(LABEL_WIDTH)} : ${value}`;
 
 const formatSheetNumber = (sheetValue: SheetValue): string => `${sheetValue.value}${sheetValue.percent ? '%' : ''}`;
@@ -27,13 +34,13 @@ const formatStatLines = (stats: SheetValue[]): string[] => {
   const numberWidths = Array<number>(STAT_COLUMN_COUNT).fill(0);
   stats.forEach((stat, index) => {
     const column = index % STAT_COLUMN_COUNT;
-    nameWidths[column] = Math.max(nameWidths[column], stat.name.length);
+    nameWidths[column] = Math.max(nameWidths[column], getStatDisplayName(stat.name).length);
     numberWidths[column] = Math.max(numberWidths[column], numbers[index].length);
   });
 
   const entries = stats.map((stat, index) => {
     const column = index % STAT_COLUMN_COUNT;
-    return `${stat.name.padEnd(nameWidths[column])}${STAT_NAME_GAP}${numbers[index].padStart(numberWidths[column])}`;
+    return `${getStatDisplayName(stat.name).padEnd(nameWidths[column])}${STAT_NAME_GAP}${numbers[index].padStart(numberWidths[column])}`;
   });
 
   const lines: string[] = [];
