@@ -72,4 +72,76 @@ var SCRIPT_LIBRARY_PLAYER = map[string]lua.NativeFunc {
 		mob.Character.grantExperience(__world, int32(amount))
 		return frame.Return()
 	},
+
+	// Returns true if the player knows the specified spell
+	//
+	// @param player MobHandle
+	// @param spell string
+	// @return bool
+	"player_knows_spell": func(frame lua.Frame) lua.Outcome {
+		playerMob := frameGetPlayerArg(&frame, 0)
+		spell := frameGetSpellArg(&frame, 1)
+		return frame.ReturnBool(playerMob.Character.HasKnownSpell(spell))
+	},
+
+	// Returns true if the player knows the specified recipe
+	//
+	// @param player MobHandle
+	// @param recipe string
+	// @return bool
+	"player_knows_recipe": func(frame lua.Frame) lua.Outcome {
+		playerMob := frameGetPlayerArg(&frame, 0)
+		recipe := frameGetRecipeArg(&frame, 1)
+		return frame.ReturnBool(playerMob.Character.HasKnownRecipe(recipe))
+	},
+
+	// Teaches the player the specified spell. Returns true if the teaching was successful
+	//
+	// @param player MobHandle
+	// @param spell string
+	// @return bool
+	"player_learn_spell": func(frame lua.Frame) lua.Outcome {
+		playerMob := frameGetPlayerArg(&frame, 0)
+		spell := frameGetSpellArg(&frame, 1)
+		return frame.ReturnBool(playerMob.Character.LearnSpell(__world, spell))
+	},
+
+	// Teaches the player the specified recipe. Returns true if the teaching was successful
+	//
+	// @param player MobHandle
+	// @param recipe string
+	// @return bool
+	"player_learn_recipe": func(frame lua.Frame) lua.Outcome {
+		playerMob := frameGetPlayerArg(&frame, 0)
+		recipe := frameGetRecipeArg(&frame, 1)
+		return frame.ReturnBool(playerMob.Character.LearnRecipe(__world, recipe))
+	},
+}
+
+// HELPERS
+
+func frameGetSpellArg(frame *lua.Frame, index int) *Spell {
+	spellName, ok := frame.String(index)
+	if !ok {
+		frame.ThrowArgTypeError(index, lua.StringKind)
+	}
+	spell, ok := __world.Spells[spellName]
+	if !ok {
+		frame.ThrowArgError(index, fmt.Sprintf("unrecognized spell '%s'", spellName))
+	}
+
+	return spell
+}
+
+func frameGetRecipeArg(frame *lua.Frame, index int) *Recipe {
+	recipeName, ok := frame.String(index)
+	if !ok {
+		frame.ThrowArgTypeError(index, lua.StringKind)
+	}
+	recipe, ok := __world.Recipes[recipeName]
+	if !ok {
+		frame.ThrowArgError(index, fmt.Sprintf("unrecognized recipe '%s'", recipeName))
+	}
+
+	return recipe
 }

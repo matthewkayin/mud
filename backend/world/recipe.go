@@ -2,6 +2,8 @@ package world
 
 import (
 	"fmt"
+	"mud/util"
+	"slices"
 
 	"github.com/mmcdole/lunar"
 )
@@ -15,7 +17,10 @@ type RecipeItem struct {
 
 type Recipe struct {
 	Name string
-	Description string
+
+	RequiredSkill Skill
+	RequiredLevel int32
+
 	Materials []RecipeItem
 	Outputs []RecipeItem
 }
@@ -52,7 +57,11 @@ func (parser *ScriptParser) parseRecipe(world *World, table *lua.Table) *Recipe 
 	recipe := &Recipe{}
 
 	recipe.Name = parser.getString(table, "name")
-	recipe.Description = parser.getString(table, "description")
+
+	recipe.RequiredSkill = parser.getSkill(table, "required_skill")
+	recipe.RequiredLevel = parser.getOptionalInt32(table, "required_level", 1)
+	parser.checkInt32Positive(recipe.RequiredLevel, "required_level")
+
 	recipe.Materials = parser.getRecipeItemList(world, table, "materials")
 	recipe.Outputs = parser.getRecipeItemList(world, table, "outputs")
 
@@ -91,6 +100,15 @@ func (parser *ScriptParser) getRecipeItemList(world *World, table *lua.Table, ke
 		amount := parser.getInt32(valueTable, "amount")
 		parser.checkInt32Positive(amount, "amount")
 
+		// Check for duplicates of the same item type in the list
+		duplicate := slices.ContainsFunc(itemList, func (recipeItem RecipeItem) bool {
+			return recipeItem.ItemType == itemType
+		})
+		if duplicate {
+			parser.addProblem("item", fmt.Errorf("item type '%s' already appears in this item list.", itemType.Name))
+			continue
+		}
+
 		itemList = append(itemList, RecipeItem {
 			ItemType: itemType,
 			Amount: amount,
@@ -98,4 +116,24 @@ func (parser *ScriptParser) getRecipeItemList(world *World, table *lua.Table, ke
 	}
 
 	return itemList
+}
+
+func recipeItemListToString(recipeItems []RecipeItem) string {
+	itemNames := make([]string, 0, len(recipeItems))
+	for index := range len(recipeItems) {
+		itemNames = append(itemNames, fmt.Sprintf("<g>%d %s</g>", recipeItems[index].Amount, recipeItems[index].ItemType.Name))
+	}
+
+	return util.CombineNames(itemNames)
+}
+
+func (recipe *Recipe) DescribeToPlayer(world *World, character *Character) {
+	world.MessagePlayer(character.PlayerKey, fmt.Sprintf("%s (%s)", recipe.Name, recipe.RequiredSkill.String()))
+	world.MessagePlayer(character.PlayerKey, fmt.Sprintf("Requires level %d.", recipe.RequiredLevel))
+	world.MessagePlayer(character.PlayerKey, fmt.Sprintf("You can make %d | You have %d",
+		character.Inventory.CountOfRecipeItems(recipe.Materials),
+		character.Inventory.CountOfRecipeItems(recipe.Outputs),
+	))
+	world.MessagePlayer(character.PlayerKey, fmt.Sprintf("Ingredients: %s", recipeItemListToString(recipe.Materials)))
+	world.MessagePlayer(character.PlayerKey, fmt.Sprintf("Outputs: %s", recipeItemListToString(recipe.Outputs)))
 }

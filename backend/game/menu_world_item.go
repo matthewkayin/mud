@@ -358,34 +358,11 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 				case world.ITEM_KIND_SPELLBOOK: {
 					spellbookData := item.Data.(world.ItemDataSpellbook)
 
-					// Check skill
-					if !player.character.Skills().Has(spellbookData.Spell.RequiredSkill) {
-						player.send(fmt.Sprintf("You need the %s skill to learn that spell.", spellbookData.Spell.RequiredSkill.String()))
-						return true
+					success := player.character.LearnSpell(gamestate.world, spellbookData.Spell)
+					if success {
+						player.character.Inventory.RemoveItem(gamestate.world, index)
 					}
 
-					// Check level
-					if player.character.Level < spellbookData.Spell.RequiredLevel {
-						player.send(fmt.Sprintf("You must be level %d to learn <g>%s</g>.", spellbookData.Spell.RequiredLevel, spellbookData.Spell.Name))
-						return true
-					}
-
-					// Check for already-known spell
-					if player.character.HasKnownSpell(spellbookData.Spell) {
-						player.send(fmt.Sprintf("You already know the spell <g>%s</g>.", spellbookData.Spell.Name))
-						return true
-					}
-
-					// Check that they are in a safe zone
-					room := &gamestate.world.Rooms[player.character.Room]
-					if !room.IsSafeZone() {
-						player.send("You must be in a safe zone to learn spells.")
-						return true
-					}
-
-					player.character.SpellsKnown = append(player.character.SpellsKnown, spellbookData.Spell)
-					player.character.Inventory.RemoveItem(gamestate.world, index)
-					player.send(fmt.Sprintf("You learned <g>%s</g>!", spellbookData.Spell.Name))
 					return true
 				}
 
