@@ -85,4 +85,6 @@ export type SocketMessage = {
   mobs?: RoomMob[];
   sheet?: CharacterSheet;
   spells?: Spells;
+  // The names of the character's known recipes
+  recipes?: string[];
 };

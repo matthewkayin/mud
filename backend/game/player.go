@@ -34,6 +34,8 @@ type Player struct {
 	lastSentCharacterSheet *SocketCharacterSheet
 	// The spells last sent to the client, so they are only sent again when they change
 	lastSentSpells *SocketSpells
+	// The known recipe names last sent to the client, so they are only sent again when they change. Nil when none have been sent
+	lastSentRecipes []string
 }
 
 func playerInit(key string, inbox *chan SocketMessage) Player {
@@ -102,6 +104,12 @@ func (player *Player) sendHeartbeat(gamestate *GameState) {
 			if player.lastSentSpells == nil || !isSocketSpellsEqual(&spells, player.lastSentSpells) {
 				heartbeat.Spells = &spells
 				player.lastSentSpells = &spells
+			}
+			// Nil-checked separately, since slices.Equal treats nil and an empty list as equal
+			recipes := getSocketRecipes(player.character)
+			if player.lastSentRecipes == nil || !slices.Equal(recipes, player.lastSentRecipes) {
+				heartbeat.Recipes = &recipes
+				player.lastSentRecipes = recipes
 			}
 		}
 	}
@@ -246,6 +254,17 @@ func isSocketSpellsEqual(spells *SocketSpells, other *SocketSpells) bool {
 	return spells.Slots == other.Slots &&
 		slices.Equal(spells.Prepared, other.Prepared) &&
 		slices.Equal(spells.Known, other.Known)
+}
+
+// The names of the player's known recipes, in list order, for the client's recipes view
+// Never nil, so that a character with no recipes is sent [] rather than null
+func getSocketRecipes(character *world.Character) []string {
+	recipes := make([]string, 0, len(character.RecipesKnown))
+	for _, recipe := range character.RecipesKnown {
+		recipes = append(recipes, recipe.Name)
+	}
+
+	return recipes
 }
 
 // One entry per equipment slot, for the client's equipment table
