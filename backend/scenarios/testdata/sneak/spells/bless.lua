@@ -2,7 +2,7 @@ local spell = {}
 
 spell.name = "Bless"
 spell.description = "Gives the target a Blessing of Might"
-spell.required_skill = world.Skill.PRAYER
+spell.required_skill = world.Skill.RITUALS
 
 spell.mana_cost = 4
 spell.cast_time = world.SPELL_CAST_TIME_INSTANT

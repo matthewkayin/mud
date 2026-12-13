@@ -83,6 +83,8 @@ type SocketCharacterSheet struct {
 	Name string `json:"name"`
 	Race string `json:"race"`
 	Class string `json:"class"`
+	// Empty when the character has no job
+	Job string `json:"job"`
 	Level int32 `json:"level"`
 	Experience int32 `json:"exp"`
 	ExperienceToNextLevel int32 `json:"expNext"`

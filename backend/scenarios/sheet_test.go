@@ -9,6 +9,7 @@ import (
 
 // The Weapon Rack in testdata/sheet holds an Iron Sword (damage 5, penetration 1), a Dagger (damage 3, penetration 2)
 // and a Greatsword (two-handed, damage 9, penetration 3). A human warrior has 10 STR, which gives a Damage stat of 5.
+// It also holds Apprenticeship Papers, which make the user a Blacksmith when used.
 
 // Fails unless the latest character sheet's weapons are exactly expected
 func expectSheetWeapons(test *testing.T, player *testClient, expected []game.SocketSheetWeapon) {
@@ -72,4 +73,26 @@ func TestSheetWeapons(test *testing.T) {
 	expectSheetWeapons(test, player, []game.SocketSheetWeapon {
 		{ Slot: "Both Hands", Name: "Greatsword", Damage: 14, Penetration: 3, AttacksPerRound: 1 },
 	})
+}
+
+func TestSheetJob(test *testing.T) {
+	testGame := newTestGame(test, "testdata/sheet", 1)
+	player := testGame.connect("player")
+	player.createCharacter("Hero", "human", "warrior")
+	player.login("Hero")
+	testGame.tick(1)
+
+	if player.lastSheet == nil || player.lastSheet.Job != "" {
+		test.Fatalf("Expected Hero to have no job, got sheet %+v.\n%s", player.lastSheet, player.transcript())
+	}
+
+	player.do("take apprenticeship papers from weapon rack")
+	player.expectSaw("You took")
+	player.do("use apprenticeship papers")
+	player.tickUntil(func() bool {
+		return player.lastSheet.Job == "Blacksmith"
+	}, 5)
+	if player.lastSheet.Job != "Blacksmith" {
+		test.Fatalf("Expected Hero's job to be Blacksmith, got sheet %+v.\n%s", player.lastSheet, player.transcript())
+	}
 }

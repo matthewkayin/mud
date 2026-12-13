@@ -58,6 +58,8 @@ export type CharacterSheet = {
   name: string;
   race: string;
   class: string;
+  // Empty when the character has no job
+  job: string;
   level: number;
   exp: number;
   expNext: number;

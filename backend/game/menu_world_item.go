@@ -359,7 +359,7 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 					spellbookData := item.Data.(world.ItemDataSpellbook)
 
 					// Check skill
-					if !player.character.Skills.Has(spellbookData.Spell.RequiredSkill) {
+					if !player.character.Skills().Has(spellbookData.Spell.RequiredSkill) {
 						player.send(fmt.Sprintf("You need the %s skill to learn that spell.", spellbookData.Spell.RequiredSkill.String()))
 						return true
 					}

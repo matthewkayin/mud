@@ -132,6 +132,7 @@ func TestHealingAggro(test *testing.T) {
 
 	// Have Hero attack the Dummy
 	hero.do("attack dummy")
+	game.pushCheckResult(world.CHECK_TO_HIT, true)
 	game.tick(1)
 	hero.expectSaw("Hero struck Training Dummy")
 
@@ -149,6 +150,7 @@ func TestHealingAggro(test *testing.T) {
 
 	hero.do("stop")
 	priest.do("cast heal on hero")
+	game.pushCheckResult(world.CHECK_TO_HIT, false)
 	game.tick(1)
 
 	priest.expectSaw("Priest dodged Training Dummy's attack")
@@ -184,6 +186,7 @@ func TestHealingAggroOnlyFromHealingThreats(test *testing.T) {
 
 	// Hero attacks the dummy once, then stops so that the dummy isn't killed. The dummy now has Hero as a threat
 	hero.do("attack dummy")
+	game.pushCheckResult(world.CHECK_TO_HIT, true)
 	game.tick(1)
 	hero.expectSaw("Hero struck Training Dummy")
 	hero.do("stop")

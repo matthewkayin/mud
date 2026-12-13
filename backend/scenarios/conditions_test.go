@@ -79,7 +79,7 @@ func TestConditionsSecondMoldyAppleExtendsPoison(test *testing.T) {
 func TestConditionsPurifyRemovesAilmentsOnly(test *testing.T) {
 	game := newTestGame(test, "testdata/conditions", 1)
 	player := game.connect("player")
-	// Priests have the Prayer skill, which Purify requires
+	// Priests have the Rituals skill, which Purify requires
 	player.createCharacter("Hero", "human", "priest")
 	player.login("Hero")
 

@@ -8,9 +8,4 @@ race.attributes = {
     [world.Attribute.VIT] = 1,
 }
 
-race.skills = {
-    world.Skill.HEAVY_ARMOR,
-    world.Skill.AXES,
-}
-
 return race

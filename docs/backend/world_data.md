@@ -61,8 +61,8 @@ Item kinds:
 | Kind | Equips to | Required skill | Extra fields |
 |---|---|---|---|
 | `CONSUMABLE`, `MISC` | Can't be equipped | None | None |
-| `ONE_HANDED_SWORD`, `ONE_HANDED_AXE`, `ONE_HANDED_HAMMER`, `ONE_HANDED_BASIC_WEAPON` | Main hand or off hand | Swords, Axes, Hammers, None | Weapon |
-| `TWO_HANDED_SWORD`, `TWO_HANDED_AXE`, `TWO_HANDED_HAMMER`, `TWO_HANDED_BASIC_WEAPON`, `BOW` | Both hands | Swords, Axes, Hammers, None, Marksmanship | Weapon |
+| `SWORD_1H`, `AXE_1H`, `HAMMER_1H`, `SIMPLE_WEAPON_1H` | Main hand or off hand | Swords, Axes, Hammers, None | Weapon |
+| `SWORD_2H`, `AXE_2H`, `HAMMER_2H`, `SIMPLE_WEAPON_2H`, `BOW` | Both hands | Swords, Axes, Hammers, None, Bows | Weapon |
 | `SHIELD` | Off hand | Shields | Armor |
 | `CLOTHING` | Outfit | None | Armor |
 | `LIGHT_ARMOR`, `HEAVY_ARMOR` | Outfit | Light Armor, Heavy Armor | Armor |

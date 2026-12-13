@@ -8,8 +8,4 @@ race.attributes = {
     [world.Attribute.LCK] = 1,
 }
 
-race.skills = {
-    world.Skill.SNEAK,
-}
-
 return race
