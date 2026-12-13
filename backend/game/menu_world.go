@@ -33,6 +33,7 @@ var MENU_WORLD_PARAMS = MenuNewParams {
 		MENU_WORLD_ENTRIES_SPELLS,
 		MENU_WORLD_ENTRIES_STEALTH,
 		MENU_WORLD_ENTRIES_TRADE,
+		MENU_WORLD_ENTRIES_CRAFTING,
 		makeMoveEntries(),
 	),
 	topics: util.MergeMaps(
@@ -41,6 +42,7 @@ var MENU_WORLD_PARAMS = MenuNewParams {
 		MENU_WORLD_TOPICS_ITEM,
 		MENU_WORLD_TOPICS_SPELLS,
 		MENU_WORLD_TOPICS_TRADE,
+		MENU_WORLD_TOPICS_CRAFTING,
 	),
 	interceptCommand: menuWorldInterceptCommand,
 }

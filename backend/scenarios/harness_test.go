@@ -45,6 +45,8 @@ type testClient struct {
 	lastRoomMobs []game.SocketRoomMob
 	// The most recent inventory the server sent in a heartbeat. The server only sends it when it changes
 	lastInventory *game.SocketInventory
+	// The most recent known recipe names the server sent in a heartbeat. The server only sends them when they change
+	lastRecipes *[]string
 }
 
 const TEST_CLIENT_INBOX_SIZE = 4096
@@ -257,6 +259,9 @@ func (client *testClient) drain() {
 				}
 				if message.Inventory != nil {
 					client.lastInventory = message.Inventory
+				}
+				if message.Recipes != nil {
+					client.lastRecipes = message.Recipes
 				}
 			}
 			default: {

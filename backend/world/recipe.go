@@ -80,11 +80,15 @@ func (parser *ScriptParser) getRecipeItemList(world *World, table *lua.Table, ke
 	}
 
 	itemCount := parser.rawLen(itemListTable)
+	if itemCount == 0 {
+		parser.addProblem(key, fmt.Errorf("item list cannot be empty."))
+	}
+
 	itemList := make([]RecipeItem, 0, itemCount)
 	for index := 1; index <= itemCount; index++ {
 		key := fmt.Sprintf("%s[%d]", key, index)
 
-		valueTable, ok := parser.rawGetIndex(table, index).AsTable()
+		valueTable, ok := parser.rawGetIndex(itemListTable, index).AsTable()
 		if !ok {
 			parser.addProblem(key, fmt.Errorf("invalid type. %s should be a table", key))
 			continue

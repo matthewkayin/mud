@@ -72,6 +72,10 @@ var MENU_WORLD_ENTRIES_CRAFTING = map[string]MenuEntry {
 					return false
 				}
 			}
+			if amount <= 0 {
+				player.send("You must specify a positive amount of items to craft.")
+				return true
+			}
 
 			// Fuzzy find recipe
 			recipe, err := fuzzyFindRecipe(player.character.RecipesKnown, args)
@@ -96,10 +100,10 @@ var MENU_WORLD_ENTRIES_CRAFTING = map[string]MenuEntry {
 			// Check that the player has space in their inventory
 			sizeDelta := int32(0)
 			for index := range len(recipe.Materials) {
-				sizeDelta -= recipe.Materials[index].ItemType.UnitSize() * recipe.Materials[index].Amount
+				sizeDelta -= recipe.Materials[index].ItemType.UnitSize() * recipe.Materials[index].Amount * int32(amount)
 			}
 			for index := range len(recipe.Outputs) {
-				sizeDelta += recipe.Outputs[index].ItemType.UnitSize() * recipe.Outputs[index].Amount
+				sizeDelta += recipe.Outputs[index].ItemType.UnitSize() * recipe.Outputs[index].Amount * int32(amount)
 			}
 			if !player.character.Inventory.HasSpaceFor(sizeDelta, world.INVENTORY_CAPACITY_PLAYER) {
 				player.send(fmt.Sprintf("You don't have enough space in your inventory for <g>%s</g>.", recipeNameWithAmount))
@@ -127,7 +131,7 @@ var MENU_WORLD_ENTRIES_CRAFTING = map[string]MenuEntry {
 						player.character.Inventory.AddItem(item)
 						amountToAdd = 0
 
-						player.send(fmt.Sprintf("You got a <g>%s</g>.", item.NameWithAmount()))
+						player.send(fmt.Sprintf("You got <g>%s</g>.", item.NameWithAmount()))
 					} else {
 						item := gamestate.world.CreateItem(world.CreateItemParams {
 							ItemType: output.ItemType,

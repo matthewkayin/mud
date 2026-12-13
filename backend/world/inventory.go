@@ -3,8 +3,6 @@ package world
 import (
 	"mud/util"
 	"slices"
-
-	"golang.org/x/oauth2/amazon"
 )
 
 const INVENTORY_CAPACITY_PLAYER int32 = 100
