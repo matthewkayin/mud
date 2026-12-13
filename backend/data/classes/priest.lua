@@ -13,11 +13,10 @@ class.attributes = {
 }
 
 class.skills = {
-    world.Skill.BLUNT,
     world.Skill.EVOCATION,
-    world.Skill.DRUIDRY,
+    world.Skill.LIFE_MAGIC,
     world.Skill.CONJURATION,
-    world.Skill.PRAYER,
+    world.Skill.RITUALS,
 }
 
 return class

@@ -38,6 +38,7 @@ type World struct {
 
 	RaceData map[string]*RaceData
 	ClassData map[string]*ClassData
+	JobData map[string]*JobData
 
 	Spells map[string]*Spell
 	ConditionTypes map[string]*ConditionType
@@ -84,6 +85,7 @@ func NewWorld(dataFolder fs.FS, scriptStdout io.Writer) (*World, []ScriptProblem
 		world.loadNpcData,
 		world.loadRaceData,
 		world.loadClassData,
+		world.loadJobData,
 		world.loadRoomData,
 	}
 	for _, loader := range loaders {

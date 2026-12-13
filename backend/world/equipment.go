@@ -76,7 +76,7 @@ func (equipment *Equipment) GetShield() *Item {
 		return nil
 	}
 
-	if item.Kind != ITEM_KIND_EQUIPMENT_SHIELD {
+	if item.Kind != ITEM_KIND_SHIELD {
 		return nil
 	}
 

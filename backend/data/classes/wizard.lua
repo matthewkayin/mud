@@ -13,13 +13,10 @@ class.attributes = {
 }
 
 class.skills = {
-    world.Skill.BLUNT,
-    world.Skill.DAGGERS,
     world.Skill.METAMAGIC,
     world.Skill.CANTRIPS,
-    world.Skill.PSIONICS,
+    world.Skill.ILLUSION,
     world.Skill.EVOCATION,
-    world.Skill.DRUIDRY,
     world.Skill.CONJURATION,
     world.Skill.NECROMANCY,
 }

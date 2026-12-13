@@ -2,7 +2,7 @@ local item = {}
 
 item.name = "Test Broadsword"
 item.description = "A broadsword."
-item.kind = world.ItemKind.ONE_HANDED_SWORD
+item.kind = world.ItemKind.SWORD_1H
 item.price = 5
 item.size = 1
 item.max_durability = 100

@@ -16,7 +16,7 @@ type itemTargetTestState struct {
 func newItemTargetTestState() itemTargetTestState {
 	itemType := &ItemType {
 		Name: "Ring",
-		Kind: ITEM_KIND_EQUIPMENT_ACCESSORY,
+		Kind: ITEM_KIND_ACCESSORY,
 		Data: ItemDataEquipment{},
 	}
 	createParams := CreateItemParams {

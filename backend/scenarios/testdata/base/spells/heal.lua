@@ -2,7 +2,7 @@ local spell = {}
 
 spell.name = "Heal"
 spell.description = "Heals the target."
-spell.required_skill = world.Skill.DRUIDRY
+spell.required_skill = world.Skill.LIFE_MAGIC
 
 spell.mana_cost = 4
 spell.cast_time = world.SPELL_CAST_TIME_INSTANT

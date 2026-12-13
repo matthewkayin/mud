@@ -2,7 +2,7 @@ local item = {}
 
 item.name = "Dagger"
 item.description = "A short, sharp blade."
-item.kind = world.ItemKind.DAGGER
+item.kind = world.ItemKind.SIMPLE_WEAPON_1H
 item.price = 5
 item.size = 1
 item.max_durability = 100

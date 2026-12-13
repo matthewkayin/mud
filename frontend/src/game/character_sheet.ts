@@ -101,7 +101,7 @@ const formatSkillLines = (skills: string[]): string[] => {
 // Builds the view panel's stats mode, one string per line, with a VIEW_WIDTH header
 export const formatCharacterSheet = (sheet: CharacterSheet): string[] => [
   formatViewHeader('Stats', VIEW_WIDTH),
-  formatLabel('Name', `<y>${sheet.name}</y>, Level ${sheet.level} ${sheet.race} ${sheet.class}`),
+  formatLabel('Name', `<y>${sheet.name}</y>, Level ${sheet.level} ${sheet.race} ${getCharacterClassAndJob(sheet)}`),
   formatLabel('Experience', `${sheet.exp} / ${sheet.expNext}`),
   '\n',
   formatLabel('Attributes', sheet.attributes.map(formatSheetValue).join(' | ')),
@@ -112,3 +112,10 @@ export const formatCharacterSheet = (sheet: CharacterSheet): string[] => [
   '\n',
   ...formatSkillLines(sheet.skills),
 ];
+
+const getCharacterClassAndJob = (sheet: CharacterSheet): string => {
+  if (sheet.job === '') {
+    return sheet.class;
+  }
+  return `${sheet.class} and ${sheet.job}`;
+}

@@ -357,7 +357,7 @@ func (mob *Mob) isWieldingBow() bool {
 		return false
 	}
 	weapon := mob.Character.Equipment.Get(EQUIPMENT_SLOT_MAIN_HAND)
-	return weapon != nil && weapon.Kind == ITEM_KIND_EQUIPMENT_TWO_HANDED_BOW
+	return weapon != nil && weapon.Kind == ITEM_KIND_BOW
 }
 
 // Behavior

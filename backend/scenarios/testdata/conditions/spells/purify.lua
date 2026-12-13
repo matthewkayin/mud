@@ -2,7 +2,7 @@ local spell = {}
 
 spell.name = "Purify"
 spell.description = "Cures all conditions"
-spell.required_skill = world.Skill.PRAYER
+spell.required_skill = world.Skill.RITUALS
 
 spell.mana_cost = 4
 spell.cast_time = world.SPELL_CAST_TIME_INSTANT

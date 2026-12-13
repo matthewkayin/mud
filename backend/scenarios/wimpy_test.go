@@ -1,6 +1,7 @@
 package scenarios
 
 import (
+	"mud/world"
 	"testing"
 )
 
@@ -62,9 +63,11 @@ func TestWimpyFleesOnceDamageReachesTheCutoff(test *testing.T) {
 	// 99% of 90 is 89.1, so Hero flees only after the Goblin hits
 	player.do("wimpy 99")
 	player.do("north")
+	game.pushCheckResult(world.CHECK_TO_HIT, false)
 	game.tick(1)
 	player.expectNotSaw("You panic")
 
+	game.pushCheckResult(world.CHECK_TO_HIT, true)
 	player.tickUntilSaw("You panic and flee south!", 50)
 	status := expectStatus(test, player)
 	if status.Health > 89 {

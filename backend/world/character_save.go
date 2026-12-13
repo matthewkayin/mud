@@ -22,11 +22,10 @@ type CharacterJson struct {
 
 	Race string
 	Class string
+	Job string `json:"Job,omitempty"`
 
 	Experience int32
 	ExpTotal int32
-
-	Skills []string
 
 	Health int32
 	Mana int32
@@ -152,8 +151,6 @@ func (world *World) characterToJson(character *Character) CharacterJson {
 
 		Experience: character.Experience,
 
-		Skills: character.Skills.ToStringArray(),
-
 		Health: character.Health,
 		Mana: character.Mana,
 		Conditions: make([]ConditionJson, 0, len(character.Conditions)),
@@ -164,6 +161,13 @@ func (world *World) characterToJson(character *Character) CharacterJson {
 		SpellsPrepared: make([]string, 0, len(character.SpellsPrepared)),
 
 		Wimpy: character.Wimpy,
+	}
+
+	// Job
+	if character.Job != nil {
+		characterJson.Job = strings.ToLower(character.Job.Name)
+	} else {
+		characterJson.Job = ""
 	}
 
 	// Conditions
@@ -240,6 +244,15 @@ func (world *World) characterFromJson(characterJson *CharacterJson) (*Character,
 		return nil, fmt.Errorf("Unrecognized class '%s'.", characterJson.Class)
 	}
 
+	// Job
+	character.Job = nil
+	if characterJson.Job != "" {
+		character.Job, exists = world.JobData[characterJson.Job]
+		if !exists {
+			return nil, fmt.Errorf("Unrecognized job '%s'.", characterJson.Job)
+		}
+	}
+
 	// Character level is cached on the Character struct but is not saved in Json
 	// We re-calculate their level when we load their character file
 	// If we change the level scaling, character levels will automatically update to match
@@ -250,13 +263,6 @@ func (world *World) characterFromJson(characterJson *CharacterJson) (*Character,
 	character.Health = characterJson.Health
 	character.Mana = characterJson.Mana
 	character.Wimpy = characterJson.Wimpy
-
-	// Skills
-	var err error
-	character.Skills, err = skillFlagsFromStringArray(characterJson.Skills)
-	if err != nil {
-		return nil, err
-	}
 
 	// Conditions
 	character.Conditions = make([]Condition, 0, len(characterJson.Conditions))
@@ -302,6 +308,7 @@ func (world *World) characterFromJson(characterJson *CharacterJson) (*Character,
 	}
 
 	// Spells
+	var err error
 	character.SpellsKnown, err = world.spellListFromStringArray(characterJson.SpellsKnown)
 	if err != nil {
 		return nil, err

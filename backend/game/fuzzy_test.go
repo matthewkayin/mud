@@ -13,7 +13,7 @@ func newFuzzyTestItem(id world.ItemId, name string) world.Item {
 		Id: id,
 		ItemType: &world.ItemType {
 			Name: name,
-			Kind: world.ITEM_KIND_EQUIPMENT_ACCESSORY,
+			Kind: world.ITEM_KIND_ACCESSORY,
 			Data: world.ItemDataEquipment{},
 		},
 		Amount: 1,
