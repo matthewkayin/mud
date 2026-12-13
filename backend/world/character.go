@@ -312,6 +312,11 @@ func (character *Character) EquipFromInventory(world *World, itemIndex int, slot
 		return item, nil, fmt.Errorf("You need the skill %s to equip %s.", skill.String(), item.NameWithCondition())
 	}
 
+	// Check level requirement
+	if character.Level < item.LevelRequirement() {
+		return item, nil, fmt.Errorf("You must be level %d to equip %s.", item.LevelRequirement(), item.NameWithCondition())
+	}
+
 	// Check that the displaced items will fit in the inventory once this item is removed from it
 	var sizeDelta int32 = -item.Size()
 	for _, displacedItem := range character.Equipment.ItemsDisplacedBy(slot, item) {

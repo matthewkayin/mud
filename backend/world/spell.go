@@ -12,6 +12,8 @@ type Spell struct {
 	Name string
 	Description string
 	RequiredSkill Skill
+	// Character level needed to learn the spell. 0 means none
+	RequiredLevel int32
 
 	ManaCost int32
 	CastTime int32
@@ -24,6 +26,9 @@ type Spell struct {
 func (spell *Spell) DescribeToPlayer(world *World, playerKey string) {
 	world.MessagePlayer(playerKey, fmt.Sprintf("%s (%s)", spell.Name, spell.RequiredSkill.String()))
 	world.MessagePlayer(playerKey, fmt.Sprintf("Cost: %d | Cast Time: %s", spell.ManaCost, spellCastTimeString(spell.CastTime)))
+	if spell.RequiredLevel > 0 {
+		world.MessagePlayer(playerKey, fmt.Sprintf("Requires level %d.", spell.RequiredLevel))
+	}
 	world.MessagePlayer(playerKey, spell.Description)
 }
 
@@ -101,6 +106,8 @@ func (parser *ScriptParser) parseSpell(table *lua.Table) *Spell {
 	spell.Name = parser.getString(table, "name")
 	spell.Description = parser.getString(table, "description")
 	spell.RequiredSkill = parser.getSkill(table, "required_skill")
+	spell.RequiredLevel = parser.getOptionalInt32(table, "required_level", 0)
+	parser.checkInt32NonNegative(spell.RequiredLevel, "required_level")
 
 	spell.ManaCost = parser.getInt32(table, "mana_cost")
 	parser.checkInt32NonNegative(spell.ManaCost, "mana_cost")

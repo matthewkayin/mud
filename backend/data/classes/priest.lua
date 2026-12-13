@@ -13,6 +13,7 @@ class.attributes = {
 }
 
 class.skills = {
+    world.Skill.HAMMERS,
     world.Skill.EVOCATION,
     world.Skill.LIFE_MAGIC,
     world.Skill.CONJURATION,

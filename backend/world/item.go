@@ -157,6 +157,7 @@ type ItemType struct {
 	Kind ItemKind
 	Price int32
 	size int32
+	requiredLevel int32
 	Data any
 }
 
@@ -243,6 +244,11 @@ func (item *Item) DescribeToPlayer(world *World, playerKey string) {
 	world.MessagePlayer(playerKey, fmt.Sprintf("<g>%s</g> (%s).", item.NameWithAmount(), item.Kind.String()))
 	world.MessagePlayer(playerKey, item.Description)
 
+	requiredLevel := item.LevelRequirement()
+	if requiredLevel > 0 {
+		world.MessagePlayer(playerKey, fmt.Sprintf("Requires level %d.", requiredLevel))
+	}
+
 	if item.IsEquipment() {
 		data := item.Data.(ItemDataEquipment)
 		if item.IsWeapon() {
@@ -251,6 +257,17 @@ func (item *Item) DescribeToPlayer(world *World, playerKey string) {
 		for _, line := range data.stats.ToStringArray(true) {
 			world.MessagePlayer(playerKey, line)
 		}
+	}
+}
+
+func (itemType *ItemType) LevelRequirement() int32 {
+	switch itemType.Kind {
+		case ITEM_KIND_SPELLBOOK:
+			return itemType.Data.(ItemDataSpellbook).Spell.RequiredLevel
+		case ITEM_KIND_SPELL_SCROLL:
+			return itemType.Data.(ItemDataSpellScroll).Spell.RequiredLevel
+		default:
+			return itemType.requiredLevel
 	}
 }
 

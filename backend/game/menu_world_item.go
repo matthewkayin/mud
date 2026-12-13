@@ -301,6 +301,12 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 				case world.ITEM_KIND_CONSUMABLE: {
 					consumableData := item.Data.(world.ItemDataConsumable)
 
+					// Check level
+					if player.character.Level < item.LevelRequirement() {
+						player.send(fmt.Sprintf("You must be level %d to use <g>%s</g>.", item.LevelRequirement(), item.Name))
+						return true
+					}
+
 					// Find target
 					target, err := findTarget(gamestate, player, FindTargetParams {
 						targetType: consumableData.TargetType,
@@ -321,8 +327,14 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 				}
 
 				case world.ITEM_KIND_SPELL_SCROLL: {
-					// Anyone can use a scroll, so there are no skill, prepared spell, or mana checks
+					// Any class can use a scroll, so there are no skill, prepared spell, or mana checks
 					spell := item.Data.(world.ItemDataSpellScroll).Spell
+
+					// But the spell still has a level requirement
+					if player.character.Level < spell.RequiredLevel {
+						player.send(fmt.Sprintf("You must be level %d to use <g>%s</g>.", spell.RequiredLevel, item.Name))
+						return true
+					}
 
 					// Find target. The spell decides what can be targeted
 					target, err := findTarget(gamestate, player, FindTargetParams {
@@ -349,6 +361,12 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 					// Check skill
 					if !player.character.Skills().Has(spellbookData.Spell.RequiredSkill) {
 						player.send(fmt.Sprintf("You need the %s skill to learn that spell.", spellbookData.Spell.RequiredSkill.String()))
+						return true
+					}
+
+					// Check level
+					if player.character.Level < spellbookData.Spell.RequiredLevel {
+						player.send(fmt.Sprintf("You must be level %d to learn <g>%s</g>.", spellbookData.Spell.RequiredLevel, spellbookData.Spell.Name))
 						return true
 					}
 

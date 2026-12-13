@@ -54,6 +54,7 @@ Unknown fields are an error, in the script's own table and in every table inside
 | `kind` | `world.ItemKind.*` | See the kinds below. |
 | `price` | integer | Not negative. |
 | `size` | integer | Not negative. |
+| `required_level` | integer | Optional, not negative, default 0 (none). Only on equipment and `CONSUMABLE` items; spellbooks and scrolls use their spell's. The character level needed to equip or use the item. `look` shows it as "Requires level N." |
 
 Item kinds:
 
@@ -110,11 +111,11 @@ An item target is a `world.ItemTarget`: the item's `ItemId` and its holder, whic
 
 #### Spellbooks
 
-Items with `kind = world.ItemKind.SPELLBOOK` have a `spell` field: the name of a spell in `spells/`. An unknown name is a load error. Using a spellbook teaches the player its spell right away and removes the book. The player must have the spell's `required_skill`, not already know the spell, and be in a safe zone.
+Items with `kind = world.ItemKind.SPELLBOOK` have a `spell` field: the name of a spell in `spells/`. An unknown name is a load error. Using a spellbook teaches the player its spell right away and removes the book. The player must have the spell's `required_skill`, be at least its `required_level`, not already know the spell, and be in a safe zone. A spell's `required_level` is optional (integer, not negative, default 0) and is shown by `study` and by `look` on the spellbook or scroll. Learning is the only way to know a spell, so prepare and cast don't check it.
 
 #### Spell scrolls
 
-Items with `kind = world.ItemKind.SPELL_SCROLL` are single-use items that cast a spell. They have a `spell` field: the name of a spell in `spells/`. An unknown name is a load error.
+Items with `kind = world.ItemKind.SPELL_SCROLL` are single-use items that cast a spell. They have a `spell` field: the name of a spell in `spells/`. An unknown name is a load error. Using one needs the spell's `required_level`, but not its skill.
 
 ```lua
 local item = {}
