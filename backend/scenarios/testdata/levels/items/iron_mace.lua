@@ -2,7 +2,7 @@ local item = {}
 
 item.name = "Iron Mace"
 item.description = "A heavy mace."
-item.kind = world.ItemKind.ONE_HANDED_HAMMER
+item.kind = world.ItemKind.HAMMER_1H
 item.price = 10
 item.size = 2
 item.required_level = 2

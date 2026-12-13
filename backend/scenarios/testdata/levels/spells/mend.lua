@@ -2,7 +2,7 @@ local spell = {}
 
 spell.name = "Mend"
 spell.description = "Mends the target."
-spell.required_skill = world.Skill.DRUIDRY
+spell.required_skill = world.Skill.LIFE_MAGIC
 spell.required_level = 2
 
 spell.mana_cost = 0
