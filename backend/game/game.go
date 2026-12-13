@@ -239,6 +239,7 @@ func (gamestate *GameState) spawnPlayerMob(player *Player) {
 	player.lastSentRoomMobs = nil
 	player.lastSentCharacterSheet = nil
 	player.lastSentSpells = nil
+	player.lastSentRecipes = nil
 }
 
 func (gamestate *GameState) messagePlayer(playerKey string, message string) {

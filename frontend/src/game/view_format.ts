@@ -34,3 +34,22 @@ export const formatRow = (cells: string[], widths: number[]): string => {
   const paddedCells = cells.map((cell, index) => ` ${cell.padEnd(widths[index])} `);
   return `|${paddedCells.join('|')}|`;
 };
+
+// The one-column table has a '|' and a space of padding on each side of its column
+const LIST_COLUMN_WIDTH = VIEW_WIDTH - 4;
+
+// A one-column bordered table of names, VIEW_WIDTH columns wide, with its title in the top border and a '(none)' row when names is empty
+export const formatListTable = (title: string, names: string[]): string[] => {
+  const widths = [LIST_COLUMN_WIDTH];
+
+  const lines = [formatViewHeader(title, VIEW_WIDTH)];
+  if (names.length === 0) {
+    lines.push(formatRow(['(none)'], widths));
+  }
+  for (const name of names) {
+    lines.push(formatRow([truncate(name, LIST_COLUMN_WIDTH)], widths));
+  }
+  lines.push(`+${'-'.repeat(VIEW_WIDTH - 2)}+`);
+
+  return lines;
+};

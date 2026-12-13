@@ -34,13 +34,13 @@ src/
   game/text_color.ts    terminal text colors
   game/status_bar.tsx   HP and MP meters and the player's conditions (and whether they're hidden)
   game/minimap.tsx      SVG map of the rooms around the player
-  game/view.tsx         view panel (help, chat, inventory, mobs, stats or spells)
+  game/view.tsx         view panel (help, chat, inventory, mobs, stats, spells or recipes)
   game/inventory_table.ts formats the server's inventory into the view panel's table
   game/equipment_table.ts formats the server's equipment into the table above the inventory
   game/mob_table.ts     formats the server's room mobs into the view panel's table
   game/character_sheet.ts formats the server's character sheet for the view panel's stats mode
   game/spell_table.ts   formats the server's spells into the view panel's spells tables
-  game/view_format.ts   the view panel's line width, header format and table helpers
+  game/view_format.ts   the view panel's line width, header format and table helpers, including the one-column table the spells and recipes modes share
   game/view_mode.ts     view panel modes and their aliases
 ```
 
@@ -72,6 +72,7 @@ The view panel (`game/view.tsx`) shows text only, one mode at a time, under a he
 - `mobs`: a bordered table (`game/mob_table.ts`, from the server's `mobs`) of every mob in the player's room that the player can see, the player included, with its top border as its header. It has `Mob`, `Condition` and `Target` columns and is 70 columns wide: the Condition column fits `Badly Wounded`, and the Mob and Target columns split the rest, with longer names cut off with `...`. A mob that isn't targeting another mob in the room shows `---` as its target.
 - `stats`: the character sheet (`game/character_sheet.ts`, from the server's `sheet`), under its own header: the character's name (in yellow) with their level, race and class on one line (as `Hero, Level 1 Human Warrior`), the character's job on the line below it when they have one, experience toward the next level on the line below it, attributes on one line, stats in two columns (in each column the names are padded to the widest name and the numbers are right-aligned, so the numbers line up, with a 3-space gap between each name and its number and a 6-space gap between the columns), weapons (one line per weapon with its slot and item name, as `Main Hand - Iron Sword`, and its damage and penetration on the line below, indented by 2, followed by its attacks per round when that is more than 1; the unarmed attack has no name, so its numbers go on the slot's line after the ` - `), and skills as a comma-separated list wrapped to fit 70 columns (`None` when there are none).
 - `spells`: two bordered one-column tables (`game/spell_table.ts`, from the server's `spells`), each 70 columns wide with its top border as its header: `Prepared Spells (<prepared> / <slots>)` above `Known Spells`. Each row is a spell name, cut off with `...` if it doesn't fit, and an empty list shows one `(none)` row. Prepared spells are also known, so they appear in both tables.
+- `recipes`: a bordered one-column `Known Recipes` table (`formatListTable` in `game/view_format.ts`, from the server's `recipes`), 70 columns wide with its top border as its header. Each row is a recipe name, in the order the character learned them, cut off with `...` if it doesn't fit, and an empty list shows one `(none)` row.
 - Table rows never wrap: when the panel is narrower than the tables, the panel scrolls sideways.
 
 The client handles `view <mode>` itself in `game.tsx` and never sends it to the server: it switches the mode (resolving aliases with `parseViewMode` in `game/view_mode.ts`), or writes an error to the terminal when the player isn't in the world, or a usage line when the mode is missing or unknown. The server has a `view` help topic so `help view` still describes it. The client already holds the lines for every mode:
@@ -81,8 +82,9 @@ The client handles `view <mode>` itself in `game.tsx` and never sends it to the 
 - The server sends `mobs` (an array with one object per mob in the player's room that the player can see (hidden mobs are left out), in the order `fuzzyFindMob` searches them, each with its `name`, its `condition` such as `Unharmed` or `Badly Wounded`, and the name of the mob it is attacking or taunting in `target`, which is empty when it has no mob target in the room) in a heartbeat whenever the list changes, including on entering the world. When several mobs in the room share a name (ignoring case), `name` and `target` end in the mob's fuzzy number, such as `Goblin 2`, so the player can target it by typing exactly that. It is cleared when a status-less heartbeat arrives.
 - The server sends `sheet` (an object with the character's `name`, `race`, `class`, `job` (empty when they have no job) and `level`, the experience earned toward the next level in `exp` out of `expNext`, `attributes` and `stats` as arrays of objects with a `name`, a `value` and a `percent` flag (true for stats where `Stat.IsPercentage()` is true, which the client shows with a `%` after the number), in their enum order, `weapons` as an array with one object per weapon from `Character.GetWeapons()`, each with its `slot` (`Main Hand`, `Off Hand`, `Both Hands` for a two-handed weapon, or `Unarmed`), its item `name` (empty when unarmed), the `damage` and `penetration` of each of its attacks, and its `attacks` per round, and `skills` as an array of names) in a heartbeat whenever it changes, including on entering the world. It is cleared when a status-less heartbeat arrives.
 - The server sends `spells` (an object with the names of the character's prepared spells in `prepared` and known spells in `known`, each in the order the character holds them, and the character's spell slot count, `Character.SpellSlots()`, in `slots`) in a heartbeat whenever it changes, including on entering the world. It is cleared when a status-less heartbeat arrives.
+- The server sends `recipes` (an array with the names of the character's known recipes, in the order the character holds them) in a heartbeat whenever it changes, including on entering the world. An empty list is sent as `[]`. It is cleared when a status-less heartbeat arrives.
 
-Switching to `inventory`, `mobs`, `stats` or `spells` scrolls to the top, and the panel stays where it is as their content changes, so the equipment stays visible above a long inventory. In the other modes, switching scrolls to the bottom, and while the panel is scrolled to the bottom it follows new lines, like the terminal.
+Switching to `inventory`, `mobs`, `stats`, `spells` or `recipes` scrolls to the top, and the panel stays where it is as their content changes, so the equipment stays visible above a long inventory. In the other modes, switching scrolls to the bottom, and while the panel is scrolled to the bottom it follows new lines, like the terminal.
 
 ## Auth
 

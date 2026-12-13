@@ -60,6 +60,7 @@ Expectations check the output of the latest **step**. Each `client.do`, `game.ti
 | `client.lastSheet` | The last character sheet the server sent in a heartbeat. |
 | `client.lastStatus` | The last status (HP, MP and condition names) the server sent in a heartbeat. Every update sends one. |
 | `client.lastInventory` | The last inventory the server sent in a heartbeat. The server only sends it when the inventory changes, on the next update. |
+| `client.lastRecipes` | The names of the known recipes the server last sent in a heartbeat. The server only sends them when they change, on the next update. |
 
 Messages are stored with text tags removed (`<y>Hero</y>` becomes `Hero`), so assertions match what the player reads. Only the single-letter color tags (`w`, `r`, `g`, `b`, `y`, `p`) and the dialog tag (`d`), from `frontend/src/game/text_color.ts`, are removed, so other text in angle brackets, such as `<target>` in usage messages, is kept. When an expectation fails, the test prints the client's whole transcript and marks where the latest step starts and where the next positive expectation starts searching.
 
@@ -94,6 +95,7 @@ Keep fixtures minimal and name their contents for what the test needs (e.g. a "T
 | `levels` | Two rooms. "Study" (the start, a safe zone) holds an Iron Mace and a Healing Draught, each with `required_level = 2`, and a Scroll and a Spellbook of Mend. "Pit" (north) spawns a neutral 1 HP "Pinata" worth 800 experience, enough for level 2 but not 3. Adds the Mend spell (Druidry, `required_level = 2`). |
 | `item_reach` | Two rooms. "Workshop" (the start) has 5 Whetstones (a consumable that targets any item and always works) and an Iron Sword on its floor, and a "Tool Chest" holding an Iron Axe. "Hallway" (north of the Workshop) is empty. |
 | `wandering` | Three rooms in a line going east: "Room 1" (the start), "Room 2" and "Room 3". Rooms 1 and 2 are in zone "A" and Room 3 is in zone "B". Room 2 spawns a neutral, wandering "Wolf" (30 HP, 1 damage, 100 accuracy), which can only walk between Rooms 1 and 2. |
+| `crafting` | Two rooms. "Workshop" (the start, a safe zone) has 5 Herbs, 2 Water Flasks, 4 Iron Ingots, an Alchemy Manual (teaches the Healing Salve, Iron Sword and Anvil recipes), a Torn Page (teaches Healing Salve) and an Advanced Tome (teaches Greater Salve). "Yard" (north) is not a safe zone. Recipes, all needing Alchemy: Healing Salve (2 Herb and 1 Water Flask make 2 stacking Healing Salves), Iron Sword (2 Iron Ingots make a non-stacking Iron Sword), Anvil (1 Iron Ingot makes a size 60 Anvil) and Greater Salve (`required_level = 2`). Adds the "Alchemist" class (Alchemy). |
 
 ## Determinism
 

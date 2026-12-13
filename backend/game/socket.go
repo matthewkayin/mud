@@ -113,4 +113,6 @@ type SocketMessage struct {
 	RoomMobs []SocketRoomMob `json:"mobs,omitempty"`
 	Sheet *SocketCharacterSheet `json:"sheet,omitempty"`
 	Spells *SocketSpells `json:"spells,omitempty"`
+	// A pointer, so that a character with no recipes is sent [] rather than leaving the field out
+	Recipes *[]string `json:"recipes,omitempty"`
 }

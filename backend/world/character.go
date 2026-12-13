@@ -27,6 +27,8 @@ type Character struct {
 	SpellsKnown []*Spell
 	SpellsPrepared []*Spell
 
+	RecipesKnown []*Recipe
+
 	RoomsDiscovered []byte
 
 	Wimpy int32
@@ -408,6 +410,74 @@ func (character *Character) HasKnownSpell(spell *Spell) bool {
 
 func (character *Character) HasPreparedSpell(spell *Spell) bool {
 	return slices.Index(character.SpellsPrepared, spell) != -1
+}
+
+func (character *Character) LearnSpell(world *World, spell *Spell) bool {
+	// Check skill
+	if !character.Skills().Has(spell.RequiredSkill) {
+		world.MessagePlayer(character.PlayerKey, fmt.Sprintf("You need the %s skill to learn <g>%s</g>.", spell.RequiredSkill.String(), spell.Name))
+		return false
+	}
+
+	// Check level
+	if character.Level < spell.RequiredLevel {
+		world.MessagePlayer(character.PlayerKey, fmt.Sprintf("You must be level %d to learn <g>%s</g>.", spell.RequiredLevel, spell.Name))
+		return false
+	}
+
+	// Check for already-known spell
+	if character.HasKnownSpell(spell) {
+		world.MessagePlayer(character.PlayerKey, fmt.Sprintf("You already know <g>%s</g>.", spell.Name))
+		return false
+	}
+
+	// Check that they are in a safe zone
+	room := &world.Rooms[character.Room]
+	if !room.IsSafeZone() {
+		world.MessagePlayer(character.PlayerKey, "You must be in a safe zone to learn spells.")
+		return false
+	}
+
+	character.SpellsKnown = append(character.SpellsKnown, spell)
+	world.MessagePlayer(character.PlayerKey, fmt.Sprintf("You learned <g>%s</g>!", spell.Name))
+	return true
+}
+
+// RECIPES
+
+func (character *Character) HasKnownRecipe(recipe *Recipe) bool {
+	return slices.Index(character.RecipesKnown, recipe) != -1
+}
+
+func (character *Character) LearnRecipe(world *World, recipe *Recipe) bool {
+	// Check skill
+	if !character.Skills().Has(recipe.RequiredSkill) {
+		world.MessagePlayer(character.PlayerKey, fmt.Sprintf("You need the %s skill to learn <g>%s</g>.", recipe.RequiredSkill.String(), recipe.Name))
+		return false
+	}
+
+	// Check level
+	if character.Level < recipe.RequiredLevel {
+		world.MessagePlayer(character.PlayerKey, fmt.Sprintf("You must be level %d to learn <g>%s</g>.", recipe.RequiredLevel, recipe.Name))
+		return false
+	}
+
+	// Check for already-known recipe
+	if character.HasKnownRecipe(recipe) {
+		world.MessagePlayer(character.PlayerKey, fmt.Sprintf("You already know <g>%s</g>.", recipe.Name))
+		return false
+	}
+
+	// Check that they are in a safe zone
+	room := &world.Rooms[character.Room]
+	if !room.IsSafeZone() {
+		world.MessagePlayer(character.PlayerKey, "You must be in a safe zone to learn recipes.")
+		return false
+	}
+
+	character.RecipesKnown = append(character.RecipesKnown, recipe)
+	world.MessagePlayer(character.PlayerKey, fmt.Sprintf("You learned <g>%s</g>!", recipe.Name))
+	return true
 }
 
 // WIMPY

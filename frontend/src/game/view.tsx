@@ -6,7 +6,7 @@ import { formatEquipmentTable } from './equipment_table';
 import { formatMobTable } from './mob_table';
 import { formatCharacterSheet } from './character_sheet';
 import { formatSpellTables } from './spell_table';
-import { VIEW_WIDTH, formatViewHeader } from './view_format';
+import { VIEW_WIDTH, formatListTable, formatViewHeader } from './view_format';
 import { type EquipmentSlot, type Inventory, type RoomMob, type CharacterSheet, type Spells } from './socket_message';
 
 const VIEW_TITLES: Record<ViewMode, string> = {
@@ -16,6 +16,7 @@ const VIEW_TITLES: Record<ViewMode, string> = {
   mobs: 'Mobs',
   stats: 'Stats',
   spells: 'Spells',
+  recipes: 'Recipes',
 };
 
 const VIEW_HELP_LINES = [
@@ -28,6 +29,7 @@ const VIEW_HELP_LINES = [
   "  mobs      - the mobs in your room, their condition and who they are targeting",
   "  stats     - your character sheet",
   "  spells    - your prepared and known spells",
+  "  recipes   - the crafting recipes you know",
   "\n",
   "You can also use 'view equipment' and 'view inv' to access the 'inventory' mode.",
 ];
@@ -41,9 +43,10 @@ type ViewProps = {
   roomMobs: RoomMob[] | null;
   characterSheet: CharacterSheet | null;
   spells: Spells | null;
+  recipes: string[] | null;
 };
 
-export const View = ({ mode, isInWorld, chatLines, inventory, equipment, roomMobs, characterSheet, spells }: ViewProps) => {
+export const View = ({ mode, isInWorld, chatLines, inventory, equipment, roomMobs, characterSheet, spells, recipes }: ViewProps) => {
   // A ref rather than state, since changing it never needs a re-render
   const shouldScrollToBottomRef = useRef(true);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -62,10 +65,12 @@ export const View = ({ mode, isInWorld, chatLines, inventory, equipment, roomMob
     lines = formatCharacterSheet(characterSheet);
   } else if (mode === 'spells' && spells !== null) {
     lines = formatSpellTables(spells);
+  } else if (mode === 'recipes' && recipes !== null) {
+    lines = formatListTable('Known Recipes', recipes);
   }
 
   // Tables and the character sheet include their own header
-  const isTable = mode === 'inventory' || mode === 'mobs' || mode === 'stats' || mode === 'spells';
+  const isTable = mode === 'inventory' || mode === 'mobs' || mode === 'stats' || mode === 'spells' || mode === 'recipes';
 
   // Start the tables and the character sheet scrolled to the top, so the first rows (such as the equipment) stay visible, and every other mode scrolled to the bottom
   useEffect(() => {
@@ -87,7 +92,7 @@ export const View = ({ mode, isInWorld, chatLines, inventory, equipment, roomMob
     if (shouldScrollToBottomRef.current) {
       container.scrollTop = container.scrollHeight;
     }
-  }, [mode, isTable, isInWorld, chatLines, inventory, equipment, roomMobs, characterSheet, spells]);
+  }, [mode, isTable, isInWorld, chatLines, inventory, equipment, roomMobs, characterSheet, spells, recipes]);
 
   const onScroll = (event: React.UIEvent<HTMLDivElement>) => {
     const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;

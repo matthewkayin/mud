@@ -341,6 +341,34 @@ function world.player_get_race(player) end
 ---@param amount integer
 function world.player_grant_experience(handle, amount) end
 
+--- Returns true if the player knows the specified recipe
+---
+---@param player MobHandle
+---@param recipe string
+---@return bool
+function world.player_knows_recipe(player, recipe) end
+
+--- Returns true if the player knows the specified spell
+---
+---@param player MobHandle
+---@param spell string
+---@return bool
+function world.player_knows_spell(player, spell) end
+
+--- Teaches the player the specified recipe. Returns true if the teaching was successful
+---
+---@param player MobHandle
+---@param recipe string
+---@return bool
+function world.player_learn_recipe(player, recipe) end
+
+--- Teaches the player the specified spell. Returns true if the teaching was successful
+---
+---@param player MobHandle
+---@param spell string
+---@return bool
+function world.player_learn_spell(player, spell) end
+
 --- Sets the player's job. You must use the job's lowercase name in order for this function to work.
 ---
 ---@param player MobHandle

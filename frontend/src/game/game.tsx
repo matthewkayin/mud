@@ -45,6 +45,7 @@ export function GamePage() {
   const [roomMobs, setRoomMobs] = useState<RoomMob[] | null>(null);
   const [characterSheet, setCharacterSheet] = useState<CharacterSheet | null>(null);
   const [spells, setSpells] = useState<Spells | null>(null);
+  const [recipes, setRecipes] = useState<string[] | null>(null);
 
   // The player is in the world while the server is sending them a status
   const isInWorld = playerStatus !== null;
@@ -144,7 +145,7 @@ export function GamePage() {
       } else if (socketMessage.message === null) {
         // If we receive no status and message is null, then this is a status-less heartbeat,
         // which means the player is receiving a heartbeat but they aren't in game, so clear
-        // their status, minimap, inventory, equipment, room mobs, character sheet and spells
+        // their status, minimap, inventory, equipment, room mobs, character sheet, spells and recipes
         setPlayerStatus(null);
         setMinimap(null);
         setInventory(null);
@@ -152,6 +153,7 @@ export function GamePage() {
         setRoomMobs(null);
         setCharacterSheet(null);
         setSpells(null);
+        setRecipes(null);
       }
 
       // Get minimap from socketMessage
@@ -177,6 +179,10 @@ export function GamePage() {
       // The server only sends the spells when they change
       if (socketMessage.spells) {
         setSpells(socketMessage.spells);
+      }
+      // The server only sends the recipes when they change
+      if (socketMessage.recipes) {
+        setRecipes(socketMessage.recipes);
       }
     };
 
@@ -253,6 +259,7 @@ export function GamePage() {
           roomMobs={roomMobs}
           characterSheet={characterSheet}
           spells={spells}
+          recipes={recipes}
         />
       </div>
     </article>

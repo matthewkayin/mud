@@ -15,7 +15,7 @@ var MENU_WORLD_TOPICS_SPELLS = map[string]MenuHelpTopic {
 			"If your character is skilled in a school of magic, then you can cast spells associated with that school. Each school of magic has a skill associated with it, such as 'Druidry' or 'Evocation'.",
 			"In order to cast a spell, you must first prepare it using the 'prepare' command. You can only prepare spells that you know, and the number of spells you can prepare at one time is limited by your spell slots.",
 			"If you have used up all your spells slots and want to prepare a different spell, you must first forget one of the spells that you have prepared using the 'forget' command. Forgetting a spell does not mean the spell is permanently lost to you; it will still be available in your known spells list, but you will have to re-prepare it to use it again. The number of spells slots you have depends on your Intelligence. Smarter characters can remember more spells at once.",
-			"To learn a new spell, you must find the a spellbook that will teach it to you. Then simply 'use' the spellbook, and the spell will be added to your known spells list.",
+			"To learn a new spell, you must find a book or a trainer that will teach it to you. Then simply 'use' the spellbook, and the spell will be added to your known spells list.",
 			"You can use the 'study' command to see a description of a spell you know.",
 			"\n",
 			"=== Casting Spells ===",

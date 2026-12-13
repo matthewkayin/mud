@@ -1,6 +1,9 @@
 package world
 
-import "mud/util"
+import (
+	"mud/util"
+	"slices"
+)
 
 const INVENTORY_CAPACITY_PLAYER int32 = 100
 const INVENTORY_CAPACITY_UNLIMITED int32 = -1
@@ -72,6 +75,27 @@ func (inventory *Inventory) AmountOf(itemType *ItemType) int32 {
 	return amount
 }
 
+func (inventory *Inventory) CountOfRecipeItems(recipeItems []RecipeItem) int32 {
+	counts := make([]int32, len(recipeItems))
+
+	// Count up the total held of each item
+	for itemIndex := range len(inventory.Items) {
+		for recipeIndex := range len(recipeItems) {
+			if inventory.Items[itemIndex].ItemType == recipeItems[recipeIndex].ItemType {
+				counts[recipeIndex] += inventory.Items[itemIndex].Amount
+			}
+		}
+	}
+
+	// Divide each total by the amount needed per craft
+	for recipeIndex := range len(recipeItems) {
+		counts[recipeIndex] /= recipeItems[recipeIndex].Amount
+	}
+
+	// The min of all the counts is the number of recipes we can make with this inventory
+	return slices.Min(counts)
+}
+
 // Returns the index that the item was added at
 func (inventory *Inventory) AddItem(item Item) int {
 	// First, try to stack on top of an existing item
@@ -120,4 +144,26 @@ func (inventory *Inventory) RemoveItems(world *World, index int, amount int32) I
 	}
 
 	return removedItem
+}
+
+func (inventory *Inventory) RemoveRecipeItems(recipeItems []RecipeItem, amount int32) {
+	for recipeIndex := range len(recipeItems) {
+		itemType := recipeItems[recipeIndex].ItemType
+		amountToRemove := recipeItems[recipeIndex].Amount * amount
+
+		for amountToRemove > 0 {
+			index, _ := inventory.FindItemWithType(itemType)
+			if itemType.CanStack() {
+				item := &inventory.Items[index]
+				item.Amount -= amountToRemove
+				amountToRemove = 0
+				if item.Amount <= 0 {
+					inventory.Items = util.RemoveAtUnordered(inventory.Items, index)
+				}
+			} else {
+				inventory.Items = util.RemoveAtUnordered(inventory.Items, index)
+				amountToRemove--
+			}
+		}
+	}
 }
