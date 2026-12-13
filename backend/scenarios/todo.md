@@ -6,21 +6,6 @@ Fixture notes say what each scenario needs that the `arena` world doesn't have. 
 classes and spells in `testdata/base/` for free). Remove an
 entry once its scenario exists.
 
-## Replacing unit tests
-
-Each of these replaces tests that build `world` internals by hand. Write the scenario, check that it catches the same
-bug, then delete the old test.
-
-Item reach. Replaces `world/item_target_test.go`:
-
-- [ ] **Items in a room can only be reached from that room.** See an item on the floor and in an opened chest, walk
-  away, then `look at <item> in room` and `take <item> from <chest>` fail. Walk back and both work.
-  (`TestFindTargetItem`)
-- [ ] **Equipped items can be found.** `equip` an item, then `look at <item> in <slot>` (e.g. `in accessory`) describes it,
-  and `use` on an equipped item that has an `on_use` works. (`TestCharacterFindItemChecksEquipmentId`)
-
-*Fixture:* a chest in the arena with an item, a second room, and an equippable item.
-
 ## Missing coverage
 
 ### Characters and persistence
