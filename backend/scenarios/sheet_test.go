@@ -8,7 +8,9 @@ import (
 )
 
 // The Weapon Rack in testdata/sheet holds an Iron Sword (damage 5, penetration 1), a Dagger (damage 3, penetration 2)
-// and a Greatsword (two-handed, damage 9, penetration 3). A human warrior has 10 STR, which gives a Damage stat of 5.
+// and a Greatsword (two-handed, damage 9, penetration 3). A human warrior has 10 STR (a Damage stat of 5) and 4 AGI.
+// A human priest has 8 STR. Weapons deal damage * STR / 10. The off hand loses (1 - AGI / 29) * 50% of that,
+// where 29 is a base 10 AGI at level 20.
 // It also holds Apprenticeship Papers, which make the user a Blacksmith when used.
 
 // Fails unless the latest character sheet's weapons are exactly expected
@@ -47,21 +49,21 @@ func TestSheetWeapons(test *testing.T) {
 	player.do("take all from weapon rack")
 	player.expectSaw("You took")
 
-	// A main hand weapon adds the Damage stat to its damage
+	// 5 * 10 / 10
 	player.do("equip iron sword in main hand")
 	player.expectSaw("You equipped Iron Sword")
 	testGame.tick(1)
 	expectSheetWeapons(test, player, []game.SocketSheetWeapon {
-		{ Slot: "Main Hand", Name: "Iron Sword", Damage: 10, Penetration: 1, AttacksPerRound: 1 },
+		{ Slot: "Main Hand", Name: "Iron Sword", Damage: 5, Penetration: 1, AttacksPerRound: 1 },
 	})
 
-	// An off hand weapon deals half of its damage plus the Damage stat
+	// 3 * 10 / 10 * (1 - (1 - 4 / 29) * 0.5) = 1.7
 	player.do("equip dagger in off hand")
 	player.expectSaw("You equipped Dagger")
 	testGame.tick(1)
 	expectSheetWeapons(test, player, []game.SocketSheetWeapon {
-		{ Slot: "Main Hand", Name: "Iron Sword", Damage: 10, Penetration: 1, AttacksPerRound: 1 },
-		{ Slot: "Off Hand", Name: "Dagger", Damage: 4, Penetration: 2, AttacksPerRound: 1 },
+		{ Slot: "Main Hand", Name: "Iron Sword", Damage: 5, Penetration: 1, AttacksPerRound: 1 },
+		{ Slot: "Off Hand", Name: "Dagger", Damage: 1, Penetration: 2, AttacksPerRound: 1 },
 	})
 
 	// A two-handed weapon is the only weapon
@@ -71,7 +73,26 @@ func TestSheetWeapons(test *testing.T) {
 	player.expectSaw("You equipped Greatsword")
 	testGame.tick(1)
 	expectSheetWeapons(test, player, []game.SocketSheetWeapon {
-		{ Slot: "Both Hands", Name: "Greatsword", Damage: 14, Penetration: 3, AttacksPerRound: 1 },
+		{ Slot: "Both Hands", Name: "Greatsword", Damage: 9, Penetration: 3, AttacksPerRound: 1 },
+	})
+}
+
+func TestSheetWeaponsScaleWithStrength(test *testing.T) {
+	testGame := newTestGame(test, "testdata/sheet", 1)
+	player := testGame.connect("player")
+	player.createCharacter("Healer", "human", "priest")
+	player.login("Healer")
+	testGame.tick(1)
+
+	player.do("take all from weapon rack")
+	player.expectSaw("You took")
+
+	// 3 * 8 / 10 = 2.4
+	player.do("equip dagger in main hand")
+	player.expectSaw("You equipped Dagger")
+	testGame.tick(1)
+	expectSheetWeapons(test, player, []game.SocketSheetWeapon {
+		{ Slot: "Main Hand", Name: "Dagger", Damage: 2, Penetration: 2, AttacksPerRound: 1 },
 	})
 }
 

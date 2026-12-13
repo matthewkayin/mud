@@ -174,6 +174,8 @@ type ItemDataEquipment struct {
 	// Weapon-only stats
 	damage int32
 	penetration int32
+	// Percent of extra damage on a crit: 0 is none, 100 is double
+	criticalMultiplier int32
 
 	stats StatBlock
 	immunities []*ConditionType

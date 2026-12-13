@@ -15,7 +15,6 @@ class.attributes = {
 class.skills = {
     world.Skill.LIGHT_ARMOR,
     world.Skill.SWORDS,
-    world.Skill.HAMMERS,
     world.Skill.BOWS,
     world.Skill.SNEAK,
     world.Skill.SECURITY,
