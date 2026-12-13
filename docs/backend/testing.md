@@ -55,6 +55,7 @@ Expectations check the output of the latest **step**. Each `client.do`, `game.ti
 | `client.expectNotSawAttack(attacker, defender)` | Like `expectNotSaw`, for any attack by `attacker` on `defender`. |
 | `client.tickUntilSawAttack(attacker, defender, maxTicks)`, `client.tickUntilSawHit(attacker, defender, maxTicks)` | Like `tickUntilSaw`, for an attack or a hit. |
 | `game.pushCheckResult(checkType, result)` | Forces the world's next check of `checkType` (a `world.CheckType`) to pass or fail instead of rolling. See [Determinism](#determinism). |
+| `game.expectNotChecked(checkType)` | Fails if the latest step made any check of `checkType`, forced or not (counted with `World.CheckCount`). Use it when a scenario must not roll a check at all, since an unforced roll can pass by chance. |
 | `client.createCharacter(name, race, class)`, `client.login(name)` | Go through character creation and login. |
 | `client.lastSheet` | The last character sheet the server sent in a heartbeat. |
 | `client.lastStatus` | The last status (HP, MP and condition names) the server sent in a heartbeat. Every update sends one. |
@@ -91,11 +92,7 @@ Keep fixtures minimal and name their contents for what the test needs (e.g. a "T
 | `concentration` | Three rooms. "Armory" (the start, a safe zone) holds a Longbow, an Iron Sword, a Spellbook of Firebolt and a Spellbook of Lightning (Evocation, cast time 3, so it charges for two turns). "Range" (east) spawns a neutral "Training Dummy" and "Gauntlet" (north) a hostile "Fast Dummy" (initiative 100). Both have 1000 HP, 100 accuracy and 1 damage. Adds the "Ranger" (Bows, Sneak) and "Mage" (Evocation) classes. |
 | `give` | Two rooms. "Plaza" (the start room) spawns a neutral "Training Dummy" (1000 HP, 1 damage, no loot), and its loot is 100 Gold, an Iron Sword (doesn't stack), two Anvils (size 60, so a player's inventory only fits one) and 50 Health Potions (size 1, stack). "Alley" (north of the Plaza) is empty. Used by the give and inventory transfer scenarios. |
 | `levels` | Two rooms. "Study" (the start, a safe zone) holds an Iron Mace and a Healing Draught, each with `required_level = 2`, and a Scroll and a Spellbook of Mend. "Pit" (north) spawns a neutral 1 HP "Pinata" worth 800 experience, enough for level 2 but not 3. Adds the Mend spell (Druidry, `required_level = 2`). |
-<<<<<<< Updated upstream
-=======
 | `item_reach` | Two rooms. "Workshop" (the start) has 5 Whetstones (a consumable that targets any item and always works) and an Iron Sword on its floor, and a "Tool Chest" holding an Iron Axe. "Hallway" (north of the Workshop) is empty. |
-| `movement` | Two empty rooms: "South Room" (the start) and "North Room" (north of it). |
->>>>>>> Stashed changes
 | `wandering` | Three rooms in a line going east: "Room 1" (the start), "Room 2" and "Room 3". Rooms 1 and 2 are in zone "A" and Room 3 is in zone "B". Room 2 spawns a neutral, wandering "Wolf" (30 HP, 1 damage, 100 accuracy), which can only walk between Rooms 1 and 2. |
 
 ## Determinism

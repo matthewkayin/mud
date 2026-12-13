@@ -62,9 +62,9 @@ Some actions charge before they go off. `Mob.chargeTimer` is the number of the m
 
 Melee attacks, item uses (scrolls included) and taunts don't set the timer, so it stays at 0.
 
-A mob is concentrating (`Mob.isConcentrating`) while `chargeTimer` is above 0. That is from the moment the action starts until the turn it goes off, including before the mob's first turn. When a concentrating mob takes damage (`Mob.damage`, from an attack or `mob_magic_damage`), it rolls a `CHECK_CONCENTRATION` check (`rollConcentration` in `backend/world/mob_checks.go`), a contested chance of its `STAT_FOCUS` against half the damage. Because an instant spell's timer is 1 until the caster's turn, damage that lands before that turn also rolls. On a failure the room hears "X lost their concentration!", before the hit is announced, and:
+A mob is concentrating (`Mob.isConcentrating`) while `chargeTimer` is above 0 and the action is no longer pending (`HasPendingAction` is false). That is from the mob's first charging turn until the turn the action goes off. A queued action hasn't started until the mob's turn, so damage that lands before that turn never rolls. An instant spell goes off on that first turn, so it is never interrupted. A spell with a cast time of 2 rolls for damage after its charging turn: later in the same round if the caster acted first, or in the next round before the caster's turn otherwise. When a concentrating mob takes damage (`Mob.damage`, from an attack or `mob_magic_damage`), it rolls a `CHECK_CONCENTRATION` check (`rollConcentration` in `backend/world/mob_checks.go`), a contested chance of its `STAT_FOCUS` against half the damage. On a failure the room hears "X lost their concentration!", before the hit is announced, and:
 
-- A bow's timer goes back to `MOB_BOW_CHARGE_DURATION`. The mob keeps attacking, so no cancellation is announced. If the failure comes before the mob's turn in a round, it takes aim again on that turn and fires on the next.
+- A bow's timer goes back to `MOB_BOW_CHARGE_DURATION`. The mob keeps attacking, so no cancellation is announced. The aim stays started, so it can be broken again. If the failure comes before the mob's turn in a round, it takes aim again on that turn and fires on the next.
 - A spell is dropped silently with `SetModeIdle`.
 
 

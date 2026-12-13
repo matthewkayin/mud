@@ -21,6 +21,8 @@ type testGame struct {
 	gamestate *game.GameState
 	world *world.World
 	clients []*testClient
+	// How many checks of each type the world had made when the latest step started
+	stepCheckCounts [world.CHECK_TYPE_COUNT]int
 }
 
 // A connected player in a scenario test. It records every message the server sends it, with color tags removed
@@ -199,6 +201,25 @@ func (testgame *testGame) beginStep() {
 		client.stepStart = len(client.messages)
 		client.cursor = client.stepStart
 	}
+	for checkType := range world.CHECK_TYPE_COUNT {
+		testgame.stepCheckCounts[checkType] = testgame.world.CheckCount(checkType)
+	}
+}
+
+// Fails if the latest step made any check of checkType, forced or not
+func (testgame *testGame) expectNotChecked(checkType world.CheckType) {
+	testgame.t.Helper()
+
+	count := testgame.world.CheckCount(checkType) - testgame.stepCheckCounts[checkType]
+	if count == 0 {
+		return
+	}
+
+	var transcripts strings.Builder
+	for _, client := range testgame.clients {
+		transcripts.WriteString(client.transcript())
+	}
+	testgame.t.Fatalf("Expected the step to make no %s check, but it made %d.\n%s", checkType.String(), count, transcripts.String())
 }
 
 // Runs one game update without starting a new step

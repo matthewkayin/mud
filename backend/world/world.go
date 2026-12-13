@@ -24,6 +24,8 @@ type World struct {
 	Random *rand.Rand
 	// Results that tests forced for the next pass/fail checks of each type, used in order by rollCheck
 	forcedCheckResults [CHECK_TYPE_COUNT][]bool
+	// How many checks of each type rollCheck has made, forced or not, so tests can tell whether a check happened
+	checkCounts [CHECK_TYPE_COUNT]int
 
 	dataFolder fs.FS
 	// Where scripts that call print write to
