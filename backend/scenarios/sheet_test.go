@@ -43,7 +43,7 @@ func TestSheetWeapons(test *testing.T) {
 
 	// Unarmed attacks deal the Damage stat
 	expectSheetWeapons(test, player, []game.SocketSheetWeapon {
-		{ Slot: "Unarmed", Damage: 5, Penetration: 0, AttacksPerRound: 1 },
+		{ Slot: "Unarmed", Damage: 5, Penetration: 0, CriticalModifier: "1.0", AttacksPerRound: 1 },
 	})
 
 	player.do("take all from weapon rack")
@@ -54,7 +54,7 @@ func TestSheetWeapons(test *testing.T) {
 	player.expectSaw("You equipped Iron Sword")
 	testGame.tick(1)
 	expectSheetWeapons(test, player, []game.SocketSheetWeapon {
-		{ Slot: "Main Hand", Name: "Iron Sword", Damage: 5, Penetration: 1, AttacksPerRound: 1 },
+		{ Slot: "Main Hand", Name: "Iron Sword", Damage: 5, Penetration: 1, CriticalModifier: "1.0", AttacksPerRound: 1 },
 	})
 
 	// 3 * 10 / 10 * (1 - (1 - 4 / 29) * 0.5) = 1.7
@@ -62,8 +62,8 @@ func TestSheetWeapons(test *testing.T) {
 	player.expectSaw("You equipped Dagger")
 	testGame.tick(1)
 	expectSheetWeapons(test, player, []game.SocketSheetWeapon {
-		{ Slot: "Main Hand", Name: "Iron Sword", Damage: 5, Penetration: 1, AttacksPerRound: 1 },
-		{ Slot: "Off Hand", Name: "Dagger", Damage: 1, Penetration: 2, AttacksPerRound: 1 },
+		{ Slot: "Main Hand", Name: "Iron Sword", Damage: 5, Penetration: 1, CriticalModifier: "1.0", AttacksPerRound: 1 },
+		{ Slot: "Off Hand", Name: "Dagger", Damage: 1, Penetration: 2, CriticalModifier: "1.0", AttacksPerRound: 1 },
 	})
 
 	// A two-handed weapon is the only weapon
@@ -73,7 +73,7 @@ func TestSheetWeapons(test *testing.T) {
 	player.expectSaw("You equipped Greatsword")
 	testGame.tick(1)
 	expectSheetWeapons(test, player, []game.SocketSheetWeapon {
-		{ Slot: "Both Hands", Name: "Greatsword", Damage: 9, Penetration: 3, AttacksPerRound: 1 },
+		{ Slot: "Both Hands", Name: "Greatsword", Damage: 9, Penetration: 3, CriticalModifier: "1.0", AttacksPerRound: 1 },
 	})
 }
 
@@ -92,7 +92,7 @@ func TestSheetWeaponsScaleWithStrength(test *testing.T) {
 	player.expectSaw("You equipped Dagger")
 	testGame.tick(1)
 	expectSheetWeapons(test, player, []game.SocketSheetWeapon {
-		{ Slot: "Main Hand", Name: "Dagger", Damage: 2, Penetration: 2, AttacksPerRound: 1 },
+		{ Slot: "Main Hand", Name: "Dagger", Damage: 2, Penetration: 2, CriticalModifier: "1.0", AttacksPerRound: 1 },
 	})
 }
 

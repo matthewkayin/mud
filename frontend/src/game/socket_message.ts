@@ -44,12 +44,14 @@ export type SheetValue = {
 
 // A weapon the character attacks with, with the damage and penetration of each of its attacks
 // slot is 'Main Hand', 'Off Hand', 'Both Hands' for a two-handed weapon, or 'Unarmed', when name is empty
+// criticalModifier is the crit damage multiplier as text, such as '1.2'
 // attacks is how many attacks the weapon makes each round
 export type SheetWeapon = {
   slot: string;
   name: string;
   damage: number;
   penetration: number;
+  criticalModifier: string;
   attacks: number;
 };
 

@@ -45,9 +45,9 @@ const formatStatLines = (stats: SheetValue[]): string[] => {
   return lines;
 };
 
-// A weapon's damage and penetration, and its attacks per round when it makes more than one
+// A weapon's damage, penetration and critical modifier, and its attacks per round when it makes more than one
 const formatWeaponNumbers = (weapon: SheetWeapon): string => {
-  const numbers = [`Damage ${weapon.damage}`, `Penetration ${weapon.penetration}`];
+  const numbers = [`Damage ${weapon.damage}`, `Penetration ${weapon.penetration}`, `Critical Modifier ${weapon.criticalModifier}`];
   if (weapon.attacks > 1) {
     numbers.push(`Attacks ${weapon.attacks}`);
   }

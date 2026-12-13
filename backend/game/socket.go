@@ -68,12 +68,14 @@ type SocketSheetValue struct {
 
 // A weapon on the character sheet, with the damage and penetration of each of its attacks
 // Slot is "Main Hand", "Off Hand", "Both Hands" for a two-handed weapon, or "Unarmed", when Name is empty
+// CriticalModifier is the crit damage multiplier as text, such as "1.2" (see world.CriticalModifierString)
 // AttacksPerRound is how many attacks the weapon makes each round
 type SocketSheetWeapon struct {
 	Slot string `json:"slot"`
 	Name string `json:"name"`
 	Damage int32 `json:"damage"`
 	Penetration int32 `json:"penetration"`
+	CriticalModifier string `json:"criticalModifier"`
 	AttacksPerRound int32 `json:"attacks"`
 }
 

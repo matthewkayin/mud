@@ -79,7 +79,7 @@ Weapon and armor kinds have durability and need these fields:
 
 Kinds with a required skill (all weapons, `SHIELD`, `LIGHT_ARMOR` and `HEAVY_ARMOR`) also need `skill_requirement`: an integer, not negative, giving the rank a character needs in the required skill to equip the item. `CLOTHING` and `ACCESSORY` don't have it.
 
-Weapon kinds also need `damage` and `penetration`, both integers and not negative. They can also set `critical_multiplier`, the percent of extra damage on a critical hit (0 is none, 100 is double, 200 is triple). It defaults to 0 and can't be negative.
+Weapon kinds also need `damage` and `penetration`, both integers and not negative. They can also set `critical_multiplier`, the percent of extra damage on a critical hit (0 is none, 100 is double, 200 is triple). It defaults to 0 and can't be negative. Players see it as "Critical Modifier", the multiplier rounded down to one decimal (`CriticalModifierString`: 0 is 1.0, 21 is 1.2, 100 is 2.0), in the item's description and the character sheet.
 
 Armor kinds also need `deflection`, `deflection_bonus` and `resistance` (integers, not negative), plus `evade_modifier`, `sneak_modifier` and `initiative_modifier` (integers). A character's stats add these up over every equipped item with armor data (see [stats.md](stats.md)).
 Weapon and armor kinds can also have `immunities`: an optional array of condition names from `conditions/`, such as `{ "Poison" }`. An unknown name is a load error. While the item is equipped, its wearer is immune to those conditions (see [Condition immunities](#condition-immunities)).
