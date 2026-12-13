@@ -407,6 +407,12 @@ func (mob *Mob) Walk(world *World, direction Direction) bool {
 	// Move into new room
 	mob.Room = newRoomIndex
 	newRoom := &world.Rooms[newRoomIndex]
+
+	// Narrate entrance before adding the mob to the room, so that only the mobs already there are told about it
+	if !mob.CheckFlag(MOB_FLAG_HIDDEN) {
+		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> entered the room.", mob.Name))
+	}
+
 	newRoom.AddOccupant(mob.Handle)
 
 	// If player, discover room and set CameFrom
@@ -416,10 +422,7 @@ func (mob *Mob) Walk(world *World, direction Direction) bool {
 		mob.Character.CameFrom = direction.Opposite()
 	}
 
-	// Narrate entrance
-	if !mob.CheckFlag(MOB_FLAG_HIDDEN) {
-		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> entered the room.", mob.Name))
-	} else {
+	if mob.CheckFlag(MOB_FLAG_HIDDEN) {
 		// If mob is hidden, check stealth against the mobs in the new room
 		hidden := mob.hide(world)
 		if !hidden {

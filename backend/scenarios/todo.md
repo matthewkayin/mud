@@ -70,9 +70,9 @@ entry once its scenario exists.
 
 ### Movement and world
 
-- [ ] **Walking between rooms.** Walking into a wall says there's no exit. Moving prints the new room. Other players
-  see "left the room" and "entered the room". The minimap marks the new room as discovered and remembers it after
-  logging in again.
+- [ ] **Walking between rooms.** Walking into a wall says there's no exit. Other players see "left the room". The
+  minimap marks the new room as discovered and remembers it after logging in again. Add these to `movement_test.go`,
+  which already covers "entered the room" and the mover's own narration.
 - [ ] **Room details and interactions.** `look at <detail>` prints the room's detail text, and a room interaction
   (e.g. `touch`) runs its Lua function.
 
