@@ -297,8 +297,8 @@ func (character *Character) EquipFromInventory(world *World, itemIndex int, slot
 	}
 
 	// Check level requirement
-	if character.Level < item.RequiredLevel {
-		return item, nil, fmt.Errorf("You must be level %d to equip %s.", item.RequiredLevel, item.NameWithCondition())
+	if character.Level < item.LevelRequirement() {
+		return item, nil, fmt.Errorf("You must be level %d to equip %s.", item.LevelRequirement(), item.NameWithCondition())
 	}
 
 	// Check that the displaced items will fit in the inventory once this item is removed from it

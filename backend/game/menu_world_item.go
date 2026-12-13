@@ -302,8 +302,8 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 					consumableData := item.Data.(world.ItemDataConsumable)
 
 					// Check level
-					if player.character.Level < item.RequiredLevel {
-						player.send(fmt.Sprintf("You must be level %d to use <g>%s</g>.", item.RequiredLevel, item.Name))
+					if player.character.Level < item.LevelRequirement() {
+						player.send(fmt.Sprintf("You must be level %d to use <g>%s</g>.", item.LevelRequirement(), item.Name))
 						return true
 					}
 
@@ -327,12 +327,12 @@ var MENU_WORLD_ENTRIES_ITEM = map[string]MenuEntry {
 				}
 
 				case world.ITEM_KIND_SPELL_SCROLL: {
-					// Anyone can use a scroll, so there are no skill, prepared spell, or mana checks
+					// Any class can use a scroll, so there are no skill, prepared spell, or mana checks
 					spell := item.Data.(world.ItemDataSpellScroll).Spell
 
-					// But the scroll itself can require a level
-					if player.character.Level < item.RequiredLevel {
-						player.send(fmt.Sprintf("You must be level %d to use <g>%s</g>.", item.RequiredLevel, item.Name))
+					// But the spell still has a level requirement
+					if player.character.Level < spell.RequiredLevel {
+						player.send(fmt.Sprintf("You must be level %d to use <g>%s</g>.", spell.RequiredLevel, item.Name))
 						return true
 					}
 

@@ -157,8 +157,7 @@ type ItemType struct {
 	Kind ItemKind
 	Price int32
 	size int32
-	// Character level needed to equip or use the item. 0 means none. Spellbooks use their spell's
-	RequiredLevel int32
+	requiredLevel int32
 	Data any
 }
 
@@ -261,12 +260,15 @@ func (item *Item) DescribeToPlayer(world *World, playerKey string) {
 	}
 }
 
-// The character level needed to equip, use or learn from the item. 0 means none
 func (itemType *ItemType) LevelRequirement() int32 {
-	if itemType.Kind == ITEM_KIND_SPELLBOOK {
-		return itemType.Data.(ItemDataSpellbook).Spell.RequiredLevel
+	switch itemType.Kind {
+		case ITEM_KIND_SPELLBOOK:
+			return itemType.Data.(ItemDataSpellbook).Spell.RequiredLevel
+		case ITEM_KIND_SPELL_SCROLL:
+			return itemType.Data.(ItemDataSpellScroll).Spell.RequiredLevel
+		default:
+			return itemType.requiredLevel
 	}
-	return itemType.RequiredLevel
 }
 
 func (item *Item) Size() int32 {

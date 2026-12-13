@@ -4,8 +4,8 @@ import (
 	"testing"
 )
 
-// testdata/levels has two rooms. The Study (the start room) is a safe zone holding an Iron Mace, a Healing Draught and a
-// Scroll of Mend, which each require level 2, and a Spellbook of Mend, whose spell requires level 2. The Pit, to its
+// testdata/levels has two rooms. The Study (the start room) is a safe zone holding an Iron Mace and a Healing Draught,
+// which each require level 2, and a Scroll and a Spellbook of Mend, whose spell requires level 2. The Pit, to its
 // north, has a neutral 1 HP Pinata worth enough experience to reach level 2.
 
 // Creates and logs in a priest, then waits for the first update and takes everything in the Study
