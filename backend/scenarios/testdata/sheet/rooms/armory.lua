@@ -11,6 +11,7 @@ room.chests = {
             { item = "Iron Sword", amount = 1, drop_chance_percent = 100 },
             { item = "Dagger", amount = 1, drop_chance_percent = 100 },
             { item = "Greatsword", amount = 1, drop_chance_percent = 100 },
+            { item = "Apprenticeship Papers", amount = 1, drop_chance_percent = 100 },
         },
     },
 }

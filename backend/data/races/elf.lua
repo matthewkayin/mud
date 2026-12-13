@@ -8,10 +8,4 @@ race.attributes = {
     [world.Attribute.INT] = 1,
 }
 
-race.skills = {
-    world.Skill.BOWS,
-    world.Skill.SWORDS,
-    world.Skill.CANTRIPS,
-}
-
 return race

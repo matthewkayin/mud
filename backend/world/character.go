@@ -3,8 +3,8 @@ package world
 import (
 	"fmt"
 	"math"
-	"slices"
 	"mud/bitset"
+	"slices"
 )
 
 type Character struct {
@@ -103,8 +103,12 @@ func (character *Character) Attribute(attr Attribute) int32 {
 // Called through the Mob functions of the same name
 
 func (character *Character) DescribeToPlayer(world *World, playerKey string) {
+	classAndJob := character.Class.Name
+	if character.Job != nil {
+		classAndJob += " and " + character.Job.Name
+	}
 	world.MessagePlayer(playerKey, fmt.Sprintf("<y>%s</y> is a level %d %s %s.",
-		character.Name, character.Level, character.Race.Name, character.Class.Name))
+		character.Name, character.Level, character.Race.Name, classAndJob))
 }
 
 func (character *Character) InventoryCapacity() int32 {

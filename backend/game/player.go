@@ -189,10 +189,16 @@ func getSocketCharacterSheet(character *world.Character) SocketCharacterSheet {
 		skills = []string{}
 	}
 
+	job := ""
+	if character.Job != nil {
+		job = character.Job.Name
+	}
+
 	return SocketCharacterSheet {
 		Name: character.Name,
 		Race: character.Race.Name,
 		Class: character.Class.Name,
+		Job: job,
 		Level: character.Level,
 		Experience: character.ExpTowardNextLevel(),
 		ExperienceToNextLevel: world.ExpToNextLevel(character.Level),
@@ -207,6 +213,7 @@ func isCharacterSheetEqual(sheet *SocketCharacterSheet, other *SocketCharacterSh
 	return sheet.Name == other.Name &&
 		sheet.Race == other.Race &&
 		sheet.Class == other.Class &&
+		sheet.Job == other.Job &&
 		sheet.Level == other.Level &&
 		sheet.Experience == other.Experience &&
 		sheet.ExperienceToNextLevel == other.ExperienceToNextLevel &&

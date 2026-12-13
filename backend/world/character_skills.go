@@ -16,19 +16,19 @@ const (
 	SKILL_SWORDS
 	SKILL_AXES
 	SKILL_SHIELDS
-	SKILL_BLUNT
+	SKILL_HAMMERS
 	SKILL_BOWS
-	SKILL_DAGGERS
 	SKILL_SNEAK
 	SKILL_SECURITY
 	SKILL_METAMAGIC
 	SKILL_CANTRIPS
-	SKILL_PSIONICS
+	SKILL_ILLUSION
 	SKILL_EVOCATION
-	SKILL_DRUIDRY
+	SKILL_LIFE_MAGIC
 	SKILL_CONJURATION
 	SKILL_NECROMANCY
-	SKILL_PRAYER
+	SKILL_RITUALS
+	SKILL_ALCHEMY
 	SKILL_COUNT
 )
 
@@ -46,12 +46,10 @@ func (skill Skill) String() string {
 			return "Axes"
 		case SKILL_SHIELDS:
 			return "Shields"
-		case SKILL_BLUNT:
-			return "Blunt"
+		case SKILL_HAMMERS:
+			return "Hammers"
 		case SKILL_BOWS:
 			return "Bows"
-		case SKILL_DAGGERS:
-			return "Daggers"
 		case SKILL_SNEAK:
 			return "Sneak"
 		case SKILL_SECURITY:
@@ -60,18 +58,20 @@ func (skill Skill) String() string {
 			return "Metamagic"
 		case SKILL_CANTRIPS:
 			return "Cantrips"
-		case SKILL_PSIONICS:
-			return "Psionics"
+		case SKILL_ILLUSION:
+			return "Illusion"
 		case SKILL_EVOCATION:
 			return "Evocation"
-		case SKILL_DRUIDRY:
-			return "Druidry"
+		case SKILL_LIFE_MAGIC:
+			return "Life Magic"
 		case SKILL_CONJURATION:
 			return "Conjuration"
 		case SKILL_NECROMANCY:
 			return "Necromancy"
-		case SKILL_PRAYER:
-			return "Prayer"
+		case SKILL_RITUALS:
+			return "Rituals"
+		case SKILL_ALCHEMY:
+			return "Alchemy"
 		default:
 			log.Printf("warn: skill %d not handled in String()", skill)
 			return ""

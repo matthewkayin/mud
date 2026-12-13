@@ -20,13 +20,14 @@ world.SPELL_CAST_TIME_INSTANT = 1
 world.ItemKind = {
 	CONSUMABLE = "Consumable",
 	MISC = "Misc",
-	ONE_HANDED_SWORD = "Sword (One-Handed)",
-	ONE_HANDED_AXE = "Axe (One-Handed)",
-	ONE_HANDED_BLUNT = "Blunt Weapon (One-Handed)",
-	DAGGER = "Dagger",
-	TWO_HANDED_SWORD = "Sword (Two-Handed)",
-	TWO_HANDED_AXE = "Axe (Two-Handed)",
-	TWO_HANDED_BLUNT = "Blunt Weapon (Two-Handed)",
+	SWORD_1H = "Sword (One-Handed)",
+	SWORD_2H = "Sword (Two-Handed)",
+	AXE_1H = "Axe (One-Handed)",
+	AXE_2H = "Axe (Two-Handed)",
+	HAMMER_1H = "Hammer (One-Handed)",
+	HAMMER_2H = "Hammer (Two-Handed)",
+	SIMPLE_WEAPON_1H = "Simple Weapon (One-Handed)",
+	SIMPLE_WEAPON_2H = "Simple Weapon (Two-Handed)",
 	BOW = "Bow",
 	SHIELD = "Shield",
 	CLOTHING = "Clothing",
@@ -92,19 +93,19 @@ world.Skill = {
 	SWORDS = "Swords",
 	AXES = "Axes",
 	SHIELDS = "Shields",
-	BLUNT = "Blunt",
+	HAMMERS = "Hammers",
 	BOWS = "Bows",
-	DAGGERS = "Daggers",
 	SNEAK = "Sneak",
 	SECURITY = "Security",
 	METAMAGIC = "Metamagic",
 	CANTRIPS = "Cantrips",
-	PSIONICS = "Psionics",
+	ILLUSION = "Illusion",
 	EVOCATION = "Evocation",
-	DRUIDRY = "Druidry",
+	LIFE_MAGIC = "Life Magic",
 	CONJURATION = "Conjuration",
 	NECROMANCY = "Necromancy",
-	PRAYER = "Prayer",
+	RITUALS = "Rituals",
+	ALCHEMY = "Alchemy",
 }
 
 ---@enum NpcDisposition
@@ -322,6 +323,12 @@ function world.npc_set_disposition(handle, disposition) end
 ---@return string
 function world.player_get_class(player) end
 
+--- Returns the player's job. If the player has no job, this returns nil.
+---
+---@param player MobHandle
+---@return string|nil
+function world.player_get_job(player) end
+
 --- Returns the player's race
 ---
 ---@param player MobHandle
@@ -333,6 +340,12 @@ function world.player_get_race(player) end
 ---@param handle MobHandle
 ---@param amount integer
 function world.player_grant_experience(handle, amount) end
+
+--- Sets the player's job. You must use the job's lowercase name in order for this function to work.
+---
+---@param player MobHandle
+---@param job string
+function world.player_set_job(player, job) end
 
 --- Returns the number of ticks that will occur in X minutes
 ---
