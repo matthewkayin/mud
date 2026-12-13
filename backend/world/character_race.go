@@ -10,7 +10,6 @@ type RaceData struct {
 	Name string
 	Description string
 	Attributes AttributeBlock
-	Skills SkillFlags
 }
 
 const RACE_DATA_FOLDER = "races"
@@ -49,7 +48,6 @@ func (parser *ScriptParser) parseRace(table *lua.Table) *RaceData {
 	raceData.Name = parser.getString(table, "name")
 	raceData.Description = parser.getString(table, "description")
 	raceData.Attributes = parser.getAttributeBlock(table, "attributes")
-	raceData.Skills = parser.getSkillFlags(table, "skills")
 
 	parser.reportUnreadFields()
 
