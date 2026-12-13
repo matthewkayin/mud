@@ -1,6 +1,7 @@
 package scenarios
 
 import (
+	"mud/world"
 	"testing"
 )
 
@@ -39,6 +40,9 @@ func TestDurabilityItemsOneHitFromBrokenBreak(test *testing.T) {
 
 	// Enough ticks for Hero to kill the dummy
 	player.do("attack dummy")
+	// Hero's first attack and the dummy's both hit, so the shield and armor take a hit
+	game.pushCheckResult(world.CHECK_TO_HIT, true)
+	game.pushCheckResult(world.CHECK_TO_HIT, true)
 	game.tick(20)
 
 	// The sword breaks on Hero's first hit and the shield and armor on the dummy's, so the order depends on the fight
@@ -151,6 +155,9 @@ func TestDurabilityHalfDurabilityItemsBecomeDamaged(test *testing.T) {
 
 	// Enough ticks for Hero to kill the dummy
 	player.do("attack dummy")
+	// Hero's first attack and the dummy's both hit, so the shield and armor take a hit
+	game.pushCheckResult(world.CHECK_TO_HIT, true)
+	game.pushCheckResult(world.CHECK_TO_HIT, true)
 	game.tick(20)
 
 	// The sword is damaged on Hero's first hit and the shield and armor on the dummy's, so the order depends on the fight
@@ -263,6 +270,9 @@ func TestDurabilityItemsOneHitFromLosingReinforcementLoseIt(test *testing.T) {
 
 	// Enough ticks for Hero to kill the dummy
 	player.do("attack dummy")
+	// Hero's first attack and the dummy's both hit, so the shield and armor take a hit
+	game.pushCheckResult(world.CHECK_TO_HIT, true)
+	game.pushCheckResult(world.CHECK_TO_HIT, true)
 	game.tick(20)
 
 	// The sword loses its reinforcement on Hero's first hit and the shield and armor on the dummy's, so the order

@@ -188,21 +188,38 @@ func TestConcentrationHiddenArcherStaysHiddenWhileAiming(test *testing.T) {
 	brute.expectSaw("Ranger is unharmed.")
 }
 
-// Scenario 6
-func TestConcentrationInstantSpellIgnoresConcentration(test *testing.T) {
+// Scenario 6a. An instant spell is concentrating until the caster's turn, so a hit before it rolls concentration
+func TestConcentrationInstantSpellGoesOffAfterPassedCheck(test *testing.T) {
 	game, clients := newConcentrationGame(test, concentrationCharacter{ "Mage", "mage" })
 	mage := clients[0]
 
 	prepareSpell(mage, "spellbook of firebolt", "Firebolt")
 	mage.do("north")
 
-	// The dummy hits the mage before the cast, and the instant spell still goes off in the same round
 	mage.do("cast firebolt on fast dummy")
 	game.pushCheckResult(world.CHECK_TO_HIT, true)
+	game.pushCheckResult(world.CHECK_CONCENTRATION, true)
 	game.tick(1)
 	mage.expectSawHit("Fast Dummy", "Mage")
 	mage.expectSaw("Mage cast Firebolt!")
 	mage.expectNotSawAll("lost their concentration", "is casting a spell")
+}
+
+// Scenario 6b
+func TestConcentrationInstantSpellStopsAfterFailedCheck(test *testing.T) {
+	game, clients := newConcentrationGame(test, concentrationCharacter{ "Mage", "mage" })
+	mage := clients[0]
+
+	prepareSpell(mage, "spellbook of firebolt", "Firebolt")
+	mage.do("north")
+
+	mage.do("cast firebolt on fast dummy")
+	game.pushCheckResult(world.CHECK_TO_HIT, true)
+	game.pushCheckResult(world.CHECK_CONCENTRATION, false)
+	game.tick(1)
+	mage.expectSawHit("Fast Dummy", "Mage")
+	mage.expectSaw("Mage lost their concentration!")
+	mage.expectNotSawAll("is casting a spell", "cast Firebolt")
 }
 
 // Starts the mage's Lightning cast on the Fast Dummy and plays the first round, in which the mage charges the spell.

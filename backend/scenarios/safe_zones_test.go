@@ -10,7 +10,7 @@ import (
 // In testdata/safe_zones, the Training Yard (the start room) is not a safe zone. It holds a neutral Training Dummy, a
 // Spellbook of Bless and a Moldy Apple. The Chapel (east of the yard) is a safe zone without a
 // shrine. The Shrine Room (west of the yard) has a shrine but is not a safe zone, so praying there can be checked
-// without safe zone healing. Bless is a Prayer spell that costs 4 MP and gives its target a Blessing of Might (a boon)
+// without safe zone healing. Bless is a Rituals spell that costs 4 MP and gives its target a Blessing of Might (a boon)
 // for 100 updates. The Moldy Apple poisons whoever eats it, and Poison deals 1 damage every 3 updates.
 
 func TestSafeZoneRegeneratesHealth(test *testing.T) {
