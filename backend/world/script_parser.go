@@ -633,3 +633,14 @@ func (parser *ScriptParser) getOptionalImmunitiesArray(world *World, table *lua.
 
 	return immunities
 }
+
+func (parser *ScriptParser) getConditionType(world *World, table *lua.Table, key string) *ConditionType {
+	typeString := parser.getString(table, key)
+	conditionType, ok := world.ConditionTypes[typeString]
+	if !ok {
+		parser.addProblem(key, fmt.Errorf("unrecognized condition type '%s'.", typeString))
+		return nil
+	}
+
+	return conditionType
+}

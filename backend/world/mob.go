@@ -1084,8 +1084,20 @@ func (mob *Mob) isImmuneTo(conditionType *ConditionType) bool {
 	if mob.IsPlayer() {
 		for index := range EQUIPMENT_SLOT_COUNT {
 			item := mob.Character.Equipment.Get(EquipmentSlot(index))
-			if item != nil && slices.Contains(item.Data.(ItemDataEquipment).immunities, conditionType) {
+			if item == nil {
+				continue
+			}
+			// Check equipment's immunities list
+			if slices.Contains(item.Data.(ItemDataEquipment).immunities, conditionType) {
 				return true
+			}
+
+			// Check the equipment's infusions
+			for slotIndex := range INFUSION_SLOT_COUNT {
+				infusion := item.Infusions[slotIndex]
+				if infusion != nil && infusion.grantsImmunityTo(conditionType) {
+					return true
+				}
 			}
 		}
 	}

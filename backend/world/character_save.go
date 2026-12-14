@@ -45,6 +45,8 @@ type ItemJson struct {
 	Name string
 	Amount int32
 	Durability int32
+	InfusionTemporaryUsesRemaining int32
+	Infusions [INFUSION_SLOT_COUNT]string
 }
 
 type EquipmentSlotJson struct {
@@ -344,11 +346,21 @@ func (world *World) characterFromJson(characterJson *CharacterJson) (*Character,
 }
 
 func itemToJson(item *Item) ItemJson {
-	return ItemJson {
+	itemJson := ItemJson {
 		Name: item.Name,
 		Amount: item.Amount,
 		Durability: item.Durability,
+		InfusionTemporaryUsesRemaining: item.InfusionTemporaryUsesRemaining,
+		Infusions: [INFUSION_SLOT_COUNT]string { "", "" },
 	}
+
+	for index := range INFUSION_SLOT_COUNT {
+		if item.Infusions[index] != nil {
+			itemJson.Infusions[index] = item.Infusions[index].Name
+		}
+	}
+
+	return itemJson
 }
 
 func (world *World) itemFromJson(itemJson *ItemJson) (Item, error) {
@@ -357,10 +369,24 @@ func (world *World) itemFromJson(itemJson *ItemJson) (Item, error) {
 		return Item{}, fmt.Errorf("Character has item %s which does not exist.", itemJson.Name)
 	}
 
+	infusions := [INFUSION_SLOT_COUNT]*Infusion { nil, nil }
+	for index := range INFUSION_SLOT_COUNT {
+		if itemJson.Infusions[index] != "" {
+			infusion, exists := world.Infusions[itemJson.Infusions[index]]
+			if !exists {
+				return Item{}, fmt.Errorf("character has item with infusion '%s' which does not exist.", infusion)
+			}
+
+			infusions[index] = infusion
+		}
+	}
+
 	return world.CreateItem(CreateItemParams {
 		ItemType: itemType,
 		Amount: itemJson.Amount,
 		Durability: itemJson.Durability,
+		InfusionTemporaryUsesRemaining: itemJson.InfusionTemporaryUsesRemaining,
+		Infusions: infusions,
 	}), nil
 }
 

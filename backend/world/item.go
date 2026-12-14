@@ -15,6 +15,8 @@ type Item struct {
 	*ItemType
 	Amount int32
 	Durability int32
+	InfusionTemporaryUsesRemaining int32
+	Infusions [INFUSION_SLOT_COUNT]*Infusion
 }
 
 type ItemLocation int
@@ -195,6 +197,8 @@ type CreateItemParams struct {
 	Amount int32
 	DurabilityPercent int32
 	Durability int32
+	InfusionTemporaryUsesRemaining int32
+	Infusions [INFUSION_SLOT_COUNT]*Infusion
 }
 
 // Creates a new item and assigns it a unique ID. All Item instances should be created this way
@@ -213,6 +217,8 @@ func (world *World) CreateItem(params CreateItemParams) Item {
 		ItemType: params.ItemType,
 		Amount: params.Amount,
 		Durability: durability,
+		InfusionTemporaryUsesRemaining: 0,
+		Infusions: [INFUSION_SLOT_COUNT]*Infusion { nil, nil },
 	}
 }
 
