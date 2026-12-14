@@ -1,5 +1,7 @@
 package world
 
+import "fmt"
+
 // The kind of pass/fail check a roll is for. Every pass/fail roll goes through rollCheck with its CheckType, so that
 // tests can force the result of the next check of a given type with World.PushCheckResult
 type CheckType int
@@ -11,6 +13,7 @@ const (
 	CHECK_ESCAPE
 	CHECK_STEALTH
 	CHECK_CONCENTRATION
+	CHECK_LUCKY
 	CHECK_TYPE_COUNT
 )
 
@@ -36,6 +39,8 @@ func (checkType CheckType) String() string {
 			return "stealth"
 		case CHECK_CONCENTRATION:
 			return "concentration"
+		case CHECK_LUCKY:
+			return "lucky"
 		default:
 			return "unknown"
 	}
@@ -95,7 +100,7 @@ func (mob *Mob) rollTaunt(world *World, targetMob *Mob) bool {
 	return rollCheck(world, CHECK_TAUNT, chance)
 }
 
-func (mob *Mob) RollEscape(world *World) (bool, *Mob) {
+func (mob *Mob) RollEscape(world *World) (bool, bool, *Mob) {
 	var blocker *Mob = nil
 	var highestStickiness int32 = 0
 
@@ -116,10 +121,10 @@ func (mob *Mob) RollEscape(world *World) (bool, *Mob) {
 
 	// Roll
 	chance := mob.escapeChance * (1.0 - (float32(highestStickiness) / 100.0))
-	escaped := rollCheck(world, CHECK_ESCAPE, chance)
+	escaped, lucky := mob.rollWithLuck(world, func() bool { return rollCheck(world, CHECK_ESCAPE, chance) })
 	mob.escapeChance = 0.0
 
-	return escaped, blocker
+	return escaped, lucky, blocker
 }
 
 func (mob *Mob) rollToHit(world *World, defender *Mob) bool {
@@ -167,4 +172,29 @@ func (mob *Mob) rollStealth(world *World) bool {
 func (mob *Mob) rollConcentration(world *World, attackDamage int32) bool {
 	chance := contestedCheckChance(mob.Stat(STAT_FOCUS), attackDamage / 2, 1.0)
 	return rollCheck(world, CHECK_CONCENTRATION, chance)
+}
+
+// 0.5% per point of LCK. Only players get lucky
+func (mob *Mob) rollLucky(world *World) bool {
+	if !mob.IsPlayer() {
+		return false
+	}
+	return rollCheck(world, CHECK_LUCKY, float32(mob.Character.Attribute(ATTR_LCK)) / 200.0)
+}
+
+// Rolls once. If that failed and mob gets lucky, rolls once more. Lucky is true only when the reroll passed
+func (mob *Mob) rollWithLuck(world *World, roll func() bool) (result bool, lucky bool) {
+	if roll() {
+		return true, false
+	}
+	if !mob.rollLucky(world) {
+		return false, false
+	}
+	result = roll()
+	return result, result
+}
+
+// The prefix for a message about mob getting lucky
+func luckyMessage(mob *Mob) string {
+	return fmt.Sprintf("<y>%s</y> got <r>lucky!</r> ", mob.Name)
 }
