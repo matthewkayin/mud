@@ -17,7 +17,7 @@ Mobs have two kinds of numbers:
 | `STAT_DEFLECTION` | `world.Stat.DEFLECTION` | Chance to deflect an attack. Each point above the attack's penetration adds `MOB_DEFLECTION_PER_POINT` percent. |
 | `STAT_DEFLECTION_AMOUNT` | `world.Stat.DEFLECTION_AMOUNT` | Percent of damage removed on a deflect. |
 | `STAT_RESISTANCE` | `world.Stat.RESISTANCE` | Flat damage reduction on each attack. |
-| `STAT_DAMAGE` | `world.Stat.DAMAGE` | For characters it is 0 plus gear and condition bonuses, added to each weapon's damage before STR scales it (see [mob_actions.md](mob_actions.md#attacks)). The character sheet panel shows it as "Bonus Damage". An NPC's attacks deal exactly its `DAMAGE`. |
+| `STAT_DAMAGE` | `world.Stat.DAMAGE` | For characters it is 0 plus gear and condition bonuses, added to each weapon's damage before STR scales it, and to unarmed damage (see [mob_actions.md](mob_actions.md#attacks)). The character sheet panel shows it as "Bonus Damage". An NPC's attacks deal exactly its `DAMAGE`. |
 | `STAT_MAGIC_POWER` | `world.Stat.MAGIC_POWER` | Added to spell damage and healing. For characters it is FTH / 2. |
 | `STAT_MAGIC_RESISTANCE` | `world.Stat.MAGIC_RESISTANCE` | Flat damage reduction on magic damage. |
 | `STAT_FOCUS` | `world.Stat.FOCUS` | Keeping concentration and resisting mental effects such as taunt or charm. |

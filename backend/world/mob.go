@@ -687,7 +687,7 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 	// Roll crit
 	crit := mob.rollCrit(world)
 	if crit {
-		attack.damage += (attack.damage * attack.criticalMultiplier) / 100
+		attack.damage = (attack.damage * attack.criticalMultiplier) / 100
 	}
 
 	// Check for deflection

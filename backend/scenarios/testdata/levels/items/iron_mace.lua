@@ -10,6 +10,6 @@ item.max_durability = 100
 item.reinforced_prefix = "Sturdy"
 item.damage = 4
 item.penetration = 0
-item.critical_multiplier = 0
+item.critical_multiplier = 100
 
 return item

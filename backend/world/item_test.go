@@ -4,13 +4,13 @@ import "testing"
 
 func TestCriticalModifierStringRoundsDown(t *testing.T) {
 	cases := map[int32]string {
-		0: "1.0",
-		20: "1.2",
-		21: "1.2",
-		29: "1.2",
-		100: "2.0",
-		125: "2.2",
-		200: "3.0",
+		100: "1.0",
+		120: "1.2",
+		121: "1.2",
+		129: "1.2",
+		200: "2.0",
+		225: "2.2",
+		300: "3.0",
 	}
 	for criticalMultiplier, expected := range cases {
 		got := CriticalModifierString(criticalMultiplier)

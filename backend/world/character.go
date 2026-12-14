@@ -163,8 +163,9 @@ func (character *Character) GetWeapons() []CharacterWeapon {
 	// Unarmed, only if main and off hand both did not produce a weapon and character has a free hand
 	if len(weapons) == 0 && (mainItem == nil || offItem == nil) {
 		weapons = append(weapons, CharacterWeapon {
-			Damage: character.Attribute(ATTR_STR) / 2,
+			Damage: character.Attribute(ATTR_STR) / 2 + character.Stats.Values[STAT_DAMAGE],
 			Penetration: 0,
+			CriticalMultiplier: 100,
 			AttacksPerRound: 1,
 		})
 	}
@@ -182,9 +183,7 @@ func (character *Character) weaponDamageWithModifiers(slot EquipmentSlot) int32 
 	}
 
 	if slot == EQUIPMENT_SLOT_OFF_HAND {
-		maxAgilityBase := AttributeBlock{}
-		maxAgilityBase.Values[ATTR_AGI] = 10
-		maxAgility := maxAgilityBase.ScaledToLevel(CHARACTER_MAX_LEVEL).Values[ATTR_AGI]
+		maxAgility := ScaleAttributeToLevel(10, CHARACTER_MAX_LEVEL)
 		characterAgility := character.Attribute(ATTR_AGI)
 		// penalty needs division by 100
 		offHandModifier := 50 + min(50, (50 * characterAgility / maxAgility))

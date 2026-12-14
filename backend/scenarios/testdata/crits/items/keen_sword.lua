@@ -9,6 +9,6 @@ item.max_durability = 100
 item.reinforced_prefix = "Sharpened"
 item.damage = 5
 item.penetration = 1
-item.critical_multiplier = 100
+item.critical_multiplier = 200
 
 return item

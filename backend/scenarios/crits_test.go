@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// The Arena in testdata/crits holds a Keen Sword (damage 5, critical_multiplier 100) and spawns a neutral Training
-// Dummy (1000 HP, no resistance). A human warrior has 10 STR, so the sword deals 5 and a crit adds 100% more.
+// The Arena in testdata/crits holds a Keen Sword (damage 5, critical_multiplier 200) and spawns a neutral Training
+// Dummy (1000 HP, no resistance). A human warrior has 10 STR, so the sword deals 5 and a crit deals 200% of that.
 
 func TestCriticalMultiplierAddsCritDamage(test *testing.T) {
 	testGame := newTestGame(test, "testdata/crits", 1)

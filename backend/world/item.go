@@ -174,7 +174,7 @@ type ItemDataEquipment struct {
 	// Weapon-only stats
 	damage int32
 	penetration int32
-	// Percent of extra damage on a crit: 0 is none, 100 is double
+	// Percent of damage dealt on a crit: 100 is normal, 200 is double
 	criticalMultiplier int32
 
 	stats StatBlock
@@ -242,9 +242,9 @@ func (item *Item) NameWithAmount() string {
 }
 
 // Durability is deliberately not shown. Players only see an item's condition through NameWithCondition
-// The crit damage multiplier, rounded down to one decimal: 0 is "1.0", 21 is "1.2", 100 is "2.0"
+// The crit damage multiplier, rounded down to one decimal: 100 is "1.0", 121 is "1.2", 200 is "2.0"
 func CriticalModifierString(criticalMultiplier int32) string {
-	return fmt.Sprintf("%d.%d", 1 + criticalMultiplier / 100, (criticalMultiplier % 100) / 10)
+	return fmt.Sprintf("%d.%d", criticalMultiplier / 100, (criticalMultiplier % 100) / 10)
 }
 
 func (item *Item) DescribeToPlayer(world *World, playerKey string) {

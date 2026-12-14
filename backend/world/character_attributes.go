@@ -88,10 +88,14 @@ func (attributes *AttributeBlock) Meets(other *AttributeBlock) bool {
 	return true
 }
 
+func ScaleAttributeToLevel(base int32, level int32) int32 {
+	return base + int32((float32(base * (level - 1)) * ATTR_SCALING_FACTOR))
+}
+
 func (baseAttributes *AttributeBlock) ScaledToLevel(level int32) AttributeBlock {
 	attributes := AttributeBlock{}
 	for index := range ATTR_COUNT {
-		attributes.Values[index] = baseAttributes.Values[index] + int32((float32(baseAttributes.Values[index] * (level - 1)) * ATTR_SCALING_FACTOR))
+		attributes.Values[index] = ScaleAttributeToLevel(baseAttributes.Values[index], level)
 	}
 	return attributes
 }

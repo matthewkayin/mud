@@ -13,7 +13,7 @@ A `Mob` (`backend/world/mob.go`) belongs to exactly one `Character` or `Npc`, he
 - The main hand weapon deals (its damage + `STAT_DAMAGE`) * STR / 10, rounded down.
 - The off hand weapon, when the main hand isn't two-handed, deals that times `50% + min(50%, 50% * AGI / maxAgility)`, rounded down again, where `maxAgility` is a base 10 AGI scaled to `CHARACTER_MAX_LEVEL` (20). So it deals half at 0 AGI and full damage at `maxAgility` or above.
 - Both come from `Character.weaponDamageWithModifiers`, which returns 0 for a slot other than the hands.
-- When neither hand produced a weapon and at least one hand is free, the character attacks unarmed for STR / 2 with no penetration.
+- When neither hand produced a weapon and at least one hand is free, the character attacks unarmed for STR / 2 + `STAT_DAMAGE` with no penetration.
 
 `Character.GetAttacks` repeats each weapon's attack `AttacksPerRound` times (always 1 for now, until weapons have a speed). Anything that describes a character's weapons, such as the character sheet's `weapons`, reads `GetWeapons`, so that a weapon making several attacks is shown once.
 
