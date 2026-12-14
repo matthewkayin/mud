@@ -29,6 +29,7 @@ const (
 	SKILL_NECROMANCY
 	SKILL_RITUALS
 	SKILL_ALCHEMY
+	SKILL_DUAL_WIELD
 	SKILL_COUNT
 )
 
@@ -72,6 +73,8 @@ func (skill Skill) String() string {
 			return "Rituals"
 		case SKILL_ALCHEMY:
 			return "Alchemy"
+		case SKILL_DUAL_WIELD:
+			return "Dual Wield"
 		default:
 			log.Printf("warn: skill %d not handled in String()", skill)
 			return ""

@@ -81,7 +81,7 @@ Keep fixtures minimal and name their contents for what the test needs (e.g. a "T
 
 | Folder | Contents |
 |---|---|
-| `base` | The human race, the warrior class and the Firebolt spell. |
+| `base` | The human race, the warrior class (with Dual Wield) and the Firebolt spell. |
 | `arena` | One room, "Arena", with no exits. It spawns one neutral "Training Dummy" (15 HP, 1 damage, worth 10 experience, drops 1 Leather). It has the Leather item. |
 | `conditions` | One room, "Pantry", with no exits, whose loot is two Moldy Apples (each poisons for 10 updates) and an Antidote (removes Poison). It has the Poison condition (1 damage every 3 updates). |
 | `immunities` | One room, "Crypt", with no exits. It spawns a neutral "Rat" and a neutral "Skeleton" (1000 HP, 1 damage, 100 accuracy), and the Skeleton is immune to Debuff and Poison. Its loot is two Moldy Apples (poison for 10 updates), a Concoction (Debuff and Poison for 10 updates), a Plague Mask (accessory, immunity to Poison) and two Scrolls of Venom (Enemy-target spell, Poison and Debuff for 10 updates) and a Ward Charm (Warded for 5 updates). It has the Poison (1 damage every 3 updates), Debuff and Warded (immunity to Poison) conditions. |
@@ -97,6 +97,7 @@ Keep fixtures minimal and name their contents for what the test needs (e.g. a "T
 | `item_reach` | Two rooms. "Workshop" (the start) has 5 Whetstones (a consumable that targets any item and always works) and an Iron Sword on its floor, and a "Tool Chest" holding an Iron Axe. "Hallway" (north of the Workshop) is empty. |
 | `wandering` | Three rooms in a line going east: "Room 1" (the start), "Room 2" and "Room 3". Rooms 1 and 2 are in zone "A" and Room 3 is in zone "B". Room 2 spawns a neutral, wandering "Wolf" (30 HP, 1 damage, 100 accuracy), which can only walk between Rooms 1 and 2. |
 | `crafting` | Two rooms. "Workshop" (the start, a safe zone) has 5 Herbs, 2 Water Flasks, 4 Iron Ingots, an Alchemy Manual (teaches the Healing Salve, Iron Sword and Anvil recipes), a Torn Page (teaches Healing Salve) and an Advanced Tome (teaches Greater Salve). "Yard" (north) is not a safe zone. Recipes, all needing Alchemy: Healing Salve (2 Herb and 1 Water Flask make 2 stacking Healing Salves), Iron Sword (2 Iron Ingots make a non-stacking Iron Sword), Anvil (1 Iron Ingot makes a size 60 Anvil) and Greater Salve (`required_level = 2`). Adds the "Alchemist" class (Alchemy). |
+| `dual_wield` | One room, "Armory", whose "Equipment Rack" holds a Dagger and a Wooden Shield. Adds the "Guard" class (Shields, no Dual Wield). Used with the base warrior (Dual Wield) and priest (no Dual Wield) to check which items can go in the off hand. |
 
 ## Determinism
 
