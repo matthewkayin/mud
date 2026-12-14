@@ -1,6 +1,9 @@
 package world
 
-import "fmt"
+import (
+	"fmt"
+	"log"
+)
 
 // The kind of pass/fail check a roll is for. Every pass/fail roll goes through rollCheck with its CheckType, so that
 // tests can force the result of the next check of a given type with World.PushCheckResult
@@ -88,6 +91,75 @@ func rollCheck(world *World, checkType CheckType, chance float32) bool {
 	return forcedResults[0]
 }
 
+// Rolls CHECK_LUCKY for mob, which only players can pass. On a pass, the check the mob failed (or, for a defender,
+// the check the attacker passed) is rolled again
+func (mob *Mob) rollLucky(world *World) bool {
+	if !mob.IsPlayer() {
+		return false
+	}
+	luckyChance := float32(mob.Character.Attribute(ATTR_LCK)) / 200.0
+	return rollCheck(world, CHECK_LUCKY, luckyChance)
+}
+
+// Tells the room that mob got lucky on a check of checkType, or only mob, if it's hidden
+func (mob *Mob) narrateLucky(world *World, checkType CheckType) {
+	var message string
+	switch checkType {
+		case CHECK_CONCENTRATION:
+			// A passed concentration check has no message of its own, so this one says what the luck was for
+			message = fmt.Sprintf("<y>%s</y> got <r>lucky</r> and kept their concentration!", mob.Name)
+		default:
+			message = fmt.Sprintf("<y>%s</y> got <r>lucky</r>!", mob.Name)
+	}
+
+	if mob.CheckFlag(MOB_FLAG_HIDDEN) {
+		mob.Message(world, message)
+		return
+	}
+	world.MessageRoom(mob.Room, message)
+}
+
+// Rolls a check for mob. If a player fails it and passes CHECK_LUCKY, the check is rolled again, and a pass on the
+// reroll is narrated with narrateLucky
+func (mob *Mob) rollCheckWithLuck(world *World, checkType CheckType, chance float32) bool {
+	if checkType == CHECK_LUCKY {
+		log.Printf("warn: called rollCheckWithLuck with checkType LUCKY")
+		return false
+	}
+
+	if rollCheck(world, checkType, chance) {
+		return true
+	}
+
+	if mob.rollLucky(world) && rollCheck(world, checkType, chance) {
+		mob.narrateLucky(world, checkType)
+		return true
+	}
+
+	return false
+}
+
+// Rolls a check for mob against defender, with luck on both sides. The attacker gets lucky as in rollCheckWithLuck.
+// If the check passes and the defender is a player who passes CHECK_LUCKY, the check is rolled again, and a failure on
+// the reroll is narrated as the defender's luck
+func (mob *Mob) rollContestedCheckWithLuck(world *World, defender *Mob, checkType CheckType, chance float32) bool {
+	if checkType == CHECK_LUCKY {
+		log.Printf("warn: called rollContestedCheckWithLuck with checkType LUCKY")
+		return false
+	}
+
+	if !mob.rollCheckWithLuck(world, checkType, chance) {
+		return false
+	}
+
+	if defender.rollLucky(world) && !rollCheck(world, checkType, chance) {
+		defender.narrateLucky(world, checkType)
+		return false
+	}
+
+	return true
+}
+
 func (mob *Mob) rollTaunt(world *World, targetMob *Mob) bool {
 	// Redundant check, should be unnecessary, but better safe than to crash the server
 	if !mob.IsPlayer() || !targetMob.IsEvil() {
@@ -97,10 +169,10 @@ func (mob *Mob) rollTaunt(world *World, targetMob *Mob) bool {
 	chance := contestedCheckChance(mob.Character.Attribute(ATTR_STR), targetMob.Stat(STAT_FOCUS), 1.0)
 	chance *= (1.0 - mob.tauntCooldown)
 
-	return rollCheck(world, CHECK_TAUNT, chance)
+	return mob.rollCheckWithLuck(world, CHECK_TAUNT, chance)
 }
 
-func (mob *Mob) RollEscape(world *World) (bool, bool, *Mob) {
+func (mob *Mob) RollEscape(world *World) (bool, *Mob) {
 	var blocker *Mob = nil
 	var highestStickiness int32 = 0
 
@@ -121,31 +193,26 @@ func (mob *Mob) RollEscape(world *World) (bool, bool, *Mob) {
 
 	// Roll
 	chance := mob.escapeChance * (1.0 - (float32(highestStickiness) / 100.0))
-	escaped := rollCheck(world, CHECK_ESCAPE, chance)
-	lucky := false
-	if !escaped && mob.rollLucky(world) && rollCheck(world, CHECK_ESCAPE, chance) {
-		escaped = true
-		lucky = true
-	}
+	escaped := mob.rollCheckWithLuck(world, CHECK_ESCAPE, chance)
 	mob.escapeChance = 0.0
 
-	return escaped, lucky, blocker
+	return escaped, blocker
 }
 
 func (mob *Mob) rollToHit(world *World, defender *Mob) bool {
 	chance := contestedCheckChance(mob.Stat(STAT_ACCURACY), defender.Stat(STAT_EVASION), CHECK_TO_HIT_WEIGHT)
-	return rollCheck(world, CHECK_TO_HIT, chance)
+	return mob.rollContestedCheckWithLuck(world, defender, CHECK_TO_HIT, chance)
 }
 
 func (mob *Mob) rollCrit(world *World) bool {
-	return rollCheck(world, CHECK_CRIT, float32(mob.Stat(STAT_CRIT_CHANCE)) / 100.0)
+	return mob.rollCheckWithLuck(world, CHECK_CRIT, float32(mob.Stat(STAT_CRIT_CHANCE)) / 100.0)
 }
 
 // Rolls whether mob deflects attack, which lowers its damage by mob's deflection amount
 func (mob *Mob) rollDeflect(world *World, attack MobAttack) bool {
 	deflectChance := (mob.Stat(STAT_DEFLECTION) - attack.penetration) * MOB_DEFLECTION_PER_POINT
 	deflectChance = max(min(deflectChance, 100), 0)
-	return rollCheck(world, CHECK_DEFLECT, float32(deflectChance) / 100.0)
+	return mob.rollCheckWithLuck(world, CHECK_DEFLECT, float32(deflectChance) / 100.0)
 }
 
 func (mob *Mob) rollStealth(world *World) bool {
@@ -171,22 +238,10 @@ func (mob *Mob) rollStealth(world *World) bool {
 		return true
 	}
 
-	return rollCheck(world, CHECK_STEALTH, minChance)
+	return mob.rollCheckWithLuck(world, CHECK_STEALTH, minChance)
 }
 
 func (mob *Mob) rollConcentration(world *World, attackDamage int32) bool {
 	chance := contestedCheckChance(mob.Stat(STAT_FOCUS), attackDamage / 2, 1.0)
-	return rollCheck(world, CHECK_CONCENTRATION, chance)
-}
-
-func (mob *Mob) rollLucky(world *World) bool {
-	if !mob.IsPlayer() {
-		return false
-	}
-	return rollCheck(world, CHECK_LUCKY, float32(mob.Character.Attribute(ATTR_LCK)) / 200.0)
-}
-
-// The prefix for a message about mob getting lucky
-func luckyMessage(mob *Mob) string {
-	return fmt.Sprintf("<y>%s</y> got <r>lucky!</r> ", mob.Name)
+	return mob.rollCheckWithLuck(world, CHECK_CONCENTRATION, chance)
 }

@@ -430,23 +430,21 @@ func (client *testClient) expectSawMatching(patterns []*regexp.Regexp, descripti
 
 // The messages Mob.attackTarget (backend/world/mob.go) sends when attacker's attack deals damage to defender: a hit,
 // a crit or a deflected attack. Keep these in sync with attackTarget. They match the whole message, because one name
-// can contain another (e.g. "Dummy" in "Fast Dummy"). Any of them can start with "<name> got lucky! "
+// can contain another (e.g. "Dummy" in "Fast Dummy")
 func hitMessagePatterns(attacker string, defender string) []*regexp.Regexp {
 	quotedAttacker := regexp.QuoteMeta(attacker)
 	quotedDefender := regexp.QuoteMeta(defender)
 	return []*regexp.Regexp{
-		regexp.MustCompile(`^` + luckyPrefixPattern + quotedAttacker + ` struck ` + quotedDefender + ` for \d+ damage\.$`),
-		regexp.MustCompile(`^` + luckyPrefixPattern + `Critical hit! ` + quotedAttacker + ` struck ` + quotedDefender + ` for \d+ damage\.$`),
-		regexp.MustCompile(`^` + luckyPrefixPattern + quotedAttacker + `'s attack glanced off ` + quotedDefender + ` for \d+ damage\.$`),
+		regexp.MustCompile(`^` + quotedAttacker + ` struck ` + quotedDefender + ` for \d+ damage\.$`),
+		regexp.MustCompile(`^Critical hit! ` + quotedAttacker + ` struck ` + quotedDefender + ` for \d+ damage\.$`),
+		regexp.MustCompile(`^` + quotedAttacker + `'s attack glanced off ` + quotedDefender + ` for \d+ damage\.$`),
 	}
 }
-
-const luckyPrefixPattern = `(?:.+ got lucky! )?`
 
 // Every message Mob.attackTarget (backend/world/mob.go) sends for an attack by attacker on defender: the hit messages
 // and the dodge message
 func attackMessagePatterns(attacker string, defender string) []*regexp.Regexp {
-	dodgePattern := regexp.MustCompile(`^` + luckyPrefixPattern + regexp.QuoteMeta(defender) + ` dodged ` + regexp.QuoteMeta(attacker) + `'s attack!$`)
+	dodgePattern := regexp.MustCompile(`^` + regexp.QuoteMeta(defender) + ` dodged ` + regexp.QuoteMeta(attacker) + `'s attack!$`)
 	return append(hitMessagePatterns(attacker, defender), dodgePattern)
 }
 

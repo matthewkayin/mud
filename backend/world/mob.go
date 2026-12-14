@@ -384,16 +384,11 @@ func (mob *Mob) Walk(world *World, direction Direction) bool {
 
 	// Roll to escape (players only)
 	if mob.IsPlayer() && mob.IsInCombat(world) {
-		escaped, lucky, blocker := mob.RollEscape(world)
-		switch {
-			case !escaped:
-				message := fmt.Sprintf("<y>%s</y> tried to escape, but <y>%s</y> stopped them.", mob.Name, blocker.Name)
-				world.MessageRoom(mob.Room, message)
-				return false
-			case lucky:
-				world.MessageRoom(mob.Room, luckyMessage(mob) + fmt.Sprintf("They slipped past <y>%s</y> and escaped!.", blocker.Name))
-			default:
-				world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> slipped past <y>%s</y> and escaped!.", mob.Name, blocker.Name))
+		escaped, blocker := mob.RollEscape(world)
+		if !escaped {
+			message := fmt.Sprintf("<y>%s</y> tried to escape, but <y>%s</y> stopped them.", mob.Name, blocker.Name)
+			world.MessageRoom(mob.Room, message)
+			return false
 		}
 	}
 
@@ -684,48 +679,21 @@ func (mob *Mob) magicHeal(world *World, caster *Mob, baseHealing int32) int32 {
 func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 	// Roll to hit
 	hit := mob.rollToHit(world, targetMob)
-	luckyHit, luckyEvade := false, false
-	if hit {
-		// A player hit by an NPC can get lucky and evade
-		if !mob.IsPlayer() && targetMob.rollLucky(world) && !mob.rollToHit(world, targetMob) {
-			hit = false
-			luckyEvade = true
-		}
-	} else if mob.rollLucky(world) && mob.rollToHit(world, targetMob) {
-		// And a player hitting an NPC can get lucky and reroll the miss
-		hit = true
-		luckyHit = true
-	}
-
-	// Broadcast and resolve dodge
 	if !hit {
-		message := fmt.Sprintf("<y>%s</y> dodged <y>%s's</y> attack!", targetMob.Name, mob.Name)
-		if luckyEvade {
-			message = luckyMessage(targetMob) + message
-		}
-		world.MessageRoom(mob.Room, message)
+		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> dodged <y>%s's</y> attack!", targetMob.Name, mob.Name))
 		return
 	}
 
 	// Roll crit
 	crit := mob.rollCrit(world)
-	luckyCrit := false
-	if !crit && mob.rollLucky(world) && mob.rollCrit(world) {
-		crit = true
-		luckyCrit = true
-	}
 	if crit {
 		attack.damage = (attack.damage * attack.criticalMultiplier) / 100
 	}
 
 	// Check for deflection
-	deflect, luckyDeflect := false, false
+	deflect := false
 	if !crit {
 		deflect = targetMob.rollDeflect(world, attack)
-		if !deflect && targetMob.rollLucky(world) && targetMob.rollDeflect(world, attack) {
-			deflect = true
-			luckyDeflect = true
-		}
 	}
 
 	// On deflect, subtract armor
@@ -747,11 +715,6 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 		message = fmt.Sprintf("<y>%s's</y> attack glanced off <y>%s</y> for <r>%d damage</r>.", mob.Name, targetMob.Name, attack.damage)
 	} else {
 		message = fmt.Sprintf("<y>%s</y> struck <y>%s</y> for <r>%d damage</r>.", mob.Name, targetMob.Name, attack.damage)
-	}
-	if luckyHit || luckyCrit {
-		message = luckyMessage(mob) + message
-	} else if luckyDeflect {
-		message = luckyMessage(targetMob) + message
 	}
 	world.MessageRoom(mob.Room, message)
 
