@@ -188,6 +188,7 @@ func getSocketCharacterSheet(character *world.Character) SocketCharacterSheet {
 			Name: weapon.ItemName,
 			Damage: weapon.Damage,
 			Penetration: weapon.Penetration,
+			CriticalModifier: world.CriticalModifierString(weapon.CriticalMultiplier),
 			AttacksPerRound: weapon.AttacksPerRound,
 		})
 	}

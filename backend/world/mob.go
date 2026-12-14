@@ -77,6 +77,8 @@ type MobOnUseOrCastParams struct {
 type MobAttack struct {
 	damage int32
 	penetration int32
+	// Percent of extra damage on a crit: 0 is none, 100 is double
+	criticalMultiplier int32
 
 	// Set for attacks made with an equipped weapon, so that the weapon can lose durability
 	hasWeaponSlot bool
@@ -684,6 +686,9 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 
 	// Roll crit
 	crit := mob.rollCrit(world)
+	if crit {
+		attack.damage = (attack.damage * attack.criticalMultiplier) / 100
+	}
 
 	// Check for deflection
 	deflect := false

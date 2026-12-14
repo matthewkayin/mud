@@ -87,6 +87,8 @@ func (parser *ScriptParser) parseItemType(world *World, table *lua.Table) *ItemT
 			parser.checkInt32NonNegative(data.damage, "damage")
 			data.penetration = parser.getInt32(table, "penetration")
 			parser.checkInt32NonNegative(data.penetration, "penetration")
+			data.criticalMultiplier = parser.getOptionalInt32(table, "critical_multiplier", 100)
+			parser.checkInt32NonNegative(data.criticalMultiplier, "critical_multiplier")
 		}
 
 		data.stats = parser.getOptionalStatBlock(table, "stats")

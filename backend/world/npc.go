@@ -221,6 +221,7 @@ func (npc *Npc) GetAttacks() []MobAttack {
 		attacks = append(attacks, MobAttack {
 			damage: npc.Stats.Values[STAT_DAMAGE],
 			penetration: npc.data.penetration,
+			criticalMultiplier: 100,
 		})
 	}
 

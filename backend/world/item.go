@@ -174,6 +174,8 @@ type ItemDataEquipment struct {
 	// Weapon-only stats
 	damage int32
 	penetration int32
+	// Percent of damage dealt on a crit: 100 is normal, 200 is double
+	criticalMultiplier int32
 
 	stats StatBlock
 	immunities []*ConditionType
@@ -240,6 +242,11 @@ func (item *Item) NameWithAmount() string {
 }
 
 // Durability is deliberately not shown. Players only see an item's condition through NameWithCondition
+// The crit damage multiplier, rounded down to one decimal: 100 is "1.0", 121 is "1.2", 200 is "2.0"
+func CriticalModifierString(criticalMultiplier int32) string {
+	return fmt.Sprintf("%d.%d", criticalMultiplier / 100, (criticalMultiplier % 100) / 10)
+}
+
 func (item *Item) DescribeToPlayer(world *World, playerKey string) {
 	world.MessagePlayer(playerKey, fmt.Sprintf("<g>%s</g> (%s).", item.NameWithAmount(), item.Kind.String()))
 	world.MessagePlayer(playerKey, item.Description)
@@ -252,7 +259,8 @@ func (item *Item) DescribeToPlayer(world *World, playerKey string) {
 	if item.IsEquipment() {
 		data := item.Data.(ItemDataEquipment)
 		if item.IsWeapon() {
-			world.MessagePlayer(playerKey, fmt.Sprintf("Damage: %d | Penetration: %d", data.damage, data.penetration))
+			world.MessagePlayer(playerKey, fmt.Sprintf("Damage: %d | Penetration: %d | Critical Modifier: %s",
+				data.damage, data.penetration, CriticalModifierString(data.criticalMultiplier)))
 		}
 		for _, line := range data.stats.ToStringArray(true) {
 			world.MessagePlayer(playerKey, line)

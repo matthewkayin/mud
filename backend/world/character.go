@@ -7,6 +7,10 @@ import (
 	"slices"
 )
 
+const CHARACTER_MAX_LEVEL int32 = 20
+
+const WIMPY_FLEE_INTERVAL_TICKS = 4
+
 type Character struct {
 	PlayerKey string
 
@@ -47,7 +51,7 @@ type CharacterSheet struct {
 
 // A weapon the character attacks with, listed once however many attacks it makes
 // HasWeaponSlot is false for the unarmed attack, whose ItemName is empty
-// Damage and Penetration are for each attack, with the character's STAT_DAMAGE already added
+// Damage and Penetration are for each attack, with STR and the off-hand penalty already applied
 type CharacterWeapon struct {
 	HasWeaponSlot bool
 	WeaponSlot EquipmentSlot
@@ -55,6 +59,7 @@ type CharacterWeapon struct {
 	IsTwoHanded bool
 	Damage int32
 	Penetration int32
+	CriticalMultiplier int32
 	AttacksPerRound int32
 }
 
@@ -122,7 +127,6 @@ func (character *Character) InventoryCapacity() int32 {
 // hand holds a weapon and at least one hand is free
 func (character *Character) GetWeapons() []CharacterWeapon {
 	weapons := make([]CharacterWeapon, 0, 2)
-	damageBonus := character.Stats.Values[STAT_DAMAGE]
 
 	// Main hand weapon
 	mainItem := character.Equipment.Get(EQUIPMENT_SLOT_MAIN_HAND)
@@ -133,8 +137,9 @@ func (character *Character) GetWeapons() []CharacterWeapon {
 			WeaponSlot: EQUIPMENT_SLOT_MAIN_HAND,
 			ItemName: mainItem.NameWithCondition(),
 			IsTwoHanded: mainItem.IsTwoHandedWeapon(),
-			Damage: weaponData.damage + damageBonus,
+			Damage: character.weaponDamageWithModifiers(EQUIPMENT_SLOT_MAIN_HAND),
 			Penetration: weaponData.penetration,
+			CriticalMultiplier: weaponData.criticalMultiplier,
 			AttacksPerRound: 1,
 		})
 	}
@@ -148,8 +153,9 @@ func (character *Character) GetWeapons() []CharacterWeapon {
 			HasWeaponSlot: true,
 			WeaponSlot: EQUIPMENT_SLOT_OFF_HAND,
 			ItemName: offItem.NameWithCondition(),
-			Damage: (weaponData.damage + damageBonus) / 2,
+			Damage: character.weaponDamageWithModifiers(EQUIPMENT_SLOT_OFF_HAND),
 			Penetration: weaponData.penetration,
+			CriticalMultiplier: weaponData.criticalMultiplier,
 			AttacksPerRound: 1,
 		})
 	}
@@ -157,14 +163,37 @@ func (character *Character) GetWeapons() []CharacterWeapon {
 	// Unarmed, only if main and off hand both did not produce a weapon and character has a free hand
 	if len(weapons) == 0 && (mainItem == nil || offItem == nil) {
 		weapons = append(weapons, CharacterWeapon {
-			Damage: damageBonus,
+			Damage: character.Attribute(ATTR_STR) / 2 + character.Stats.Values[STAT_DAMAGE],
 			Penetration: 0,
+			CriticalMultiplier: 100,
 			AttacksPerRound: 1,
 		})
 	}
 
 	return weapons
 }
+
+func (character *Character) weaponDamageWithModifiers(slot EquipmentSlot) int32 {
+	var attackDamage int32 = 0
+
+	if slot == EQUIPMENT_SLOT_MAIN_HAND || slot == EQUIPMENT_SLOT_OFF_HAND {
+		weaponData := character.Equipment.Get(slot).ItemType.Data.(ItemDataEquipment)
+		bonusDamage := character.Stats.Values[STAT_DAMAGE]
+		attackDamage = ((weaponData.damage + bonusDamage) * character.Attribute(ATTR_STR)) / 10
+	}
+
+	if slot == EQUIPMENT_SLOT_OFF_HAND {
+		maxAgility := ScaleAttributeToLevel(10, CHARACTER_MAX_LEVEL)
+		characterAgility := character.Attribute(ATTR_AGI)
+		// penalty needs division by 100
+		offHandModifier := 50 + min(50, (50 * characterAgility / maxAgility))
+
+		attackDamage = (attackDamage * offHandModifier) / 100
+	}
+
+	return attackDamage
+}
+
 
 // One attack per weapon for each of its AttacksPerRound
 func (character *Character) GetAttacks() []MobAttack {
@@ -175,6 +204,7 @@ func (character *Character) GetAttacks() []MobAttack {
 			attacks = append(attacks, MobAttack {
 				damage: weapon.Damage,
 				penetration: weapon.Penetration,
+				criticalMultiplier: weapon.CriticalMultiplier,
 				hasWeaponSlot: weapon.HasWeaponSlot,
 				weaponSlot: weapon.WeaponSlot,
 			})
@@ -243,7 +273,7 @@ func (character *Character) calculateStats() {
 	stats.Values[STAT_DEFLECTION] = 0
 	stats.Values[STAT_DEFLECTION_AMOUNT] = 40
 	stats.Values[STAT_RESISTANCE] = 0
-	stats.Values[STAT_DAMAGE] = attributes.Values[ATTR_STR] / 2
+	stats.Values[STAT_DAMAGE] = 0
 	stats.Values[STAT_MAGIC_POWER] = attributes.Values[ATTR_FTH] / 2
 	stats.Values[STAT_MAGIC_RESISTANCE] = attributes.Values[ATTR_FTH] / 2
 	stats.Values[STAT_FOCUS] = attributes.Values[ATTR_INT] / 2
@@ -481,8 +511,6 @@ func (character *Character) LearnRecipe(world *World, recipe *Recipe) bool {
 }
 
 // WIMPY
-
-const WIMPY_FLEE_INTERVAL_TICKS = 4
 
 func (character *Character) updateWimpy(world *World, mob *Mob) {
 	if !character.isWimpyTriggered(world, mob) {
