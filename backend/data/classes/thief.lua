@@ -18,6 +18,7 @@ class.skills = {
     world.Skill.BOWS,
     world.Skill.SNEAK,
     world.Skill.SECURITY,
+    world.Skill.DUAL_WIELD,
 }
 
 return class

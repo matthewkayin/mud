@@ -344,6 +344,11 @@ func (character *Character) EquipFromInventory(world *World, itemIndex int, slot
 		return item, nil, fmt.Errorf("You need the skill %s to equip %s.", skill.String(), item.NameWithCondition())
 	}
 
+	// Check dual wield skill
+	if slot == EQUIPMENT_SLOT_OFF_HAND && item.IsOneHandedWeapon() && !character.Skills().Has(SKILL_DUAL_WIELD) {
+		return item, nil, fmt.Errorf("You need the skill %s to equip %s in your off hand.", SKILL_DUAL_WIELD.String(), item.NameWithCondition())
+	}
+
 	// Check level requirement
 	if character.Level < item.LevelRequirement() {
 		return item, nil, fmt.Errorf("You must be level %d to equip %s.", item.LevelRequirement(), item.NameWithCondition())
