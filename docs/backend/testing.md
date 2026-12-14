@@ -81,7 +81,7 @@ Keep fixtures minimal and name their contents for what the test needs (e.g. a "T
 
 | Folder | Contents |
 |---|---|
-| `base` | The human race, the warrior class and the Firebolt spell. |
+| `base` | The human race, the warrior class (with Dual Wield) and the Firebolt spell. |
 | `arena` | One room, "Arena", with no exits. It spawns one neutral "Training Dummy" (15 HP, 1 damage, worth 10 experience, drops 1 Leather). It has the Leather item. |
 | `conditions` | One room, "Pantry", with no exits, whose loot is two Moldy Apples (each poisons for 10 updates) and an Antidote (removes Poison). It has the Poison condition (1 damage every 3 updates). |
 | `immunities` | One room, "Crypt", with no exits. It spawns a neutral "Rat" and a neutral "Skeleton" (1000 HP, 1 damage, 100 accuracy), and the Skeleton is immune to Debuff and Poison. Its loot is two Moldy Apples (poison for 10 updates), a Concoction (Debuff and Poison for 10 updates), a Plague Mask (accessory, immunity to Poison) and two Scrolls of Venom (Enemy-target spell, Poison and Debuff for 10 updates) and a Ward Charm (Warded for 5 updates). It has the Poison (1 damage every 3 updates), Debuff and Warded (immunity to Poison) conditions. |

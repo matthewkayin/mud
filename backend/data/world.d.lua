@@ -106,6 +106,7 @@ world.Skill = {
 	NECROMANCY = "Necromancy",
 	RITUALS = "Rituals",
 	ALCHEMY = "Alchemy",
+	DUAL_WIELD = "Dual Wield",
 }
 
 ---@enum NpcDisposition
