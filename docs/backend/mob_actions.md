@@ -26,6 +26,17 @@ A `Mob` (`backend/world/mob.go`) belongs to exactly one `Character` or `Npc`, he
 
 Characters have no deflection or resistance of their own yet.
 
+### Lucky rerolls
+
+Every pass/fail check that matters to a player gives them a chance to get lucky: to-hit (as attacker and as defender), crit, deflect, escape, taunt, stealth and concentration. The rolls in `backend/world/mob_checks.go` go through two helpers:
+
+- `Mob.rollCheckWithLuck` rolls a check for the mob. If a player fails it, they roll `CHECK_LUCKY` (`Mob.rollLucky`, LCK / 200, or 0.5% per point), and if that passes, the check is rolled once more.
+- `Mob.rollContestedCheckWithLuck` is for the to-hit roll, where both sides can get lucky. The attacker gets lucky as above. If the check passes and the defender is a player, the defender rolls `CHECK_LUCKY`, and if that passes, the check is rolled once more, this time hoping for a failure (an evade).
+
+NPCs never roll for luck. A crit still skips the deflect roll, so a player can't get lucky out of a crit.
+
+When a reroll goes the player's way, `Mob.narrateLucky` sends "<y>Name</y> got <r>lucky</r>!" as a message of its own, before the caller narrates the outcome, so an attack with two lucky rerolls gets two. Callers only see pass or fail. A passed concentration check has no message of its own, so its lucky message is "<y>Name</y> got <r>lucky</r> and kept their concentration!". The message goes to the room, or only to the player if they're hidden when they roll (sneaking into a room, or concentrating while hidden).
+
 Every mob (player character or NPC) has a `Mode` and a `Target` (`backend/world/mob.go`). The mode is what the mob is doing:
 
 | Mode | Started by | Notes |
@@ -94,7 +105,7 @@ chance = escapeChance × (1 − stickiness / 100)
 - `stickiness` is the highest `stickiness` (0 to 100, an NPC data field stored on `NpcData.stickiness`, see [world_data.md](world_data.md#npcs)) among the mobs in the room that are enemies of the player (in the code, `occupant.isHostileTo(player)`), worked out inside `Mob.RollEscape`. Only the stickiest enemy counts: a slime with 100 stickiness traps the player even if the other enemies have none.
 - `escapeChance` (`Mob.escapeChance`, 0 to 1) is the escape cooldown. Every mob starts at `MOB_ESCAPE_CHANCE_MAX` (1). Every escape attempt, pass or fail, drops it to 0, and `Mob.update` adds `MOB_ESCAPE_CHANCE_RECOVERY_RATE` (0.1) each tick, so it's full again after 10 ticks. A player can escape a first encounter easily, but can't keep running from room to room.
 
-The roll is a `CHECK_ESCAPE` check through `rollCheck`, so tests can force it. On a failure, the player stays in the room, the action they had started (such as an attack) keeps going, and the whole room is told which monster stopped them: "<y>Name</y> tried to escape, but <y>Monster</y> stopped them." `RollEscape` returns that monster along with the result. It's the stickiest enemy, the same one whose stickiness went into the roll. The message is the same whatever caused the failure: stickiness, the escape cooldown or bad luck. On a success, the player moves as usual, and `Mob.Walk` ends their attack or cast.
+The roll is a `CHECK_ESCAPE` check through `rollCheckWithLuck`, so tests can force it and a player can get lucky (see [Lucky rerolls](#lucky-rerolls)). On a failure, the player stays in the room, the action they had started (such as an attack) keeps going, and the whole room is told which monster stopped them: "<y>Name</y> tried to escape, but <y>Monster</y> stopped them." `RollEscape` returns that monster along with the result. It's the stickiest enemy, the same one whose stickiness went into the roll. The message is the same whatever caused the failure: stickiness, the escape cooldown or bad luck. On a success, the player moves as usual, with no message about the escape (other than a lucky one), and `Mob.Walk` ends their attack or cast.
 
 ### Wimpy
 

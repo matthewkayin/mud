@@ -2,7 +2,7 @@
 
 Mobs have two kinds of numbers:
 
-- **Attributes** (`Attribute`, `AttributeBlock`, `backend/world/character_attributes.go`) are a character's primary values: `VIT`, `STR`, `AGI`, `INT`, `FTH`, `LCK`. Only characters have them. They don't affect game rules directly except where noted below (STR scales weapon damage and sets unarmed damage, AGI sets the off-hand penalty, spell slots use INT, loot rolls use LCK).
+- **Attributes** (`Attribute`, `AttributeBlock`, `backend/world/character_attributes.go`) are a character's primary values: `VIT`, `STR`, `AGI`, `INT`, `FTH`, `LCK`. Only characters have them. They don't affect game rules directly except where noted below (STR scales weapon damage and sets unarmed damage, AGI sets the off-hand penalty, spell slots use INT, loot rolls and lucky rerolls use LCK).
 - **Stats** (`Stat`, `StatBlock`, `backend/world/stats.go`) are the derived values that game rules read. Both characters and NPCs have them.
 
 | Stat | Lua key | Meaning |
