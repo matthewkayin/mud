@@ -28,7 +28,7 @@ Characters have no deflection or resistance of their own yet.
 
 ### Lucky rerolls
 
-When a player fails a hit, crit, evade or deflect roll in `attackTarget`, or an escape roll in `RollEscape`, they roll a `CHECK_LUCKY` check (`Mob.rollLucky` in `backend/world/mob_checks.go`) with a chance of LCK / 200 (0.5% per point). If it passes, the failed roll is rolled once more (`Mob.rollWithLuck`). NPCs never roll for luck.
+When a player fails a hit, crit, evade or deflect roll in `attackTarget`, or an escape roll in `RollEscape`, they roll a `CHECK_LUCKY` check (`Mob.rollLucky` in `backend/world/mob_checks.go`) with a chance of LCK / 200 (0.5% per point). If it passes, the failed roll is rolled once more. NPCs never roll for luck.
 
 - Evading is the defender's side of the attacker's to-hit roll: an NPC hitting a player is the player's failure, and the reroll is the NPC's to-hit, which the player wants to miss.
 - A crit still skips the deflect roll, so a player can't get lucky out of a crit.

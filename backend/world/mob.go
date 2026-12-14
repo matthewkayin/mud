@@ -385,13 +385,15 @@ func (mob *Mob) Walk(world *World, direction Direction) bool {
 	// Roll to escape (players only)
 	if mob.IsPlayer() && mob.IsInCombat(world) {
 		escaped, lucky, blocker := mob.RollEscape(world)
-		if !escaped {
-			message := fmt.Sprintf("<y>%s</y> tried to escape, but <y>%s</y> stopped them.", mob.Name, blocker.Name)
-			world.MessageRoom(mob.Room, message)
-			return false
-		}
-		if lucky {
-			world.MessageRoom(mob.Room, luckyMessage(mob) + fmt.Sprintf("<y>%s</y> slipped past <y>%s</y>.", mob.Name, blocker.Name))
+		switch {
+			case !escaped:
+				message := fmt.Sprintf("<y>%s</y> tried to escape, but <y>%s</y> stopped them.", mob.Name, blocker.Name)
+				world.MessageRoom(mob.Room, message)
+				return false
+			case lucky:
+				world.MessageRoom(mob.Room, luckyMessage(mob) + fmt.Sprintf("They slipped past <y>%s</y> and escaped!.", blocker.Name))
+			default:
+				world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> slipped past <y>%s</y> and escaped!.", mob.Name, blocker.Name))
 		}
 	}
 
@@ -680,29 +682,38 @@ func (mob *Mob) magicHeal(world *World, caster *Mob, baseHealing int32) int32 {
 }
 
 func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
-	// Roll to hit. A player attacking can get lucky on a miss, and a player defending can get lucky on being hit
-	var hit, luckyHit bool
-	var luckyMob *Mob
-	if mob.IsPlayer() {
-		hit, luckyHit = mob.rollWithLuck(world, func() bool { return mob.rollToHit(world, targetMob) })
-		luckyMob = mob
-	} else {
-		var evaded bool
-		evaded, luckyHit = targetMob.rollWithLuck(world, func() bool { return !mob.rollToHit(world, targetMob) })
-		hit = !evaded
-		luckyMob = targetMob
+	// Roll to hit
+	hit := mob.rollToHit(world, targetMob)
+	luckyHit, luckyEvade := false, false
+	if hit {
+		// A player hit by an NPC can get lucky and evade
+		if !mob.IsPlayer() && targetMob.rollLucky(world) && !mob.rollToHit(world, targetMob) {
+			hit = false
+			luckyEvade = true
+		}
+	} else if mob.rollLucky(world) && mob.rollToHit(world, targetMob) {
+		// And a player hitting an NPC can get lucky and reroll the miss
+		hit = true
+		luckyHit = true
 	}
+
+	// Broadcast and resolve dodge
 	if !hit {
 		message := fmt.Sprintf("<y>%s</y> dodged <y>%s's</y> attack!", targetMob.Name, mob.Name)
-		if luckyHit {
-			message = luckyMessage(luckyMob) + message
+		if luckyEvade {
+			message = luckyMessage(targetMob) + message
 		}
 		world.MessageRoom(mob.Room, message)
 		return
 	}
 
 	// Roll crit
-	crit, luckyCrit := mob.rollWithLuck(world, func() bool { return mob.rollCrit(world) })
+	crit := mob.rollCrit(world)
+	luckyCrit := false
+	if !crit && mob.rollLucky(world) && mob.rollCrit(world) {
+		crit = true
+		luckyCrit = true
+	}
 	if crit {
 		attack.damage = (attack.damage * attack.criticalMultiplier) / 100
 	}
@@ -710,7 +721,11 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 	// Check for deflection
 	deflect, luckyDeflect := false, false
 	if !crit {
-		deflect, luckyDeflect = targetMob.rollWithLuck(world, func() bool { return targetMob.rollDeflect(world, attack) })
+		deflect = targetMob.rollDeflect(world, attack)
+		if !deflect && targetMob.rollLucky(world) && targetMob.rollDeflect(world, attack) {
+			deflect = true
+			luckyDeflect = true
+		}
 	}
 
 	// On deflect, subtract armor

@@ -121,7 +121,7 @@ func TestLuckyEscape(test *testing.T) {
 	game.pushCheckResult(world.CHECK_LUCKY, true)
 	game.pushCheckResult(world.CHECK_ESCAPE, true)
 	player.do("west")
-	player.expectSaw("Hero got lucky! Hero slipped past Sticky Slime.")
+	player.expectSaw("Hero got lucky! They slipped past Sticky Slime and escaped!.")
 	player.expectSaw("You moved into Hallway.")
 }
 
