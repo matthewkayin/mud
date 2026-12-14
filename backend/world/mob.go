@@ -384,21 +384,11 @@ func (mob *Mob) Walk(world *World, direction Direction) bool {
 
 	// Roll to escape (players only)
 	if mob.IsPlayer() && mob.IsInCombat(world) {
-		result, blocker := mob.RollEscape(world)
-		switch result {
-			case CHECK_RESULT_SUCCESS:
-				world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> slipped past <y>%s</y> and escaped!.", mob.Name, blocker.Name))
-
-			case CHECK_RESULT_LUCKY:
-				world.MessageRoom(mob.Room, fmt.Sprintf("%sThey slipped past <y>%s</y> and escaped!.", mob.luckyMessage(result), blocker.Name))
-
-			case CHECK_RESULT_FAILURE:
-				message := fmt.Sprintf("<y>%s</y> tried to escape, but <y>%s</y> stopped them.", mob.Name, blocker.Name)
-				world.MessageRoom(mob.Room, message)
-				return false
-
-			default:
-				log.Printf("warn: unhandled check result %d in mob.Walk()", result)
+		escaped, blocker := mob.RollEscape(world)
+		if !escaped {
+			message := fmt.Sprintf("<y>%s</y> tried to escape, but <y>%s</y> stopped them.", mob.Name, blocker.Name)
+			world.MessageRoom(mob.Room, message)
+			return false
 		}
 	}
 
@@ -436,16 +426,9 @@ func (mob *Mob) Walk(world *World, direction Direction) bool {
 
 	if mob.CheckFlag(MOB_FLAG_HIDDEN) {
 		// If mob is hidden, check stealth against the mobs in the new room
-		result := mob.hide(world)
-		switch result {
-			case CHECK_RESULT_LUCKY: {
-				if mob.IsPlayer() {
-					world.MessagePlayer(mob.Character.PlayerKey, "You were almost detected sneaking into the room, but you got <r>lucky</r> and stayed hidden!")
-				}
-			}
-
-			case CHECK_RESULT_FAILURE:
-				world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> tried to sneak into the room, but they were detected!", mob.Name))
+		hidden := mob.hide(world)
+		if !hidden {
+			world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> tried to sneak into the room, but they were detected!", mob.Name))
 		}
 	}
 
@@ -610,18 +593,13 @@ func (mob *Mob) update(world *World) {
 			world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> taunted <y>%s</y>!", mob.Name, targetMob.Name))
 
 			// Roll taunt
-			result := mob.rollTaunt(world, targetMob)
-			switch result {
-				case CHECK_RESULT_SUCCESS, CHECK_RESULT_LUCKY: {
-					targetMob.Npc.setHighestThreat(world, mob.Handle, mob.Character.Attribute(ATTR_STR))
-					targetMob.SetModeAttack(world, mob.Handle)
-
-					world.MessageRoom(mob.Room, fmt.Sprintf("%s<y>%s</y> is now angry at <y>%s</y>!", mob.luckyMessage(result), targetMob.Name, mob.Name))
-				}
-
-				case CHECK_RESULT_FAILURE: {
-					world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> ignored the taunt.", targetMob.Name))
-				}
+			success := mob.rollTaunt(world, targetMob)
+			if success {
+				targetMob.Npc.setHighestThreat(world, mob.Handle, mob.Character.Attribute(ATTR_STR))
+				targetMob.SetModeAttack(world, mob.Handle)
+				world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> is now angry at <y>%s</y>!", targetMob.Name, mob.Name))
+			} else {
+				world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> ignored the taunt.", targetMob.Name))
 			}
 
 			// The taunt resolves once. Taunting again right away has no chance until the cooldown recovers
@@ -642,23 +620,15 @@ func (mob *Mob) damage(world *World, attackerHandle MobHandle, damage int32) {
 
 	// Roll concetration
 	if mob.isConcentrating() {
-		result := mob.rollConcentration(world, damage)
-		switch result {
-			case CHECK_RESULT_SUCCESS: {}
-
-			case CHECK_RESULT_LUCKY: {
-				world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> got <r>lucky</r> and kept their concentration!", mob.Name))
+		concentrationBroken := !mob.rollConcentration(world, damage)
+		if concentrationBroken {
+			if mob.Mode == MOB_MODE_ATTACK {
+				// The bow starts charging again, but the mob keeps attacking, so there's no cancellation to announce
+				mob.chargeTimer = MOB_BOW_CHARGE_DURATION
+			} else {
+				mob.SetModeIdle()
 			}
-
-			case CHECK_RESULT_FAILURE: {
-				if mob.Mode == MOB_MODE_ATTACK {
-					// The bow starts charging again, but the mob keeps attacking, so there's no cancellation to announce
-					mob.chargeTimer = MOB_BOW_CHARGE_DURATION
-				} else {
-					mob.SetModeIdle()
-				}
-				world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> lost their concentration!", mob.Name))
-			}
+			world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> lost their concentration!", mob.Name))
 		}
 	}
 
@@ -708,32 +678,23 @@ func (mob *Mob) magicHeal(world *World, caster *Mob, baseHealing int32) int32 {
 
 func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 	// Roll to hit
-	result := mob.rollToHit(world, targetMob)
-
-	// Broadcast and resolve dodge
-	if result == CONTESTED_CHECK_RESULT_FAILURE || result == CONTESTED_CHECK_RESULT_LUCKY_FAILURE {
-		message := fmt.Sprintf("<y>%s</y> dodged <y>%s's</y> attack!", targetMob.Name, mob.Name)
-		if result == CONTESTED_CHECK_RESULT_LUCKY_FAILURE {
-			message = mob.luckyMessage(CHECK_RESULT_LUCKY) + message
-		}
-
-		world.MessageRoom(mob.Room, message)
+	hit := mob.rollToHit(world, targetMob)
+	if !hit {
+		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> dodged <y>%s's</y> attack!", targetMob.Name, mob.Name))
 		return
 	}
 
 	// Roll crit
-	critResult := mob.rollCrit(world)
-	crit := critResult != CHECK_RESULT_FAILURE
+	crit := mob.rollCrit(world)
 	if crit {
 		attack.damage = (attack.damage * attack.criticalMultiplier) / 100
 	}
 
 	// Check for deflection
-	var deflectResult = CHECK_RESULT_FAILURE
+	deflect := false
 	if !crit {
-		deflectResult = targetMob.rollDeflect(world, attack)
+		deflect = targetMob.rollDeflect(world, attack)
 	}
-	deflect := deflectResult != CHECK_RESULT_FAILURE
 
 	// On deflect, subtract armor
 	if deflect {
@@ -754,11 +715,6 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 		message = fmt.Sprintf("<y>%s's</y> attack glanced off <y>%s</y> for <r>%d damage</r>.", mob.Name, targetMob.Name, attack.damage)
 	} else {
 		message = fmt.Sprintf("<y>%s</y> struck <y>%s</y> for <r>%d damage</r>.", mob.Name, targetMob.Name, attack.damage)
-	}
-	if result == CONTESTED_CHECK_RESULT_SUCCESS || critResult == CHECK_RESULT_SUCCESS {
-		message = mob.luckyMessage(CHECK_RESULT_LUCKY) + message
-	} else if deflectResult == CHECK_RESULT_LUCKY {
-		message = targetMob.luckyMessage(CHECK_RESULT_LUCKY) + message
 	}
 	world.MessageRoom(mob.Room, message)
 
@@ -1161,29 +1117,28 @@ func (mob *Mob) CanSee(other *Mob) bool {
 	return mob.Handle == other.Handle || !other.CheckFlag(MOB_FLAG_HIDDEN)
 }
 
-// Stops the mob's action and tries to hide it. Returns a CheckResult indicating if the mob is now hidden
-func (mob *Mob) hide(world *World) CheckResult {
+// Stops the mob's action and tries to hide it. Returns true if the mob is now hidden
+func (mob *Mob) hide(world *World) bool {
 	mob.SetModeIdle()
 
-	result := mob.rollStealth(world)
-	mob.SetFlag(MOB_FLAG_HIDDEN, result != CHECK_RESULT_FAILURE)
-	if result == CHECK_RESULT_FAILURE {
+	success := mob.rollStealth(world)
+	mob.SetFlag(MOB_FLAG_HIDDEN, success)
+	if !success {
 		mob.escapeChance = 0.0
 	}
-	return result
+	return success
 }
 
 // Calls Hide and narrates the result to the room
 func (mob *Mob) NarrateHide(world *World) bool {
-	result := mob.hide(world)
-	switch result {
-		case CHECK_RESULT_SUCCESS, CHECK_RESULT_LUCKY:
-			world.MessageRoom(mob.Room, fmt.Sprintf("%s<y>%s</y> disappeared into the shadows.", mob.luckyMessage(result), mob.Name))
-		default:
-			world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> tried to hide, but they were detected!", mob.Name))
+	hidden := mob.hide(world)
+	if hidden {
+		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> disappeared into the shadows.", mob.Name))
+	} else {
+		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> tried to hide, but they were detected!", mob.Name))
 	}
 
-	return result != CHECK_RESULT_FAILURE
+	return hidden
 }
 
 // Reveals the mob and narrates their reveal
