@@ -1,6 +1,9 @@
 package world
 
-import "fmt"
+import (
+	"fmt"
+	"log"
+)
 
 // The kind of pass/fail check a roll is for. Every pass/fail roll goes through rollCheck with its CheckType, so that
 // tests can force the result of the next check of a given type with World.PushCheckResult
@@ -15,6 +18,21 @@ const (
 	CHECK_CONCENTRATION
 	CHECK_LUCKY
 	CHECK_TYPE_COUNT
+)
+
+type CheckResult int
+const (
+	CHECK_RESULT_SUCCESS CheckResult = iota
+	CHECK_RESULT_LUCKY
+	CHECK_RESULT_FAILURE
+)
+
+type ContestedCheckResult int
+const (
+	CONTESTED_CHECK_RESULT_SUCCESS ContestedCheckResult = iota
+	CONTESTED_CHECK_RESULT_LUCKY
+	CONTESTED_CHECK_RESULT_FAILURE
+	CONTESTED_CHECK_RESULT_LUCKY_FAILURE
 )
 
 const CHECK_CHANCE_MIN float32 = 0.05
@@ -88,19 +106,73 @@ func rollCheck(world *World, checkType CheckType, chance float32) bool {
 	return forcedResults[0]
 }
 
-func (mob *Mob) rollTaunt(world *World, targetMob *Mob) bool {
+func (character *Character) luckRerollChance() float32 {
+	return float32(character.Attribute(ATTR_LCK)) / 200.0
+}
+
+func (mob *Mob) rollCheckWithLuck(world *World, checkType CheckType, chance float32) CheckResult {
+	if checkType == CHECK_LUCKY {
+		log.Printf("warn: called rollCheckWithLuck with checkType LUCKY")
+		return CHECK_RESULT_FAILURE
+	}
+
+	success := rollCheck(world, checkType, chance)
+	if success {
+		return CHECK_RESULT_SUCCESS
+	}
+
+	if mob.IsPlayer() {
+		lucky := rollCheck(world, CHECK_LUCKY, mob.Character.luckRerollChance())
+		if lucky && rollCheck(world, checkType, chance) {
+			return CHECK_RESULT_LUCKY
+		}
+	}
+
+	return CHECK_RESULT_FAILURE
+}
+
+func (mob *Mob) rollContestedCheckWithLuck(defender *Mob, world *World, checkType CheckType, chance float32) ContestedCheckResult {
+	if checkType == CHECK_LUCKY {
+		log.Printf("warn: called rollCheckWithLuck with checkType LUCKY")
+		return CONTESTED_CHECK_RESULT_FAILURE
+	}
+
+	success := rollCheck(world, checkType, chance)
+
+	if success {
+		if defender.IsPlayer() {
+			lucky := rollCheck(world, CHECK_LUCKY, defender.Character.luckRerollChance())
+			if lucky && !rollCheck(world, checkType, chance) {
+				return CONTESTED_CHECK_RESULT_LUCKY_FAILURE
+			}
+		}
+
+		return CONTESTED_CHECK_RESULT_SUCCESS
+	}
+
+	if mob.IsPlayer() {
+		lucky := rollCheck(world, CHECK_LUCKY, mob.Character.luckRerollChance())
+		if lucky && rollCheck(world, checkType, chance) {
+			return CONTESTED_CHECK_RESULT_LUCKY
+		}
+	}
+
+	return CONTESTED_CHECK_RESULT_FAILURE
+}
+
+func (mob *Mob) rollTaunt(world *World, targetMob *Mob) CheckResult {
 	// Redundant check, should be unnecessary, but better safe than to crash the server
 	if !mob.IsPlayer() || !targetMob.IsEvil() {
-		return false
+		return CHECK_RESULT_FAILURE
 	}
 
 	chance := contestedCheckChance(mob.Character.Attribute(ATTR_STR), targetMob.Stat(STAT_FOCUS), 1.0)
 	chance *= (1.0 - mob.tauntCooldown)
 
-	return rollCheck(world, CHECK_TAUNT, chance)
+	return mob.rollCheckWithLuck(world, CHECK_TAUNT, chance)
 }
 
-func (mob *Mob) RollEscape(world *World) (bool, bool, *Mob) {
+func (mob *Mob) RollEscape(world *World) (CheckResult, *Mob) {
 	var blocker *Mob = nil
 	var highestStickiness int32 = 0
 
@@ -121,34 +193,29 @@ func (mob *Mob) RollEscape(world *World) (bool, bool, *Mob) {
 
 	// Roll
 	chance := mob.escapeChance * (1.0 - (float32(highestStickiness) / 100.0))
-	escaped := rollCheck(world, CHECK_ESCAPE, chance)
-	lucky := false
-	if !escaped && mob.rollLucky(world) && rollCheck(world, CHECK_ESCAPE, chance) {
-		escaped = true
-		lucky = true
-	}
+	result := mob.rollCheckWithLuck(world, CHECK_ESCAPE, chance)
 	mob.escapeChance = 0.0
 
-	return escaped, lucky, blocker
+	return result, blocker
 }
 
-func (mob *Mob) rollToHit(world *World, defender *Mob) bool {
+func (mob *Mob) rollToHit(world *World, defender *Mob) ContestedCheckResult {
 	chance := contestedCheckChance(mob.Stat(STAT_ACCURACY), defender.Stat(STAT_EVASION), CHECK_TO_HIT_WEIGHT)
-	return rollCheck(world, CHECK_TO_HIT, chance)
+	return mob.rollContestedCheckWithLuck(defender, world, CHECK_TO_HIT, chance)
 }
 
-func (mob *Mob) rollCrit(world *World) bool {
-	return rollCheck(world, CHECK_CRIT, float32(mob.Stat(STAT_CRIT_CHANCE)) / 100.0)
+func (mob *Mob) rollCrit(world *World) CheckResult {
+	return mob.rollCheckWithLuck(world, CHECK_CRIT, float32(mob.Stat(STAT_CRIT_CHANCE)) / 100.0)
 }
 
 // Rolls whether mob deflects attack, which lowers its damage by mob's deflection amount
-func (mob *Mob) rollDeflect(world *World, attack MobAttack) bool {
+func (mob *Mob) rollDeflect(world *World, attack MobAttack) CheckResult {
 	deflectChance := (mob.Stat(STAT_DEFLECTION) - attack.penetration) * MOB_DEFLECTION_PER_POINT
 	deflectChance = max(min(deflectChance, 100), 0)
-	return rollCheck(world, CHECK_DEFLECT, float32(deflectChance) / 100.0)
+	return mob.rollCheckWithLuck(world, CHECK_DEFLECT, float32(deflectChance) / 100.0)
 }
 
-func (mob *Mob) rollStealth(world *World) bool {
+func (mob *Mob) rollStealth(world *World) CheckResult {
 	minChance := CHECK_CHANCE_MAX
 	isEnemyInRoom := false
 
@@ -168,25 +235,21 @@ func (mob *Mob) rollStealth(world *World) bool {
 	}
 
 	if !isEnemyInRoom {
-		return true
+		return CHECK_RESULT_SUCCESS
 	}
 
-	return rollCheck(world, CHECK_STEALTH, minChance)
+	return mob.rollCheckWithLuck(world, CHECK_STEALTH, minChance)
 }
 
-func (mob *Mob) rollConcentration(world *World, attackDamage int32) bool {
+func (mob *Mob) rollConcentration(world *World, attackDamage int32) CheckResult {
 	chance := contestedCheckChance(mob.Stat(STAT_FOCUS), attackDamage / 2, 1.0)
-	return rollCheck(world, CHECK_CONCENTRATION, chance)
-}
-
-func (mob *Mob) rollLucky(world *World) bool {
-	if !mob.IsPlayer() {
-		return false
-	}
-	return rollCheck(world, CHECK_LUCKY, float32(mob.Character.Attribute(ATTR_LCK)) / 200.0)
+	return mob.rollCheckWithLuck(world, CHECK_CONCENTRATION, chance)
 }
 
 // The prefix for a message about mob getting lucky
-func luckyMessage(mob *Mob) string {
+func (mob *Mob) luckyMessage(result CheckResult) string {
+	if result != CHECK_RESULT_LUCKY {
+		return ""
+	}
 	return fmt.Sprintf("<y>%s</y> got <r>lucky!</r> ", mob.Name)
 }
