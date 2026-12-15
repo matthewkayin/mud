@@ -84,7 +84,7 @@ type MobAttack struct {
 	hasWeaponSlot bool
 	weaponSlot EquipmentSlot
 
-	infusions []*Infusion
+	infusions [INFUSION_SLOT_COUNT]*Infusion
 }
 
 type Mob struct {
@@ -753,6 +753,7 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 	// Reduce weapon durability, unequipping the weapon if it breaks
 	if attack.hasWeaponSlot && mob.Character != nil {
 		mob.Character.subtractDurabilityFromEquipment(world, attack.weaponSlot)
+		mob.Character.subtractInfusionUsesFromEquipment(world, attack.weaponSlot)
 	}
 
 	if targetMob.IsPlayer() {

@@ -219,8 +219,8 @@ func (world *World) CreateItem(params CreateItemParams) Item {
 		ItemType: params.ItemType,
 		Amount: params.Amount,
 		Durability: durability,
-		InfusionTemporaryUsesRemaining: 0,
-		Infusions: [INFUSION_SLOT_COUNT]*Infusion { nil, nil },
+		InfusionTemporaryUsesRemaining: params.InfusionTemporaryUsesRemaining,
+		Infusions: params.Infusions,
 	}
 }
 
@@ -278,11 +278,13 @@ func (item *Item) DescribeToPlayer(world *World, playerKey string) {
 		}
 
 		// Immunities
-		immunityNames := make([]string, 0, max(1, len(data.immunities)))
-		for index := range len(data.immunities) {
-			immunityNames = append(immunityNames, data.immunities[index].Name)
+		if len(data.immunities) > 0 {
+			immunityNames := make([]string, 0, len(data.immunities))
+			for index := range len(data.immunities) {
+				immunityNames = append(immunityNames, data.immunities[index].Name)
+			}
+			world.MessagePlayer(playerKey, fmt.Sprintf("Grants immunity to %s.", util.CombineNames(immunityNames)))
 		}
-		world.MessagePlayer(playerKey, fmt.Sprintf("Grants immunity to %s.", util.CombineNames(immunityNames)))
 
 		// Infusions
 		for index := range INFUSION_SLOT_COUNT {
@@ -293,7 +295,11 @@ func (item *Item) DescribeToPlayer(world *World, playerKey string) {
 			}
 
 			world.MessagePlayer(playerKey, "\n")
-			world.MessagePlayer(playerKey, fmt.Sprintf("%s - %s", slot.DisplayString(), infusion.Name))
+			if slot == INFUSION_SLOT_TEMPORARY {
+				world.MessagePlayer(playerKey, fmt.Sprintf("Infusion: %s (%d uses remaining)", infusion.Name, item.InfusionTemporaryUsesRemaining))
+			} else {
+				world.MessagePlayer(playerKey, fmt.Sprintf("Enchantment: %s", infusion.Name))
+			}
 			for effectIndex := range len(infusion.Effects) {
 				effect := &infusion.Effects[effectIndex]
 				for _, line := range effect.Description() {

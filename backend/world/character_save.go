@@ -374,7 +374,7 @@ func (world *World) itemFromJson(itemJson *ItemJson) (Item, error) {
 		if itemJson.Infusions[index] != "" {
 			infusion, exists := world.Infusions[itemJson.Infusions[index]]
 			if !exists {
-				return Item{}, fmt.Errorf("character has item with infusion '%s' which does not exist.", infusion)
+				return Item{}, fmt.Errorf("character has item with infusion '%s' which does not exist.", itemJson.Infusions[index])
 			}
 
 			infusions[index] = infusion

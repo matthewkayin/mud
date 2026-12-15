@@ -61,6 +61,7 @@ type CharacterWeapon struct {
 	Penetration int32
 	CriticalMultiplier int32
 	AttacksPerRound int32
+	Infusions [INFUSION_SLOT_COUNT]*Infusion
 }
 
 func (world *World) NewCharacter(playerKey string, characterSheet *CharacterSheet) *Character {
@@ -141,6 +142,7 @@ func (character *Character) GetWeapons() []CharacterWeapon {
 			Penetration: weaponData.penetration,
 			CriticalMultiplier: weaponData.criticalMultiplier,
 			AttacksPerRound: 1,
+			Infusions: mainItem.Infusions,
 		})
 	}
 
@@ -157,6 +159,7 @@ func (character *Character) GetWeapons() []CharacterWeapon {
 			Penetration: weaponData.penetration,
 			CriticalMultiplier: weaponData.criticalMultiplier,
 			AttacksPerRound: 1,
+			Infusions: offItem.Infusions,
 		})
 	}
 
@@ -167,6 +170,7 @@ func (character *Character) GetWeapons() []CharacterWeapon {
 			Penetration: 0,
 			CriticalMultiplier: 100,
 			AttacksPerRound: 1,
+			Infusions: [INFUSION_SLOT_COUNT]*Infusion { nil, nil },
 		})
 	}
 
@@ -207,6 +211,7 @@ func (character *Character) GetAttacks() []MobAttack {
 				criticalMultiplier: weapon.CriticalMultiplier,
 				hasWeaponSlot: weapon.HasWeaponSlot,
 				weaponSlot: weapon.WeaponSlot,
+				infusions: weapon.Infusions,
 			})
 		}
 	}
@@ -326,6 +331,19 @@ func (character *Character) subtractDurabilityFromEquipment(world *World, slot E
 		prefix, _ := item.GetReinforcedPrefix()
 		world.MessagePlayer(character.PlayerKey, fmt.Sprintf("Your <g>%s</g> is no longer %s.", item.Name, prefix))
 		world.PlayerInventoryChanged(character.PlayerKey)
+	}
+}
+
+func (character *Character) subtractInfusionUsesFromEquipment(world *World, slot EquipmentSlot) {
+	item := character.Equipment.Get(slot)
+	if item == nil || item.InfusionTemporaryUsesRemaining <= 0 {
+		return
+	}
+
+	item.InfusionTemporaryUsesRemaining--
+	if item.InfusionTemporaryUsesRemaining == 0 {
+		world.MessagePlayer(character.PlayerKey, fmt.Sprintf("The infusion on your <g>%s</g> wore off.", item.Name))
+		item.Infusions[INFUSION_SLOT_TEMPORARY] = nil
 	}
 }
 

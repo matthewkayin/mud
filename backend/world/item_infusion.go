@@ -88,7 +88,7 @@ func (effect *InfusionEffect) Description() []string {
 	switch effect.Type {
 		case INFUSION_EFFECT_TYPE_APPLY_CONDITION: {
 			value := effect.value.(InfusionEffectValueApplyCondition)
-			return []string { fmt.Sprintf("%d% chance %s on hit", value.applyChance, value.conditionType.Name) }
+			return []string { fmt.Sprintf("%d%% chance %s on hit", value.applyChance, value.conditionType.Name) }
 		}
 
 		case INFUSION_EFFECT_TYPE_GRANT_IMMUNITY: {
