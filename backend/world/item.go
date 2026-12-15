@@ -3,6 +3,8 @@ package world
 import (
 	"fmt"
 	"log"
+	"mud/util"
+
 	"github.com/mmcdole/lunar"
 )
 
@@ -264,12 +266,40 @@ func (item *Item) DescribeToPlayer(world *World, playerKey string) {
 
 	if item.IsEquipment() {
 		data := item.Data.(ItemDataEquipment)
+		// Weapon stats
 		if item.IsWeapon() {
 			world.MessagePlayer(playerKey, fmt.Sprintf("Damage: %d | Penetration: %d | Critical Modifier: %s",
 				data.damage, data.penetration, CriticalModifierString(data.criticalMultiplier)))
 		}
+
+		// Stat bonuses
 		for _, line := range data.stats.ToStringArray(true) {
 			world.MessagePlayer(playerKey, line)
+		}
+
+		// Immunities
+		immunityNames := make([]string, 0, max(1, len(data.immunities)))
+		for index := range len(data.immunities) {
+			immunityNames = append(immunityNames, data.immunities[index].Name)
+		}
+		world.MessagePlayer(playerKey, fmt.Sprintf("Grants immunity to %s.", util.CombineNames(immunityNames)))
+
+		// Infusions
+		for index := range INFUSION_SLOT_COUNT {
+			slot := InfusionSlot(index)
+			infusion := item.Infusions[slot]
+			if infusion == nil {
+				continue
+			}
+
+			world.MessagePlayer(playerKey, "\n")
+			world.MessagePlayer(playerKey, fmt.Sprintf("%s - %s", slot.DisplayString(), infusion.Name))
+			for effectIndex := range len(infusion.Effects) {
+				effect := &infusion.Effects[effectIndex]
+				for _, line := range effect.Description() {
+					world.MessagePlayer(playerKey, fmt.Sprintf("  %s", line))
+				}
+			}
 		}
 	}
 }
@@ -439,4 +469,29 @@ func (itemType *ItemType) GetReinforcedPrefix() (string, bool) {
 	}
 
 	return "", false
+}
+
+func (item *Item) getStatBonuses() StatBlock {
+	if !item.IsEquipment() {
+		return StatBlock{}
+	}
+
+	equipmentData := item.Data.(ItemDataEquipment)
+	stats := equipmentData.stats
+
+	for slotIndex := range INFUSION_SLOT_COUNT {
+		infusion := item.Infusions[slotIndex]
+		if infusion == nil {
+			continue
+		}
+
+		for effectIndex := range len(infusion.Effects) {
+			effect := &infusion.Effects[effectIndex]
+			if effect.Type == INFUSION_EFFECT_TYPE_STAT_CHANGE {
+				stats = stats.Add(effect.value.(StatBlock))
+			}
+		}
+	}
+
+	return stats
 }

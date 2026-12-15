@@ -2,6 +2,7 @@ package world
 
 import (
 	"fmt"
+	"log"
 	"slices"
 	"mud/util"
 
@@ -28,9 +29,19 @@ func (slot InfusionSlot) String() string {
 	}
 }
 
+func (slot InfusionSlot) DisplayString() string {
+	switch slot {
+		case INFUSION_SLOT_TEMPORARY:
+			return "Infusion"
+		case INFUSION_SLOT_ENCHANTMENT:
+			return "Enchantment"
+		default:
+			return ""
+	}
+}
+
 type Infusion struct {
 	Name        string
-	Description string
 	Effects     []InfusionEffect
 }
 
@@ -62,6 +73,7 @@ type InfusionEffect struct {
 
 type InfusionEffectValueApplyCondition struct {
 	conditionType *ConditionType
+	applyDuration int
 	// this value is a whole number percent
 	applyChance int32
 }
@@ -70,6 +82,29 @@ func (infusion *Infusion) grantsImmunityTo(conditionType *ConditionType) bool {
 	return slices.ContainsFunc(infusion.Effects, func (effect InfusionEffect) bool {
 		return effect.Type == INFUSION_EFFECT_TYPE_GRANT_IMMUNITY && effect.value.(*ConditionType) == conditionType
 	})
+}
+
+func (effect *InfusionEffect) Description() []string {
+	switch effect.Type {
+		case INFUSION_EFFECT_TYPE_APPLY_CONDITION: {
+			value := effect.value.(InfusionEffectValueApplyCondition)
+			return []string { fmt.Sprintf("%d% chance %s on hit", value.applyChance, value.conditionType.Name) }
+		}
+
+		case INFUSION_EFFECT_TYPE_GRANT_IMMUNITY: {
+			return []string { fmt.Sprintf("Grants immunity to %s", effect.value.(*ConditionType).Name) }
+		}
+
+		case INFUSION_EFFECT_TYPE_STAT_CHANGE: {
+			stats := effect.value.(StatBlock)
+			return stats.ToStringArray(true)
+		}
+
+		default: {
+			log.Printf("warn: unhandled InfusionEffect type %d in Description().", effect.Type)
+			return []string{}
+		}
+	}
 }
 
 func (world *World) loadInfusionData() []ScriptProblem {
@@ -104,7 +139,6 @@ func (parser *ScriptParser) parseInfusion(world *World, table *lua.Table) *Infus
 	infusion := &Infusion{}
 
 	infusion.Name = parser.getString(table, "name")
-	infusion.Description = parser.getString(table, "description")
 
 	// Get effects table
 	effectsTable := parser.getTable(table, "effects")
@@ -138,6 +172,8 @@ func (parser *ScriptParser) parseInfusion(world *World, table *lua.Table) *Infus
 			case INFUSION_EFFECT_TYPE_APPLY_CONDITION: {
 				value := InfusionEffectValueApplyCondition {}
 				value.conditionType = parser.getConditionType(world, effectTable, "condition")
+				value.applyDuration = parser.getInt(table, "apply_duration")
+				parser.checkInt32Positive(int32(value.applyDuration), "apply_duration")
 				value.applyChance = parser.getInt32(table, "apply_chance")
 				parser.checkInt32IsPositivePercent(value.applyChance, "apply_chance")
 

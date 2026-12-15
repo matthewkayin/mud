@@ -285,7 +285,7 @@ func (character *Character) calculateStats() {
 			continue
 		}
 
-		equipmentStats := item.ItemType.Data.(ItemDataEquipment).stats
+		equipmentStats := item.getStatBonuses()
 		stats = stats.Add(equipmentStats)
 	}
 

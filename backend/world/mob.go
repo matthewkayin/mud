@@ -83,6 +83,8 @@ type MobAttack struct {
 	// Set for attacks made with an equipped weapon, so that the weapon can lose durability
 	hasWeaponSlot bool
 	weaponSlot EquipmentSlot
+
+	infusions []*Infusion
 }
 
 type Mob struct {
@@ -724,6 +726,28 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 	// Broadcast if target is dead
 	if targetMob.isDead() {
 		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> has <r>slain</r> <y>%s</y>.", mob.Name, targetMob.Name))
+	}
+
+	// Roll to apply conditions from attack
+	if !targetMob.isDead() {
+		for infusionIndex := range len(attack.infusions) {
+			infusion := attack.infusions[infusionIndex]
+
+			for effectIndex := range len(infusion.Effects) {
+				effect := &infusion.Effects[effectIndex]
+
+				if effect.Type == INFUSION_EFFECT_TYPE_APPLY_CONDITION {
+					effectValue := effect.value.(InfusionEffectValueApplyCondition)
+
+					if mob.rollApplyCondition(world, float32(effectValue.applyChance) / 100.0) {
+						targetMob.addCondition(world, Condition {
+							Type: effectValue.conditionType,
+							TimeToLive: effectValue.applyDuration,
+						})
+					}
+				}
+			}
+		}
 	}
 
 	// Reduce weapon durability, unequipping the weapon if it breaks
