@@ -30,6 +30,8 @@ type Player struct {
 	isInventoryDirty bool
 	// The room mobs last sent to the client, so they are only sent again when they change
 	lastSentRoomMobs []SocketRoomMob
+	// The equipment last sent to the client, so it is only sent again when it changes. Nil when none has been sent
+	lastSentEquipment []SocketEquipmentSlot
 	// The character sheet last sent to the client, so it is only sent again when it changes
 	lastSentCharacterSheet *SocketCharacterSheet
 	// The spells last sent to the client, so they are only sent again when they change
@@ -82,9 +84,14 @@ func (player *Player) sendHeartbeat(gamestate *GameState) {
 				player.isMinimapDirty = false
 			}
 			if player.isInventoryDirty {
-				heartbeat.Equipment = getSocketEquipment(player.character)
 				heartbeat.Inventory = getSocketInventory(player.character)
 				player.isInventoryDirty = false
+			}
+			// Weapon damage changes with the character's stats as well as their gear, so compare against what was last sent instead of using a dirty flag
+			equipment := getSocketEquipment(player.character)
+			if player.lastSentEquipment == nil || !isSocketEquipmentEqual(equipment, player.lastSentEquipment) {
+				heartbeat.Equipment = equipment
+				player.lastSentEquipment = equipment
 			}
 			// Room mobs change too often for a dirty flag (health, targets, arrivals, and fuzzy numbers when occupants are
 			// reordered), so compare against what was last sent instead
@@ -173,26 +180,6 @@ func getSocketCharacterSheet(character *world.Character) SocketCharacterSheet {
 		})
 	}
 
-	characterWeapons := character.GetWeapons()
-	weapons := make([]SocketSheetWeapon, 0, len(characterWeapons))
-	for _, weapon := range characterWeapons {
-		slotName := "Unarmed"
-		if weapon.HasWeaponSlot {
-			slotName = weapon.WeaponSlot.String()
-		}
-		if weapon.IsTwoHanded {
-			slotName = "Both Hands"
-		}
-		weapons = append(weapons, SocketSheetWeapon {
-			Slot: slotName,
-			Name: weapon.ItemName,
-			Damage: weapon.Damage,
-			Penetration: weapon.Penetration,
-			CriticalModifier: world.CriticalModifierString(weapon.CriticalMultiplier),
-			AttacksPerRound: weapon.AttacksPerRound,
-		})
-	}
-
 	skills := character.Skills().ToStringArray()
 	if skills == nil {
 		skills = []string{}
@@ -213,7 +200,6 @@ func getSocketCharacterSheet(character *world.Character) SocketCharacterSheet {
 		ExperienceToNextLevel: world.ExpToNextLevel(character.Level),
 		Attributes: attributes,
 		Stats: stats,
-		Weapons: weapons,
 		Skills: skills,
 	}
 }
@@ -228,7 +214,6 @@ func isCharacterSheetEqual(sheet *SocketCharacterSheet, other *SocketCharacterSh
 		sheet.ExperienceToNextLevel == other.ExperienceToNextLevel &&
 		slices.Equal(sheet.Attributes, other.Attributes) &&
 		slices.Equal(sheet.Stats, other.Stats) &&
-		slices.Equal(sheet.Weapons, other.Weapons) &&
 		slices.Equal(sheet.Skills, other.Skills)
 }
 
@@ -268,8 +253,9 @@ func getSocketRecipes(character *world.Character) []string {
 	return recipes
 }
 
-// One entry per equipment slot, for the client's equipment table
+// One entry per equipment slot, for the client's equipment view
 // A two-handed weapon is shown once, in a "Both Hands" main hand slot, and the off hand entry is left blank
+// The unarmed attack, when the character makes one, is shown on the first empty hand
 func getSocketEquipment(character *world.Character) []SocketEquipmentSlot {
 	slots := make([]SocketEquipmentSlot, 0, world.EQUIPMENT_SLOT_COUNT)
 
@@ -288,17 +274,94 @@ func getSocketEquipment(character *world.Character) []SocketEquipmentSlot {
 			item = nil
 		}
 
-		itemName := ""
-		if item != nil {
-			itemName = item.NameWithCondition()
-		}
-		slots = append(slots, SocketEquipmentSlot {
+		equipmentSlot := SocketEquipmentSlot {
 			Slot: slotName,
-			Name: itemName,
-		})
+			Name: "",
+			Weapon: nil,
+			Stats: []string{},
+			Infusions: []SocketEquipmentInfusion{},
+		}
+		if item != nil {
+			equipmentSlot.Name = item.NameWithCondition()
+			equipmentSlot.Stats = item.BaseStatBonuses()
+			equipmentSlot.Infusions = getSocketEquipmentInfusions(item)
+		}
+		slots = append(slots, equipmentSlot)
+	}
+
+	for _, weapon := range character.GetWeapons() {
+		socketWeapon := &SocketEquipmentWeapon {
+			Damage: weapon.Damage,
+			Penetration: weapon.Penetration,
+			CriticalModifier: world.CriticalModifierString(weapon.CriticalMultiplier),
+		}
+
+		if weapon.HasWeaponSlot {
+			slots[weapon.WeaponSlot].Weapon = socketWeapon
+			continue
+		}
+
+		// The unarmed attack goes on the first empty hand
+		for _, handSlot := range []world.EquipmentSlot { world.EQUIPMENT_SLOT_MAIN_HAND, world.EQUIPMENT_SLOT_OFF_HAND } {
+			if slots[handSlot].Name == "" && slots[handSlot].Slot != "" {
+				slots[handSlot].Weapon = socketWeapon
+				break
+			}
+		}
 	}
 
 	return slots
+}
+
+// The item's infusions in slot order, for the client's equipment view
+func getSocketEquipmentInfusions(item *world.Item) []SocketEquipmentInfusion {
+	infusions := make([]SocketEquipmentInfusion, 0, world.INFUSION_SLOT_COUNT)
+	for index := range world.INFUSION_SLOT_COUNT {
+		infusionSlot := world.InfusionSlot(index)
+		infusion := item.Infusions[infusionSlot]
+		if infusion == nil {
+			continue
+		}
+
+		var usesRemaining int32 = 0
+		if infusionSlot == world.INFUSION_SLOT_TEMPORARY {
+			usesRemaining = item.InfusionTemporaryUsesRemaining
+		}
+
+		effects := []string{}
+		for effectIndex := range len(infusion.Effects) {
+			effects = append(effects, infusion.Effects[effectIndex].Description()...)
+		}
+
+		infusions = append(infusions, SocketEquipmentInfusion {
+			Slot: infusionSlot.DisplayString(),
+			Name: infusion.Name,
+			UsesRemaining: usesRemaining,
+			Effects: effects,
+		})
+	}
+
+	return infusions
+}
+
+func isSocketEquipmentEqual(equipment []SocketEquipmentSlot, other []SocketEquipmentSlot) bool {
+	return slices.EqualFunc(equipment, other, func(slot SocketEquipmentSlot, otherSlot SocketEquipmentSlot) bool {
+		isWeaponEqual := slot.Weapon == nil && otherSlot.Weapon == nil
+		if slot.Weapon != nil && otherSlot.Weapon != nil {
+			isWeaponEqual = *slot.Weapon == *otherSlot.Weapon
+		}
+
+		return slot.Slot == otherSlot.Slot &&
+			slot.Name == otherSlot.Name &&
+			isWeaponEqual &&
+			slices.Equal(slot.Stats, otherSlot.Stats) &&
+			slices.EqualFunc(slot.Infusions, otherSlot.Infusions, func(infusion SocketEquipmentInfusion, otherInfusion SocketEquipmentInfusion) bool {
+				return infusion.Slot == otherInfusion.Slot &&
+					infusion.Name == otherInfusion.Name &&
+					infusion.UsesRemaining == otherInfusion.UsesRemaining &&
+					slices.Equal(infusion.Effects, otherInfusion.Effects)
+			})
+	})
 }
 
 // The player's inventory, for the client's inventory view

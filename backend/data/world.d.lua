@@ -136,6 +136,13 @@ world.ConditionEffectType = {
 	GRANT_IMMUNITY = "Grant Immunity",
 }
 
+---@enum InfusionEffectType
+world.InfusionEffectType = {
+	APPLY_CONDITION = "Apply Condition",
+	GRANT_IMMUNITY = "Grant Immunity",
+	STAT_CHANGE = "Stat Change",
+}
+
 ---@type ItemKind[]
 world.ITEM_KIND_GROUP_EQUIPMENT = { "Sword (One-Handed)", "Sword (Two-Handed)", "Axe (One-Handed)", "Axe (Two-Handed)", "Hammer (One-Handed)", "Hammer (Two-Handed)", "Simple Weapon (One-Handed)", "Simple Weapon (Two-Handed)", "Bow", "Shield", "Clothing", "Light Armor", "Heavy Armor", "Accessory" }
 
@@ -167,6 +174,21 @@ world.ITEM_KIND_GROUP_SIMPLE_WEAPON = { "Simple Weapon (One-Handed)", "Simple We
 ---
 ---@return integer
 function world.get_ticks() end
+
+--- Grants the specified enchantment to the item
+---
+---@param holder MobHandle
+---@param item ItemId
+---@param infusion string
+function world.item_grant_enchantment(holder, item, infusion) end
+
+--- Grants the specified temporary infusion to the item
+---
+---@param holder MobHandle
+---@param item ItemId
+---@param infusion string
+---@param duration int
+function world.item_grant_infusion(holder, item, infusion, duration) end
 
 --- Logs a message to the game
 ---

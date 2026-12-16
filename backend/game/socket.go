@@ -41,12 +41,37 @@ type SocketInventory struct {
 	Items []SocketInventoryItem `json:"items"`
 }
 
-// One equipment slot, which the client formats into a table for the view panel
+// The attack a weapon makes, for the equipment view, with STR and the off-hand penalty already applied to Damage
+// CriticalModifier is the crit damage multiplier as text, such as "1.2" (see world.CriticalModifierString)
+type SocketEquipmentWeapon struct {
+	Damage int32 `json:"damage"`
+	Penetration int32 `json:"penetration"`
+	CriticalModifier string `json:"criticalModifier"`
+}
+
+// An infusion or enchantment on a piece of equipment, for the equipment view
+// Slot is "Infusion" for a temporary infusion or "Enchantment" (see world.InfusionSlot.DisplayString)
+// UsesRemaining is the temporary infusion's remaining uses, and 0 for an enchantment
+// Effects is one line per effect description, such as "30% chance Poison on hit" or "+2 Resistance". Never nil
+type SocketEquipmentInfusion struct {
+	Slot string `json:"slot"`
+	Name string `json:"name"`
+	UsesRemaining int32 `json:"usesRemaining"`
+	Effects []string `json:"effects"`
+}
+
+// One equipment slot, which the client formats for the view panel's equipment mode
 // Name is empty when nothing is equipped in the slot
 // When a two-handed weapon is equipped, the main hand's Slot is "Both Hands" and the off hand's Slot and Name are empty
+// Weapon is set for an equipped weapon, and for the first empty hand when the character attacks unarmed
+// Stats are the item's own stat bonuses, such as "+10% Deflection", without its infusions' effects. Never nil
+// Infusions are in slot order (temporary infusion, then enchantment). Never nil
 type SocketEquipmentSlot struct {
 	Slot string `json:"slot"`
 	Name string `json:"name"`
+	Weapon *SocketEquipmentWeapon `json:"weapon,omitempty"`
+	Stats []string `json:"stats"`
+	Infusions []SocketEquipmentInfusion `json:"infusions"`
 }
 
 // One mob in the player's room, for the client's mobs table
@@ -66,19 +91,6 @@ type SocketSheetValue struct {
 	IsPercentage bool `json:"percent"`
 }
 
-// A weapon on the character sheet, with the damage and penetration of each of its attacks
-// Slot is "Main Hand", "Off Hand", "Both Hands" for a two-handed weapon, or "Unarmed", when Name is empty
-// CriticalModifier is the crit damage multiplier as text, such as "1.2" (see world.CriticalModifierString)
-// AttacksPerRound is how many attacks the weapon makes each round
-type SocketSheetWeapon struct {
-	Slot string `json:"slot"`
-	Name string `json:"name"`
-	Damage int32 `json:"damage"`
-	Penetration int32 `json:"penetration"`
-	CriticalModifier string `json:"criticalModifier"`
-	AttacksPerRound int32 `json:"attacks"`
-}
-
 // The player's character sheet, which the client formats for the view panel's stats mode
 // Experience is the experience earned toward the next level, out of ExperienceToNextLevel
 type SocketCharacterSheet struct {
@@ -92,7 +104,6 @@ type SocketCharacterSheet struct {
 	ExperienceToNextLevel int32 `json:"expNext"`
 	Attributes []SocketSheetValue `json:"attributes"`
 	Stats []SocketSheetValue `json:"stats"`
-	Weapons []SocketSheetWeapon `json:"weapons"`
 	Skills []string `json:"skills"`
 }
 

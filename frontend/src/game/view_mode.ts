@@ -1,10 +1,10 @@
-export const VIEW_MODES = ['help', 'chat', 'inventory', 'mobs', 'stats', 'spells', 'recipes'] as const;
+export const VIEW_MODES = ['help', 'chat', 'inventory', 'equipment', 'mobs', 'stats', 'spells', 'recipes'] as const;
 export type ViewMode = typeof VIEW_MODES[number];
 
 // Other names players can use for a mode
 const VIEW_MODE_ALIASES: Record<string, ViewMode> = {
-  equipment: 'inventory',
   inv: 'inventory',
+  equip: 'equipment',
 };
 
 // The mode a 'view' argument names, or null when it names none

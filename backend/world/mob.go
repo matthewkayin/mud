@@ -732,6 +732,9 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 	if !targetMob.isDead() {
 		for infusionIndex := range len(attack.infusions) {
 			infusion := attack.infusions[infusionIndex]
+			if infusion == nil {
+				continue
+			}
 
 			for effectIndex := range len(infusion.Effects) {
 				effect := &infusion.Effects[effectIndex]

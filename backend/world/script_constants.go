@@ -224,5 +224,6 @@ func ScriptConstantTables() []ScriptConstantTable {
 		npcMovementTable,
 		conditionKindTable,
 		conditionEffectTypeTable,
+		infusionEffectTypeTable,
 	}
 }

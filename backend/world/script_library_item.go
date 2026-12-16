@@ -49,9 +49,11 @@ var SCRIPT_LIBRARY_ITEM = map[string]lua.NativeFunc {
 			frame.ThrowArgError(3, "duration must be positive")
 		}
 
+		// Name the item as it was before this infusion
+		itemName := item.NameWithCondition()
 		item.Infusions[INFUSION_SLOT_TEMPORARY] = infusion
 		item.InfusionTemporaryUsesRemaining = int32(duration)
-		__world.MessagePlayer(mob.Character.PlayerKey, fmt.Sprintf("Your <g>%s</g> was infused with <r>%s</r>.", item.NameWithCondition(), infusion.Name))
+		__world.MessagePlayer(mob.Character.PlayerKey, fmt.Sprintf("Your <g>%s</g> was infused with <r>%s</r>.", itemName, infusion.Name))
 
 		return frame.Return()
 	},
@@ -91,8 +93,10 @@ var SCRIPT_LIBRARY_ITEM = map[string]lua.NativeFunc {
 			frame.ThrowArgError(2, fmt.Sprintf("infusion %s cannot be used on item %s.", infusion.Name, item.Name))
 		}
 
+		// Name the item as it was before this enchantment
+		itemName := item.NameWithCondition()
 		item.Infusions[INFUSION_SLOT_ENCHANTMENT] = infusion
-		__world.MessagePlayer(mob.Character.PlayerKey, fmt.Sprintf("Your <g>%s</g> was enchanted with <r>%s</r>.", item.NameWithCondition(), infusion.Name))
+		__world.MessagePlayer(mob.Character.PlayerKey, fmt.Sprintf("Your <g>%s</g> was enchanted with <r>%s</r>.", itemName, infusion.Name))
 
 		return frame.Return()
 	},

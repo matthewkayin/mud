@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { textLineToParagraph } from './text_line';
 import { type ViewMode } from './view_mode';
-import { formatInventoryTable, getInventoryTableWidth } from './inventory_table';
-import { formatEquipmentTable } from './equipment_table';
+import { formatInventoryTable } from './inventory_table';
+import { formatEquipmentView } from './equipment_view';
 import { formatMobTable } from './mob_table';
 import { formatCharacterSheet } from './character_sheet';
 import { formatSpellTables } from './spell_table';
@@ -13,6 +13,7 @@ const VIEW_TITLES: Record<ViewMode, string> = {
   help: 'Help',
   chat: 'Chat',
   inventory: 'Inventory',
+  equipment: 'Equipment',
   mobs: 'Mobs',
   stats: 'Stats',
   spells: 'Spells',
@@ -25,13 +26,14 @@ const VIEW_HELP_LINES = [
   "The view modes are:",
   "  help      - the screen you're looking at right now",
   "  chat      - a history of chat messages",
-  "  inventory - your items and equipment",
+  "  inventory - your items",
+  "  equipment - your equipped gear, its attacks, stats, infusions and enchantments",
   "  mobs      - the mobs in your room, their condition and who they are targeting",
   "  stats     - your character sheet",
   "  spells    - your prepared and known spells",
   "  recipes   - the crafting recipes you know",
   "\n",
-  "You can also use 'view equipment' and 'view inv' to access the 'inventory' mode.",
+  "You can also use 'view inv' for 'inventory' and 'view equip' for 'equipment'.",
 ];
 
 type ViewProps = {
@@ -56,9 +58,10 @@ export const View = ({ mode, isInWorld, chatLines, inventory, equipment, roomMob
     lines = VIEW_HELP_LINES;
   } else if (mode === 'chat') {
     lines = chatLines;
-  } else if (mode === 'inventory' && inventory !== null && equipment !== null) {
-    // The equipment table on top, stretched to the inventory table's width
-    lines = [...formatEquipmentTable(equipment, getInventoryTableWidth(inventory)), ...formatInventoryTable(inventory)];
+  } else if (mode === 'inventory' && inventory !== null) {
+    lines = formatInventoryTable(inventory);
+  } else if (mode === 'equipment' && equipment !== null) {
+    lines = formatEquipmentView(equipment);
   } else if (mode === 'mobs' && roomMobs !== null) {
     lines = formatMobTable(roomMobs);
   } else if (mode === 'stats' && characterSheet !== null) {
@@ -70,9 +73,9 @@ export const View = ({ mode, isInWorld, chatLines, inventory, equipment, roomMob
   }
 
   // Tables and the character sheet include their own header
-  const isTable = mode === 'inventory' || mode === 'mobs' || mode === 'stats' || mode === 'spells' || mode === 'recipes';
+  const isTable = mode === 'inventory' || mode === 'equipment' || mode === 'mobs' || mode === 'stats' || mode === 'spells' || mode === 'recipes';
 
-  // Start the tables and the character sheet scrolled to the top, so the first rows (such as the equipment) stay visible, and every other mode scrolled to the bottom
+  // Start the tables and the character sheet scrolled to the top, so the first rows stay visible, and every other mode scrolled to the bottom
   useEffect(() => {
     shouldScrollToBottomRef.current = !isTable;
     const container = containerRef.current;

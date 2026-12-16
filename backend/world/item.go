@@ -3,6 +3,7 @@ package world
 import (
 	"fmt"
 	"log"
+	"strings"
 	"mud/util"
 
 	"github.com/mmcdole/lunar"
@@ -224,7 +225,24 @@ func (world *World) CreateItem(params CreateItemParams) Item {
 	}
 }
 
+// The item's name with its durability prefix ("Damaged" or its reinforced prefix), followed by the names of its
+// infusions in parentheses, in slot order, such as "Damaged Iron Sword (Venom, Keen)"
 func (item *Item) NameWithCondition() string {
+	infusionNames := make([]string, 0, INFUSION_SLOT_COUNT)
+	for index := range INFUSION_SLOT_COUNT {
+		if item.Infusions[index] != nil {
+			infusionNames = append(infusionNames, item.Infusions[index].Name)
+		}
+	}
+
+	name := item.nameWithDurabilityPrefix()
+	if len(infusionNames) == 0 {
+		return name
+	}
+	return fmt.Sprintf("%s (%s)", name, strings.Join(infusionNames, ", "))
+}
+
+func (item *Item) nameWithDurabilityPrefix() string {
 	maxDurability := item.MaxDurability()
 	if maxDurability == 0 {
 		return item.Name
@@ -520,4 +538,15 @@ func (item *Item) getStatBonuses() StatBlock {
 	}
 
 	return stats
+}
+
+// The stat bonuses of the equipment's own data, as ToBonusStrings entries, without the effects of its infusions
+// Returns an empty list for items that aren't equipment
+func (item *Item) BaseStatBonuses() []string {
+	if !item.IsEquipment() {
+		return []string{}
+	}
+
+	stats := item.Data.(ItemDataEquipment).stats
+	return stats.ToBonusStrings()
 }

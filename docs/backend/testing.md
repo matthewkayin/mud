@@ -60,6 +60,7 @@ Expectations check the output of the latest **step**. Each `client.do`, `game.ti
 | `client.lastSheet` | The last character sheet the server sent in a heartbeat. |
 | `client.lastStatus` | The last status (HP, MP and condition names) the server sent in a heartbeat. Every update sends one. |
 | `client.lastInventory` | The last inventory the server sent in a heartbeat. The server only sends it when the inventory changes, on the next update. |
+| `client.lastEquipment` | The last equipment the server sent in a heartbeat. The server only sends it when it changes, on the next update. |
 | `client.lastRecipes` | The names of the known recipes the server last sent in a heartbeat. The server only sends them when they change, on the next update. |
 
 Messages are stored with text tags removed (`<y>Hero</y>` becomes `Hero`), so assertions match what the player reads. Only the single-letter color tags (`w`, `r`, `g`, `b`, `y`, `p`) and the dialog tag (`d`), from `frontend/src/game/text_color.ts`, are removed, so other text in angle brackets, such as `<target>` in usage messages, is kept. When an expectation fails, the test prints the client's whole transcript and marks where the latest step starts and where the next positive expectation starts searching.

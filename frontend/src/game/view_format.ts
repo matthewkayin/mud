@@ -53,3 +53,23 @@ export const formatListTable = (title: string, names: string[]): string[] => {
 
   return lines;
 };
+
+// Joins entries with separator into rows no wider than width, starting a new row before an entry that wouldn't fit
+// An entry wider than width gets a row of its own
+export const wrapEntries = (entries: string[], separator: string, width: number): string[] => {
+  const rows: string[] = [];
+  let row = '';
+  entries.forEach((entry) => {
+    if (row !== '' && row.length + separator.length + entry.length > width) {
+      rows.push(row);
+      row = entry;
+    } else {
+      row = row === '' ? entry : `${row}${separator}${entry}`;
+    }
+  });
+  if (row !== '') {
+    rows.push(row);
+  }
+
+  return rows;
+};

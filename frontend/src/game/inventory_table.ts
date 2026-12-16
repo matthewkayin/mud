@@ -14,9 +14,6 @@ const getColumnWidths = (inventory: Inventory): number[] => {
 // Each cell has a space of padding on both sides, and the columns are separated by a '|'
 const getInnerWidth = (widths: number[]): number => widths.reduce((total, width) => total + width + 2, 0) + widths.length - 1;
 
-// The width of every line of the inventory table, including its outer borders
-export const getInventoryTableWidth = (inventory: Inventory): number => getInnerWidth(getColumnWidths(inventory)) + 2;
-
 // Builds the view panel's inventory table, one string per line
 export const formatInventoryTable = (inventory: Inventory): string[] => {
   const sizeHeader = getSizeHeader(inventory);

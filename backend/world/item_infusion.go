@@ -98,7 +98,7 @@ func (effect *InfusionEffect) Description() []string {
 
 		case INFUSION_EFFECT_TYPE_STAT_CHANGE: {
 			stats := effect.value.(StatBlock)
-			return stats.ToStringArray(true)
+			return stats.ToBonusStrings()
 		}
 
 		default: {
@@ -197,9 +197,9 @@ func (parser *ScriptParser) parseInfusion(world *World, table *lua.Table) *Infus
 			case INFUSION_EFFECT_TYPE_APPLY_CONDITION: {
 				value := InfusionEffectValueApplyCondition {}
 				value.conditionType = parser.getConditionType(world, effectTable, "condition")
-				value.applyDuration = parser.getInt(table, "apply_duration")
+				value.applyDuration = parser.getInt(effectTable, "apply_duration")
 				parser.checkInt32Positive(int32(value.applyDuration), "apply_duration")
-				value.applyChance = parser.getInt32(table, "apply_chance")
+				value.applyChance = parser.getInt32(effectTable, "apply_chance")
 				parser.checkInt32IsPositivePercent(value.applyChance, "apply_chance")
 
 				effect.value = value

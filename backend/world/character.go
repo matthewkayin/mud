@@ -49,18 +49,16 @@ type CharacterSheet struct {
 	Class *ClassData
 }
 
-// A weapon the character attacks with, listed once however many attacks it makes
-// HasWeaponSlot is false for the unarmed attack, whose ItemName is empty
-// Damage and Penetration are for each attack, with STR and the off-hand penalty already applied
+// A weapon the character attacks with. Each weapon makes one attack each round
+// HasWeaponSlot is false for the unarmed attack
+// Damage is for the attack, with STR and the off-hand penalty already applied
 type CharacterWeapon struct {
 	HasWeaponSlot bool
 	WeaponSlot EquipmentSlot
-	ItemName string
 	IsTwoHanded bool
 	Damage int32
 	Penetration int32
 	CriticalMultiplier int32
-	AttacksPerRound int32
 	Infusions [INFUSION_SLOT_COUNT]*Infusion
 }
 
@@ -123,7 +121,7 @@ func (character *Character) InventoryCapacity() int32 {
 	return INVENTORY_CAPACITY_PLAYER
 }
 
-// Each weapon the character attacks with, once, with the damage and penetration of each of its attacks
+// Each weapon the character attacks with, with the damage and penetration of its attack
 // The off hand attacks only when the main hand isn't two-handed, and the character attacks unarmed only when neither
 // hand holds a weapon and at least one hand is free
 func (character *Character) GetWeapons() []CharacterWeapon {
@@ -136,12 +134,10 @@ func (character *Character) GetWeapons() []CharacterWeapon {
 		weapons = append(weapons, CharacterWeapon {
 			HasWeaponSlot: true,
 			WeaponSlot: EQUIPMENT_SLOT_MAIN_HAND,
-			ItemName: mainItem.NameWithCondition(),
 			IsTwoHanded: mainItem.IsTwoHandedWeapon(),
 			Damage: character.weaponDamageWithModifiers(EQUIPMENT_SLOT_MAIN_HAND),
 			Penetration: weaponData.penetration,
 			CriticalMultiplier: weaponData.criticalMultiplier,
-			AttacksPerRound: 1,
 			Infusions: mainItem.Infusions,
 		})
 	}
@@ -154,11 +150,9 @@ func (character *Character) GetWeapons() []CharacterWeapon {
 		weapons = append(weapons, CharacterWeapon {
 			HasWeaponSlot: true,
 			WeaponSlot: EQUIPMENT_SLOT_OFF_HAND,
-			ItemName: offItem.NameWithCondition(),
 			Damage: character.weaponDamageWithModifiers(EQUIPMENT_SLOT_OFF_HAND),
 			Penetration: weaponData.penetration,
 			CriticalMultiplier: weaponData.criticalMultiplier,
-			AttacksPerRound: 1,
 			Infusions: offItem.Infusions,
 		})
 	}
@@ -169,7 +163,6 @@ func (character *Character) GetWeapons() []CharacterWeapon {
 			Damage: character.Attribute(ATTR_STR) / 2 + character.Stats.Values[STAT_DAMAGE],
 			Penetration: 0,
 			CriticalMultiplier: 100,
-			AttacksPerRound: 1,
 			Infusions: [INFUSION_SLOT_COUNT]*Infusion { nil, nil },
 		})
 	}
@@ -199,21 +192,19 @@ func (character *Character) weaponDamageWithModifiers(slot EquipmentSlot) int32 
 }
 
 
-// One attack per weapon for each of its AttacksPerRound
+// One attack per weapon
 func (character *Character) GetAttacks() []MobAttack {
 	weapons := character.GetWeapons()
 	attacks := make([]MobAttack, 0, len(weapons))
 	for _, weapon := range weapons {
-		for _ = range weapon.AttacksPerRound {
-			attacks = append(attacks, MobAttack {
-				damage: weapon.Damage,
-				penetration: weapon.Penetration,
-				criticalMultiplier: weapon.CriticalMultiplier,
-				hasWeaponSlot: weapon.HasWeaponSlot,
-				weaponSlot: weapon.WeaponSlot,
-				infusions: weapon.Infusions,
-			})
-		}
+		attacks = append(attacks, MobAttack {
+			damage: weapon.Damage,
+			penetration: weapon.Penetration,
+			criticalMultiplier: weapon.CriticalMultiplier,
+			hasWeaponSlot: weapon.HasWeaponSlot,
+			weaponSlot: weapon.WeaponSlot,
+			infusions: weapon.Infusions,
+		})
 	}
 
 	return attacks
@@ -344,6 +335,7 @@ func (character *Character) subtractInfusionUsesFromEquipment(world *World, slot
 	if item.InfusionTemporaryUsesRemaining == 0 {
 		world.MessagePlayer(character.PlayerKey, fmt.Sprintf("The infusion on your <g>%s</g> wore off.", item.Name))
 		item.Infusions[INFUSION_SLOT_TEMPORARY] = nil
+		character.calculateStats()
 	}
 }
 
