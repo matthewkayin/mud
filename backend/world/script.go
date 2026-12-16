@@ -85,7 +85,13 @@ func (world *World) scriptInit() error {
 		}
 		worldTable.RawSetString(constantTable.Name, luaTable.Value())
 	}
-	for _, constant := range ScriptFreeConstants() {
+
+	// Register free constants
+	freeConstants, err := world.ScriptFreeConstants()
+	if err != nil {
+		return fmt.Errorf("error creating script free constants: %s", err.Error())
+	}
+	for _, constant := range freeConstants {
 		worldTable.RawSetString(constant.Name, constant.Value)
 	}
 

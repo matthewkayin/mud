@@ -340,8 +340,8 @@ func (itemType *ItemType) CanStack() bool {
 	}
 }
 
-func (itemType *ItemType) IsEquipment() bool {
-	switch itemType.Kind {
+func (kind ItemKind) IsEquipment() bool {
+	switch kind {
 		case ITEM_KIND_SWORD_1H,
 		ITEM_KIND_SWORD_2H,
 		ITEM_KIND_AXE_1H,
@@ -362,12 +362,8 @@ func (itemType *ItemType) IsEquipment() bool {
 	}
 }
 
-func (itemType *ItemType) IsWeapon() bool {
-	return itemType.IsOneHandedWeapon() || itemType.IsTwoHandedWeapon()
-}
-
-func (itemType *ItemType) IsOneHandedWeapon() bool {
-	switch itemType.Kind {
+func (kind ItemKind) IsOneHandedWeapon() bool {
+	switch kind {
 	 	case ITEM_KIND_SWORD_1H,
 	   		 ITEM_KIND_AXE_1H,
 			 ITEM_KIND_HAMMER_1H,
@@ -378,8 +374,8 @@ func (itemType *ItemType) IsOneHandedWeapon() bool {
 	}
 }
 
-func (itemType *ItemType) IsTwoHandedWeapon() bool {
-	switch itemType.Kind {
+func (kind ItemKind) IsTwoHandedWeapon() bool {
+	switch kind {
 	 	case ITEM_KIND_SWORD_2H,
 	   		 ITEM_KIND_AXE_2H,
 			 ITEM_KIND_HAMMER_2H,
@@ -391,8 +387,12 @@ func (itemType *ItemType) IsTwoHandedWeapon() bool {
 	}
 }
 
-func (itemType *ItemType) IsOutfit() bool {
-	switch itemType.Kind {
+func (kind ItemKind) IsWeapon() bool {
+	return kind.IsOneHandedWeapon() || kind.IsTwoHandedWeapon()
+}
+
+func (kind ItemKind) IsOutfit() bool {
+	switch kind {
 	 	case ITEM_KIND_CLOTHING,
 	   		 ITEM_KIND_LIGHT_ARMOR,
 			 ITEM_KIND_HEAVY_ARMOR:
@@ -400,6 +400,26 @@ func (itemType *ItemType) IsOutfit() bool {
 		default:
 			 return false
 	}
+}
+
+func (itemType *ItemType) IsEquipment() bool {
+	return itemType.Kind.IsEquipment()
+}
+
+func (itemType *ItemType) IsWeapon() bool {
+	return itemType.IsOneHandedWeapon() || itemType.IsTwoHandedWeapon()
+}
+
+func (itemType *ItemType) IsOneHandedWeapon() bool {
+	return itemType.Kind.IsOneHandedWeapon()
+}
+
+func (itemType *ItemType) IsTwoHandedWeapon() bool {
+	return itemType.Kind.IsTwoHandedWeapon()
+}
+
+func (itemType *ItemType) IsOutfit() bool {
+	return itemType.Kind.IsOutfit()
 }
 
 func (itemType *ItemType) IsShield() bool {

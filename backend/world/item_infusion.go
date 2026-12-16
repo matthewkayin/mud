@@ -42,6 +42,7 @@ func (slot InfusionSlot) DisplayString() string {
 
 type Infusion struct {
 	Name        string
+	CompatibleItemKinds []ItemKind
 	Effects     []InfusionEffect
 }
 
@@ -139,6 +140,8 @@ func (parser *ScriptParser) parseInfusion(world *World, table *lua.Table) *Infus
 	infusion := &Infusion{}
 
 	infusion.Name = parser.getString(table, "name")
+
+	// Get compatible item kinds table
 
 	// Get effects table
 	effectsTable := parser.getTable(table, "effects")
