@@ -50,6 +50,8 @@ var SCRIPT_LIBRARY_ITEM = map[string]lua.NativeFunc {
 		itemName := item.NameWithCondition()
 		item.Infusions[INFUSION_SLOT_TEMPORARY] = infusion
 		item.InfusionTemporaryUsesRemaining = int32(duration)
+		// The item may be equipped, so its stat changes take effect now
+		mob.Character.calculateStats()
 		__world.MessagePlayer(mob.Character.PlayerKey, fmt.Sprintf("Your <g>%s</g> was infused with <r>%s</r>.", itemName, infusion.Name))
 
 		return frame.Return()
@@ -91,6 +93,8 @@ var SCRIPT_LIBRARY_ITEM = map[string]lua.NativeFunc {
 		// Name the item as it was before this enchantment
 		itemName := item.NameWithCondition()
 		item.Infusions[INFUSION_SLOT_ENCHANTMENT] = infusion
+		// The item may be equipped, so its stat changes take effect now
+		mob.Character.calculateStats()
 		__world.MessagePlayer(mob.Character.PlayerKey, fmt.Sprintf("Your <g>%s</g> was enchanted with <r>%s</r>.", itemName, infusion.Name))
 
 		return frame.Return()
