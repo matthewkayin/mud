@@ -15,74 +15,61 @@ type ScriptConstantTable struct {
 	Constants []ScriptConstant
 }
 
-func (world *World) ScriptFreeConstants() ([]ScriptConstant, error) {
-	constants := []ScriptConstant {
-		{ Name: "SPELL_CAST_TIME_INSTANT", Value: lua.Number(float64(SPELL_CAST_TIME_INSTANT)) },
-	}
-
-	itemGroups := map[string]func (kind ItemKind) bool {
-		"ITEM_KIND_GROUP_EQUIPMENT": func (kind ItemKind) bool {
-			return kind.IsEquipment()
-		},
-		"ITEM_KIND_GROUP_WEAPON_1H": func (kind ItemKind) bool {
-			return kind.IsOneHandedWeapon()
-		},
-		"ITEM_KIND_GROUP_WEAPON_2H": func (kind ItemKind) bool {
-			return kind.IsOneHandedWeapon()
-		},
-		"ITEM_KIND_GROUP_WEAPON": func (kind ItemKind) bool {
-			return kind.IsWeapon()
-		},
-		"ITEM_KIND_GROUP_OUTFIT": func (kind ItemKind) bool {
-			return kind.IsOutfit()
-		},
-		"ITEM_KIND_GROUP_SWORD": func (kind ItemKind) bool {
-			return kind == ITEM_KIND_SWORD_1H || kind == ITEM_KIND_SWORD_2H
-		},
-		"ITEM_KIND_GROUP_AXE": func (kind ItemKind) bool {
-			return kind == ITEM_KIND_AXE_1H || kind == ITEM_KIND_AXE_2H
-		},
-		"ITEM_KIND_GROUP_HAMMER": func (kind ItemKind) bool {
-			return kind == ITEM_KIND_HAMMER_1H || kind == ITEM_KIND_HAMMER_2H
-		},
-		"ITEM_KIND_GROUP_SIMPLE_WEAPON": func (kind ItemKind) bool {
-			return kind == ITEM_KIND_SIMPLE_WEAPON_1H || kind == ITEM_KIND_SIMPLE_WEAPON_2H
-		},
-	}
-	for name, predicate := range itemGroups {
-		group, err := scriptItemKindGroupTable(world, predicate)
-		if err != nil {
-			return constants, err
-		}
-		constants = append(constants, ScriptConstant {
-			Name: name,
-			Value: group,
-		})
-	}
-
-	return constants, nil
+// A constant Lua array, such as a group of item kinds. ElementType is the Lua type
+// of each value, used by the generated Lua definitions.
+type ScriptConstantArray struct {
+	Name string
+	ElementType string
+	Values []lua.Value
 }
 
-func scriptItemKindGroupTable(world *World, predicate func (ItemKind) bool) (lua.Value, error) {
-	// Create an array of all item kinds that pass the predicate
-	itemKinds := make([]ItemKind, 0, ITEM_KIND_COUNT)
-	for index := range ITEM_KIND_COUNT {
-		kind := ItemKind(index)
-		if predicate(kind) {
-			itemKinds = append(itemKinds, kind)
+func ScriptFreeConstants() []ScriptConstant {
+	return []ScriptConstant {
+		{ Name: "SPELL_CAST_TIME_INSTANT", Value: lua.Number(float64(SPELL_CAST_TIME_INSTANT)) },
+	}
+}
+
+func ScriptConstantArrays() []ScriptConstantArray {
+	itemKindGroups := []struct {
+		name string
+		predicate func (ItemKind) bool
+	} {
+		{ "ITEM_KIND_GROUP_EQUIPMENT", ItemKind.IsEquipment },
+		{ "ITEM_KIND_GROUP_WEAPON_1H", ItemKind.IsOneHandedWeapon },
+		{ "ITEM_KIND_GROUP_WEAPON_2H", ItemKind.IsTwoHandedWeapon },
+		{ "ITEM_KIND_GROUP_WEAPON", ItemKind.IsWeapon },
+		{ "ITEM_KIND_GROUP_OUTFIT", ItemKind.IsOutfit },
+		{ "ITEM_KIND_GROUP_SWORD", func (kind ItemKind) bool {
+			return kind == ITEM_KIND_SWORD_1H || kind == ITEM_KIND_SWORD_2H
+		} },
+		{ "ITEM_KIND_GROUP_AXE", func (kind ItemKind) bool {
+			return kind == ITEM_KIND_AXE_1H || kind == ITEM_KIND_AXE_2H
+		} },
+		{ "ITEM_KIND_GROUP_HAMMER", func (kind ItemKind) bool {
+			return kind == ITEM_KIND_HAMMER_1H || kind == ITEM_KIND_HAMMER_2H
+		} },
+		{ "ITEM_KIND_GROUP_SIMPLE_WEAPON", func (kind ItemKind) bool {
+			return kind == ITEM_KIND_SIMPLE_WEAPON_1H || kind == ITEM_KIND_SIMPLE_WEAPON_2H
+		} },
+	}
+
+	arrays := make([]ScriptConstantArray, 0, len(itemKindGroups))
+	for _, itemKindGroup := range itemKindGroups {
+		array := ScriptConstantArray {
+			Name: itemKindGroup.name,
+			ElementType: "ItemKind",
+			Values: make([]lua.Value, 0, ITEM_KIND_COUNT),
 		}
+		for index := range ITEM_KIND_COUNT {
+			kind := ItemKind(index)
+			if itemKindGroup.predicate(kind) {
+				array.Values = append(array.Values, lua.String(kind.String()))
+			}
+		}
+		arrays = append(arrays, array)
 	}
 
-	luaTable, err := world.luaState.NewTableWithCapacity(0, len(itemKinds))
-	if err != nil {
-		return lua.Nil(), err
-	}
-
-	for index, kind := range itemKinds {
-		luaTable.RawSetInt(index + 1, lua.String(kind.String()))
-	}
-
-	return luaTable.Value(), nil
+	return arrays
 }
 
 func ScriptConstantTables() []ScriptConstantTable {

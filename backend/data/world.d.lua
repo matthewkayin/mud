@@ -136,6 +136,33 @@ world.ConditionEffectType = {
 	GRANT_IMMUNITY = "Grant Immunity",
 }
 
+---@type ItemKind[]
+world.ITEM_KIND_GROUP_EQUIPMENT = { "Sword (One-Handed)", "Sword (Two-Handed)", "Axe (One-Handed)", "Axe (Two-Handed)", "Hammer (One-Handed)", "Hammer (Two-Handed)", "Simple Weapon (One-Handed)", "Simple Weapon (Two-Handed)", "Bow", "Shield", "Clothing", "Light Armor", "Heavy Armor", "Accessory" }
+
+---@type ItemKind[]
+world.ITEM_KIND_GROUP_WEAPON_1H = { "Sword (One-Handed)", "Axe (One-Handed)", "Hammer (One-Handed)", "Simple Weapon (One-Handed)" }
+
+---@type ItemKind[]
+world.ITEM_KIND_GROUP_WEAPON_2H = { "Sword (Two-Handed)", "Axe (Two-Handed)", "Hammer (Two-Handed)", "Simple Weapon (Two-Handed)", "Bow" }
+
+---@type ItemKind[]
+world.ITEM_KIND_GROUP_WEAPON = { "Sword (One-Handed)", "Sword (Two-Handed)", "Axe (One-Handed)", "Axe (Two-Handed)", "Hammer (One-Handed)", "Hammer (Two-Handed)", "Simple Weapon (One-Handed)", "Simple Weapon (Two-Handed)", "Bow" }
+
+---@type ItemKind[]
+world.ITEM_KIND_GROUP_OUTFIT = { "Clothing", "Light Armor", "Heavy Armor" }
+
+---@type ItemKind[]
+world.ITEM_KIND_GROUP_SWORD = { "Sword (One-Handed)", "Sword (Two-Handed)" }
+
+---@type ItemKind[]
+world.ITEM_KIND_GROUP_AXE = { "Axe (One-Handed)", "Axe (Two-Handed)" }
+
+---@type ItemKind[]
+world.ITEM_KIND_GROUP_HAMMER = { "Hammer (One-Handed)", "Hammer (Two-Handed)" }
+
+---@type ItemKind[]
+world.ITEM_KIND_GROUP_SIMPLE_WEAPON = { "Simple Weapon (One-Handed)", "Simple Weapon (Two-Handed)" }
+
 --- Returns the current world tick
 ---
 ---@return integer

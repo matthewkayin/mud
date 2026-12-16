@@ -86,12 +86,20 @@ func (world *World) scriptInit() error {
 		worldTable.RawSetString(constantTable.Name, luaTable.Value())
 	}
 
-	// Register free constants
-	freeConstants, err := world.ScriptFreeConstants()
-	if err != nil {
-		return fmt.Errorf("error creating script free constants: %s", err.Error())
+	// Register constant arrays
+	for _, constantArray := range ScriptConstantArrays() {
+		luaTable, err := world.luaState.NewTableWithCapacity(len(constantArray.Values), 0)
+		if err != nil {
+			return fmt.Errorf("Error creating constant array '%s': %s", constantArray.Name, err.Error())
+		}
+		for index, value := range constantArray.Values {
+			luaTable.RawSetInt(index + 1, value)
+		}
+		worldTable.RawSetString(constantArray.Name, luaTable.Value())
 	}
-	for _, constant := range freeConstants {
+
+	// Register free constants
+	for _, constant := range ScriptFreeConstants() {
 		worldTable.RawSetString(constant.Name, constant.Value)
 	}
 

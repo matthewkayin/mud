@@ -1,8 +1,8 @@
 package generate
 
 // Generates data/world.d.lua, a Lua language server definition file for the world table that the
-// backend exposes to scripts. Constants come from world.ScriptFreeConstants() and
-// world.ScriptConstantTables(), and function stubs come from the SCRIPT_LIBRARY entries, documented
+// backend exposes to scripts. Constants come from world.ScriptFreeConstants(),
+// world.ScriptConstantTables() and world.ScriptConstantArrays(), and function stubs come from the SCRIPT_LIBRARY entries, documented
 // with the comment above each entry. SCRIPT_LIBRARY (world/script_library.go) is either a map literal
 // or a util.MergeMaps call over map literal vars, which may be in any file in world/.
 
@@ -59,13 +59,9 @@ func LuaDefs(path string) error {
 	output.WriteString("---@field durability integer\n")
 
 	for _, constant := range world.ScriptFreeConstants() {
-		valueText := constant.Value.String()
-		if constant.Value.Kind() == lua.StringKind {
-			valueText = strconv.Quote(valueText)
-		}
 		output.WriteString("\n")
 		output.WriteString(fmt.Sprintf("---@type %s\n", constant.Value.Kind().String()))
-		output.WriteString(fmt.Sprintf("world.%s = %s\n", constant.Name, valueText))
+		output.WriteString(fmt.Sprintf("world.%s = %s\n", constant.Name, luaDefsValueText(constant.Value)))
 	}
 
 	for _, constantTable := range world.ScriptConstantTables() {
@@ -73,13 +69,19 @@ func LuaDefs(path string) error {
 		output.WriteString(fmt.Sprintf("---@enum %s\n", constantTable.Name))
 		output.WriteString(fmt.Sprintf("world.%s = {\n", constantTable.Name))
 		for _, constant := range constantTable.Constants {
-			valueText := constant.Value.String()
-			if constant.Value.Kind() == lua.StringKind {
-				valueText = strconv.Quote(valueText)
-			}
-			output.WriteString(fmt.Sprintf("\t%s = %s,\n", constant.Name, valueText))
+			output.WriteString(fmt.Sprintf("\t%s = %s,\n", constant.Name, luaDefsValueText(constant.Value)))
 		}
 		output.WriteString("}\n")
+	}
+
+	for _, constantArray := range world.ScriptConstantArrays() {
+		valueTexts := make([]string, 0, len(constantArray.Values))
+		for _, value := range constantArray.Values {
+			valueTexts = append(valueTexts, luaDefsValueText(value))
+		}
+		output.WriteString("\n")
+		output.WriteString(fmt.Sprintf("---@type %s[]\n", constantArray.ElementType))
+		output.WriteString(fmt.Sprintf("world.%s = { %s }\n", constantArray.Name, strings.Join(valueTexts, ", ")))
 	}
 
 	for _, function := range functions {
@@ -106,6 +108,15 @@ func LuaDefs(path string) error {
 	}
 
 	return os.WriteFile(path, output.Bytes(), 0644)
+}
+
+// Returns the value as Lua source text
+func luaDefsValueText(value lua.Value) string {
+	if value.Kind() == lua.StringKind {
+		return strconv.Quote(value.String())
+	}
+
+	return value.String()
 }
 
 // Returns each entry of the script library along with its doc comment, sorted by name
