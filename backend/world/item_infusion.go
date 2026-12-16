@@ -142,6 +142,28 @@ func (parser *ScriptParser) parseInfusion(world *World, table *lua.Table) *Infus
 	infusion.Name = parser.getString(table, "name")
 
 	// Get compatible item kinds table
+	kindsTable := parser.getTable(table, "compatible_with")
+	if kindsTable == nil {
+		return nil
+	}
+
+	// Parse kinds
+	kindCount := parser.rawLen(kindsTable)
+	infusion.CompatibleItemKinds = make([]ItemKind, 0, kindCount)
+	for index := 1; index <= kindCount; index++ {
+		kindValue := parser.rawGetIndex(kindsTable, index)
+		kindString, ok := kindValue.AsString()
+		if !ok {
+			parser.addProblem(fmt.Sprintf("kinds[%d]", index), fmt.Errorf("compatible_with table entries must be item kind strings"))
+		}
+
+		kind, ok := util.EnumFromString[ItemKind](kindString, ITEM_KIND_COUNT)
+		if !ok {
+			parser.addProblem(fmt.Sprintf("kinds[%d]", index), fmt.Errorf("unrecognized item kind %s", kindString))
+		}
+
+		infusion.CompatibleItemKinds = append(infusion.CompatibleItemKinds, kind)
+	}
 
 	// Get effects table
 	effectsTable := parser.getTable(table, "effects")
