@@ -2,7 +2,6 @@ package world
 
 import (
 	"fmt"
-	"slices"
 	"github.com/mmcdole/lunar"
 )
 
@@ -21,10 +20,9 @@ var SCRIPT_LIBRARY_ITEM = map[string]lua.NativeFunc {
 		if !ok {
 			frame.ThrowArgTypeError(1, lua.NumberKind)
 		}
-
-		index, found := mob.Character.Inventory.FindItemById(ItemId(itemIdFloat))
+		item, found := mob.Character.FindItem(ItemId(itemIdFloat))
 		if !found {
-			frame.ThrowArgError(1, fmt.Sprintf("item with ID %d not found in %s's inventory.", ItemId(itemIdFloat), mob.Name))
+			frame.ThrowArgError(1, fmt.Sprintf("item with ID %d not found in %s's inventory or equipment.", ItemId(itemIdFloat), mob.Name))
 		}
 
 		// Find infusion
@@ -38,8 +36,7 @@ var SCRIPT_LIBRARY_ITEM = map[string]lua.NativeFunc {
 		}
 
 		// Check item-infusion compatibility
-		item := &mob.Character.Inventory.Items[index]
-		if !slices.Contains(infusion.CompatibleItemKinds, item.Kind) {
+		if !item.acceptsInfusion(infusion) {
 			frame.ThrowArgError(2, fmt.Sprintf("infusion %s cannot be used on item %s.", infusion.Name, item.Name))
 		}
 
@@ -71,10 +68,9 @@ var SCRIPT_LIBRARY_ITEM = map[string]lua.NativeFunc {
 		if !ok {
 			frame.ThrowArgTypeError(1, lua.NumberKind)
 		}
-
-		index, found := mob.Character.Inventory.FindItemById(ItemId(itemIdFloat))
+		item, found := mob.Character.FindItem(ItemId(itemIdFloat))
 		if !found {
-			frame.ThrowArgError(1, fmt.Sprintf("item with ID %d not found in %s's inventory.", ItemId(itemIdFloat), mob.Name))
+			frame.ThrowArgError(1, fmt.Sprintf("item with ID %d not found in %s's inventory or equipment.", ItemId(itemIdFloat), mob.Name))
 		}
 
 		// Find infusion
@@ -88,8 +84,7 @@ var SCRIPT_LIBRARY_ITEM = map[string]lua.NativeFunc {
 		}
 
 		// Check item-infusion compatibility
-		item := &mob.Character.Inventory.Items[index]
-		if !slices.Contains(infusion.CompatibleItemKinds, item.Kind) {
+		if !item.acceptsInfusion(infusion) {
 			frame.ThrowArgError(2, fmt.Sprintf("infusion %s cannot be used on item %s.", infusion.Name, item.Name))
 		}
 
@@ -99,5 +94,37 @@ var SCRIPT_LIBRARY_ITEM = map[string]lua.NativeFunc {
 		__world.MessagePlayer(mob.Character.PlayerKey, fmt.Sprintf("Your <g>%s</g> was enchanted with <r>%s</r>.", itemName, infusion.Name))
 
 		return frame.Return()
+	},
+
+	// Returns true if the item accepts the specified infusion
+	//
+	// @param holder MobHandle
+	// @param item ItemId
+	// @param infusion string
+	// @return bool
+	"item_accepts_infusion": func(frame lua.Frame) lua.Outcome {
+		mob := frameGetPlayerArg(&frame, 0)
+
+		// Find item
+		itemIdFloat, ok := frame.Number(1)
+		if !ok {
+			frame.ThrowArgTypeError(1, lua.NumberKind)
+		}
+		item, found := mob.Character.FindItem(ItemId(itemIdFloat))
+		if !found {
+			frame.ThrowArgError(1, fmt.Sprintf("item with ID %d not found in %s's inventory or equipment.", ItemId(itemIdFloat), mob.Name))
+		}
+
+		// Find infusion
+		infusionString, ok := frame.String(2)
+		if !ok {
+			frame.ThrowArgTypeError(2, lua.StringKind)
+		}
+		infusion, ok := __world.Infusions[infusionString]
+		if !ok {
+			frame.ThrowArgError(2, fmt.Sprintf("unrecognized infusion '%s'.", infusionString))
+		}
+
+		return frame.ReturnBool(item.acceptsInfusion(infusion))
 	},
 }

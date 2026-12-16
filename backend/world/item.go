@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"slices"
 	"mud/util"
 
 	"github.com/mmcdole/lunar"
@@ -549,4 +550,8 @@ func (item *Item) BaseStatBonuses() []string {
 
 	stats := item.Data.(ItemDataEquipment).stats
 	return stats.ToBonusStrings()
+}
+
+func (item *Item) acceptsInfusion(infusion *Infusion) bool {
+	return slices.Contains(infusion.CompatibleItemKinds, item.Kind)
 }
