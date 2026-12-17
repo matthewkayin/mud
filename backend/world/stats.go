@@ -89,15 +89,12 @@ func (stats *StatBlock) Add(other StatBlock) StatBlock {
 	return result
 }
 
-// Returns the stats as display lines of at most STATS_PER_LINE stats each, so callers can indent them.
-// Each column is padded to its widest entry so the " | " separators line up between lines.
-// When isBonus is true, zero-valued stats are skipped and the rest are written as "+X Stat" or "-X Stat".
-// Otherwise every stat is written as "Stat X". Percentage stats have a "%" after X.
-func (stats *StatBlock) ToStringArray(isBonus bool) []string {
+// Returns one "+X Stat" or "-X Stat" entry for each non-zero stat, in stat order. Percentage stats have a "%" after X.
+func (stats *StatBlock) ToBonusStrings() []string {
 	entries := []string{}
 	for index := range STAT_COUNT {
 		value := stats.Values[index]
-		if isBonus && value == 0 {
+		if value == 0 {
 			continue
 		}
 
@@ -106,14 +103,32 @@ func (stats *StatBlock) ToStringArray(isBonus bool) []string {
 			percentSign = "%"
 		}
 
-		if isBonus {
-			sign := ""
-			if value > 0 {
-				sign = "+"
+		sign := ""
+		if value > 0 {
+			sign = "+"
+		}
+		entries = append(entries, fmt.Sprintf("%s%d%s %s", sign, value, percentSign, index.String()))
+	}
+
+	return entries
+}
+
+// Returns the stats as display lines of at most STATS_PER_LINE stats each, so callers can indent them.
+// Each column is padded to its widest entry so the " | " separators line up between lines.
+// When isBonus is true, the entries are ToBonusStrings.
+// Otherwise every stat is written as "Stat X". Percentage stats have a "%" after X.
+func (stats *StatBlock) ToStringArray(isBonus bool) []string {
+	var entries []string
+	if isBonus {
+		entries = stats.ToBonusStrings()
+	} else {
+		entries = []string{}
+		for index := range STAT_COUNT {
+			percentSign := ""
+			if index.IsPercentage() {
+				percentSign = "%"
 			}
-			entries = append(entries, fmt.Sprintf("%s%d%s %s", sign, value, percentSign, index.String()))
-		} else {
-			entries = append(entries, fmt.Sprintf("%s %d%s", index.String(), value, percentSign))
+			entries = append(entries, fmt.Sprintf("%s %d%s", index.String(), stats.Values[index], percentSign))
 		}
 	}
 

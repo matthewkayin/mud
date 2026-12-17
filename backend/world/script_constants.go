@@ -15,10 +15,61 @@ type ScriptConstantTable struct {
 	Constants []ScriptConstant
 }
 
+// A constant Lua array, such as a group of item kinds. ElementType is the Lua type
+// of each value, used by the generated Lua definitions.
+type ScriptConstantArray struct {
+	Name string
+	ElementType string
+	Values []lua.Value
+}
+
 func ScriptFreeConstants() []ScriptConstant {
 	return []ScriptConstant {
 		{ Name: "SPELL_CAST_TIME_INSTANT", Value: lua.Number(float64(SPELL_CAST_TIME_INSTANT)) },
 	}
+}
+
+func ScriptConstantArrays() []ScriptConstantArray {
+	itemKindGroups := []struct {
+		name string
+		predicate func (ItemKind) bool
+	} {
+		{ "ITEM_KIND_GROUP_EQUIPMENT", ItemKind.IsEquipment },
+		{ "ITEM_KIND_GROUP_WEAPON_1H", ItemKind.IsOneHandedWeapon },
+		{ "ITEM_KIND_GROUP_WEAPON_2H", ItemKind.IsTwoHandedWeapon },
+		{ "ITEM_KIND_GROUP_WEAPON", ItemKind.IsWeapon },
+		{ "ITEM_KIND_GROUP_OUTFIT", ItemKind.IsOutfit },
+		{ "ITEM_KIND_GROUP_SWORD", func (kind ItemKind) bool {
+			return kind == ITEM_KIND_SWORD_1H || kind == ITEM_KIND_SWORD_2H
+		} },
+		{ "ITEM_KIND_GROUP_AXE", func (kind ItemKind) bool {
+			return kind == ITEM_KIND_AXE_1H || kind == ITEM_KIND_AXE_2H
+		} },
+		{ "ITEM_KIND_GROUP_HAMMER", func (kind ItemKind) bool {
+			return kind == ITEM_KIND_HAMMER_1H || kind == ITEM_KIND_HAMMER_2H
+		} },
+		{ "ITEM_KIND_GROUP_SIMPLE_WEAPON", func (kind ItemKind) bool {
+			return kind == ITEM_KIND_SIMPLE_WEAPON_1H || kind == ITEM_KIND_SIMPLE_WEAPON_2H
+		} },
+	}
+
+	arrays := make([]ScriptConstantArray, 0, len(itemKindGroups))
+	for _, itemKindGroup := range itemKindGroups {
+		array := ScriptConstantArray {
+			Name: itemKindGroup.name,
+			ElementType: "ItemKind",
+			Values: make([]lua.Value, 0, ITEM_KIND_COUNT),
+		}
+		for index := range ITEM_KIND_COUNT {
+			kind := ItemKind(index)
+			if itemKindGroup.predicate(kind) {
+				array.Values = append(array.Values, lua.String(kind.String()))
+			}
+		}
+		arrays = append(arrays, array)
+	}
+
+	return arrays
 }
 
 func ScriptConstantTables() []ScriptConstantTable {
@@ -149,6 +200,19 @@ func ScriptConstantTables() []ScriptConstantTable {
 		})
 	}
 
+	// Infusion Effect Type
+	infusionEffectTypeTable := ScriptConstantTable {
+		Name: "InfusionEffectType",
+		Constants: make([]ScriptConstant, 0, INFUSION_EFFECT_TYPE_COUNT),
+	}
+	for index := range INFUSION_EFFECT_TYPE_COUNT {
+		infusionEffectType := InfusionEffectType(index)
+		infusionEffectTypeTable.Constants = append(infusionEffectTypeTable.Constants, ScriptConstant {
+			Name: strings.ReplaceAll(strings.ToUpper(infusionEffectType.String()), " ", "_"),
+			Value: lua.String(infusionEffectType.String()),
+		})
+	}
+
 	return []ScriptConstantTable {
 		itemKindTable,
 		targetTypeTable,
@@ -160,5 +224,6 @@ func ScriptConstantTables() []ScriptConstantTable {
 		npcMovementTable,
 		conditionKindTable,
 		conditionEffectTypeTable,
+		infusionEffectTypeTable,
 	}
 }

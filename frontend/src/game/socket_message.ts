@@ -20,10 +20,36 @@ export type Inventory = {
   items: InventoryItem[];
 };
 
+// The attack a weapon makes, with STR and the off-hand penalty already applied to damage
+// criticalModifier is the crit damage multiplier as text, such as '1.2'
+export type EquipmentWeapon = {
+  damage: number;
+  penetration: number;
+  criticalModifier: string;
+};
+
+// An infusion or enchantment on a piece of equipment
+// slot is 'Infusion' for a temporary infusion or 'Enchantment'
+// usesRemaining is the temporary infusion's remaining uses, and 0 for an enchantment
+// effects is one line per effect, such as '30% chance Poison on hit' or '+2 Resistance'
+export type EquipmentInfusion = {
+  slot: string;
+  name: string;
+  usesRemaining: number;
+  effects: string[];
+};
+
 // name is empty when nothing is equipped in the slot
+// While a two-handed weapon is equipped, the main hand's slot is 'Both Hands' and the off hand's slot and name are empty
+// weapon is set for an equipped weapon, and for the first empty hand when the character attacks unarmed
+// stats are the item's own stat bonuses, such as '+10% Deflection Amount', without its infusions' effects
+// infusions are in slot order: the temporary infusion, then the enchantment
 export type EquipmentSlot = {
   slot: string;
   name: string;
+  weapon?: EquipmentWeapon;
+  stats: string[];
+  infusions: EquipmentInfusion[];
 };
 
 // One mob in the player's room. name and target include the mob's fuzzy number when several mobs in the room share its name
@@ -42,19 +68,6 @@ export type SheetValue = {
   percent: boolean;
 };
 
-// A weapon the character attacks with, with the damage and penetration of each of its attacks
-// slot is 'Main Hand', 'Off Hand', 'Both Hands' for a two-handed weapon, or 'Unarmed', when name is empty
-// criticalModifier is the crit damage multiplier as text, such as '1.2'
-// attacks is how many attacks the weapon makes each round
-export type SheetWeapon = {
-  slot: string;
-  name: string;
-  damage: number;
-  penetration: number;
-  criticalModifier: string;
-  attacks: number;
-};
-
 // exp is the experience earned toward the next level, out of expNext
 export type CharacterSheet = {
   name: string;
@@ -67,7 +80,6 @@ export type CharacterSheet = {
   expNext: number;
   attributes: SheetValue[];
   stats: SheetValue[];
-  weapons: SheetWeapon[];
   skills: string[];
 };
 

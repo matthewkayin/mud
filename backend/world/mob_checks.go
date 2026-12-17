@@ -17,6 +17,7 @@ const (
 	CHECK_STEALTH
 	CHECK_CONCENTRATION
 	CHECK_LUCKY
+	CHECK_APPLY_CONDITION
 	CHECK_TYPE_COUNT
 )
 
@@ -29,7 +30,7 @@ const CHECK_STEALTH_WEIGHT float32 = 0.5
 func (checkType CheckType) String() string {
 	switch checkType {
 		case CHECK_TO_HIT:
-			return "to-hit"
+			return "to_hit"
 		case CHECK_CRIT:
 			return "crit"
 		case CHECK_DEFLECT:
@@ -44,6 +45,8 @@ func (checkType CheckType) String() string {
 			return "concentration"
 		case CHECK_LUCKY:
 			return "lucky"
+		case CHECK_APPLY_CONDITION:
+			return "apply_condition"
 		default:
 			return "unknown"
 	}
@@ -244,4 +247,8 @@ func (mob *Mob) rollStealth(world *World) bool {
 func (mob *Mob) rollConcentration(world *World, attackDamage int32) bool {
 	chance := contestedCheckChance(mob.Stat(STAT_FOCUS), attackDamage / 2, 1.0)
 	return mob.rollCheckWithLuck(world, CHECK_CONCENTRATION, chance)
+}
+
+func (mob *Mob) rollApplyCondition(world *World, chance float32) bool {
+	return mob.rollCheckWithLuck(world, CHECK_APPLY_CONDITION, chance)
 }

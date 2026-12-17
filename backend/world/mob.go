@@ -83,6 +83,8 @@ type MobAttack struct {
 	// Set for attacks made with an equipped weapon, so that the weapon can lose durability
 	hasWeaponSlot bool
 	weaponSlot EquipmentSlot
+
+	infusions [INFUSION_SLOT_COUNT]*Infusion
 }
 
 type Mob struct {
@@ -726,9 +728,35 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 		world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> has <r>slain</r> <y>%s</y>.", mob.Name, targetMob.Name))
 	}
 
+	// Roll to apply conditions from attack
+	if !targetMob.isDead() {
+		for infusionIndex := range len(attack.infusions) {
+			infusion := attack.infusions[infusionIndex]
+			if infusion == nil {
+				continue
+			}
+
+			for effectIndex := range len(infusion.Effects) {
+				effect := &infusion.Effects[effectIndex]
+
+				if effect.Type == INFUSION_EFFECT_TYPE_APPLY_CONDITION {
+					effectValue := effect.value.(InfusionEffectValueApplyCondition)
+
+					if mob.rollApplyCondition(world, float32(effectValue.applyChance) / 100.0) {
+						targetMob.addCondition(world, Condition {
+							Type: effectValue.conditionType,
+							TimeToLive: effectValue.applyDuration,
+						})
+					}
+				}
+			}
+		}
+	}
+
 	// Reduce weapon durability, unequipping the weapon if it breaks
 	if attack.hasWeaponSlot && mob.Character != nil {
 		mob.Character.subtractDurabilityFromEquipment(world, attack.weaponSlot)
+		mob.Character.subtractInfusionUsesFromEquipment(world, attack.weaponSlot)
 	}
 
 	if targetMob.IsPlayer() {
@@ -1084,8 +1112,20 @@ func (mob *Mob) isImmuneTo(conditionType *ConditionType) bool {
 	if mob.IsPlayer() {
 		for index := range EQUIPMENT_SLOT_COUNT {
 			item := mob.Character.Equipment.Get(EquipmentSlot(index))
-			if item != nil && slices.Contains(item.Data.(ItemDataEquipment).immunities, conditionType) {
+			if item == nil {
+				continue
+			}
+			// Check equipment's immunities list
+			if slices.Contains(item.Data.(ItemDataEquipment).immunities, conditionType) {
 				return true
+			}
+
+			// Check the equipment's infusions
+			for slotIndex := range INFUSION_SLOT_COUNT {
+				infusion := item.Infusions[slotIndex]
+				if infusion != nil && infusion.grantsImmunityTo(conditionType) {
+					return true
+				}
 			}
 		}
 	}

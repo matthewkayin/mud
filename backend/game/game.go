@@ -237,6 +237,7 @@ func (gamestate *GameState) spawnPlayerMob(player *Player) {
 	player.isMinimapDirty = true
 	player.isInventoryDirty = true
 	player.lastSentRoomMobs = nil
+	player.lastSentEquipment = nil
 	player.lastSentCharacterSheet = nil
 	player.lastSentSpells = nil
 	player.lastSentRecipes = nil

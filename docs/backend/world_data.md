@@ -25,6 +25,7 @@ The server logs every problem. It refuses to start if any of them is an error. W
 ```
 data/
     items/          item types
+    infusions/      infusions and enchantments that can be put on equipment
     npcs/           NPC types
     races/          playable races
     backgrounds/    playable backgrounds
@@ -162,6 +163,38 @@ An NPC's ID is its script's filename without `.lua` (`npcs/happy_cow.lua` is `ha
 #### Condition immunities
 
 `Mob.addCondition` (`backend/world/mob.go`) does nothing when the mob is immune to the condition (`Mob.isImmuneTo`): the condition isn't added or extended, and no message is sent. An NPC is immune to the conditions in its data's `immunities`. A player is immune to the conditions in the `immunities` of any item they have equipped, so removing the item ends the immunity. Any mob is immune to a condition while it has another condition with a `GRANT_IMMUNITY` effect naming it (`{ type = world.ConditionEffectType.GRANT_IMMUNITY, condition = "Poison" }`), so the immunity ends when that condition does. An unknown condition name is a load error. Becoming immune doesn't remove a condition the mob already has. `backend/scenarios/immunities_test.go` covers all three kinds.
+
+### infusions
+
+An infusion (`backend/world/item_infusion.go`) is a set of effects that a script puts on a piece of equipment. Infusion files load after conditions, which their effects name. Each item has two infusion slots (`InfusionSlot`): a temporary infusion, which wears off after a number of uses, and a permanent enchantment. Any infusion can go in either slot. In practice, only weapons get temporary infusions, but any gear can have an enchantment.
+
+| Field | Type | Notes |
+|---|---|---|
+| `name` | string | Required. Unique across `infusions/`. Saves and scripts refer to the infusion by this name. |
+| `compatible_with` | array | Required. The `world.ItemKind.*` values of the items the infusion can be put on. |
+| `effects` | array | Required. Tables with a `type` (`world.InfusionEffectType.*`) and that type's fields. |
+
+| Effect type | Fields | Effect while the item is equipped |
+|---|---|---|
+| `APPLY_CONDITION` | `condition`, `apply_duration`, `apply_chance` (a percent) | Each hit made with the weapon rolls `CHECK_APPLY_CONDITION` at `apply_chance` (with a lucky reroll for players) to give the target the condition for `apply_duration` ticks. |
+| `GRANT_IMMUNITY` | `condition` | The wearer is immune to the condition (see [Condition immunities](#condition-immunities)). |
+| `STAT_CHANGE` | `stats` (keys are `world.Stat.*`) | Added to the item's stat bonuses (`Item.getStatBonuses`). |
+
+```lua
+local infusion = {}
+
+infusion.name = "Venom"
+infusion.compatible_with = { world.ItemKind.SWORD_1H, world.ItemKind.SIMPLE_WEAPON_1H }
+infusion.effects = {
+    { type = world.InfusionEffectType.APPLY_CONDITION, condition = "Poison", apply_duration = 30, apply_chance = 25 },
+}
+
+return infusion
+```
+
+Scripts add infusions with `world.item_grant_infusion(holder, item_id, infusion, uses)` (temporary) and `world.item_grant_enchantment(holder, item_id, infusion)`, usually from the `on_use` of a consumable with `target_type = world.TargetType.ITEM`. The item must be in the player's inventory or equipment, and its kind must be in the infusion's `compatible_with` (an incompatible item is a script error). A consumable's `validate_target` can refuse an incompatible item up front with `world.item_accepts_infusion(holder, item_id, infusion)`. Either one replaces an infusion already in that slot, and the character's stats are recalculated, so an enchantment on worn gear takes effect right away. Each hit made with the weapon (not a dodged attack) uses up one of the temporary infusion's uses, and the infusion is removed when they run out. `backend/scenarios/infusions_test.go` covers infusions and enchantments.
+
+`Item.NameWithCondition` lists the item's infusions after its name, in slot order, as `Damaged Iron Sword (Venom, Keen)`. `look` lists each infusion with its effects, and so does the client's equipment view. A character save stores each item's infusion names and its remaining temporary uses.
 
 ### races and backgrounds
 

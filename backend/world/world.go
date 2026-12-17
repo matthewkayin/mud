@@ -44,6 +44,7 @@ type World struct {
 
 	Spells map[string]*Spell
 	ConditionTypes map[string]*ConditionType
+	Infusions map[string]*Infusion
 
 	ItemTypes map[string]*ItemType
 	NextItemId ItemId
@@ -84,6 +85,7 @@ func NewWorld(dataFolder fs.FS, scriptStdout io.Writer) (*World, []ScriptProblem
 	problems := make([]ScriptProblem, 0)
 	loaders := []func() []ScriptProblem {
 		world.loadConditions,
+		world.loadInfusionData,
 		world.loadSpells,
 		world.loadItemTypes,
 		world.loadRecipes,

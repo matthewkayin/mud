@@ -26,9 +26,7 @@ func TestCriticalMultiplierAddsCritDamage(test *testing.T) {
 	player.do("equip keen sword in main hand")
 	player.expectSaw("You equipped Keen Sword")
 	testGame.tick(1)
-	expectSheetWeapons(test, player, []game.SocketSheetWeapon {
-		{ Slot: "Main Hand", Name: "Keen Sword", Damage: 5, Penetration: 1, CriticalModifier: "2.0", AttacksPerRound: 1 },
-	})
+	expectEquipmentWeapon(test, player, "Main Hand", "Keen Sword", &game.SocketEquipmentWeapon { Damage: 5, Penetration: 1, CriticalModifier: "2.0" })
 
 	// The dummy is neutral, so Hero's attack is the only one this update
 	player.do("attack dummy")

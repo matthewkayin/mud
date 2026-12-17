@@ -3,6 +3,10 @@ package world
 import (
 	"fmt"
 	"log"
+	"strings"
+	"slices"
+	"mud/util"
+
 	"github.com/mmcdole/lunar"
 )
 
@@ -15,6 +19,8 @@ type Item struct {
 	*ItemType
 	Amount int32
 	Durability int32
+	InfusionTemporaryUsesRemaining int32
+	Infusions [INFUSION_SLOT_COUNT]*Infusion
 }
 
 type ItemLocation int
@@ -195,6 +201,8 @@ type CreateItemParams struct {
 	Amount int32
 	DurabilityPercent int32
 	Durability int32
+	InfusionTemporaryUsesRemaining int32
+	Infusions [INFUSION_SLOT_COUNT]*Infusion
 }
 
 // Creates a new item and assigns it a unique ID. All Item instances should be created this way
@@ -213,10 +221,29 @@ func (world *World) CreateItem(params CreateItemParams) Item {
 		ItemType: params.ItemType,
 		Amount: params.Amount,
 		Durability: durability,
+		InfusionTemporaryUsesRemaining: params.InfusionTemporaryUsesRemaining,
+		Infusions: params.Infusions,
 	}
 }
 
+// The item's name with its durability prefix ("Damaged" or its reinforced prefix), followed by the names of its
+// infusions in parentheses, in slot order, such as "Damaged Iron Sword (Venom, Keen)"
 func (item *Item) NameWithCondition() string {
+	infusionNames := make([]string, 0, INFUSION_SLOT_COUNT)
+	for index := range INFUSION_SLOT_COUNT {
+		if item.Infusions[index] != nil {
+			infusionNames = append(infusionNames, item.Infusions[index].Name)
+		}
+	}
+
+	name := item.nameWithDurabilityPrefix()
+	if len(infusionNames) == 0 {
+		return name
+	}
+	return fmt.Sprintf("%s (%s)", name, strings.Join(infusionNames, ", "))
+}
+
+func (item *Item) nameWithDurabilityPrefix() string {
 	maxDurability := item.MaxDurability()
 	if maxDurability == 0 {
 		return item.Name
@@ -258,12 +285,46 @@ func (item *Item) DescribeToPlayer(world *World, playerKey string) {
 
 	if item.IsEquipment() {
 		data := item.Data.(ItemDataEquipment)
+		// Weapon stats
 		if item.IsWeapon() {
 			world.MessagePlayer(playerKey, fmt.Sprintf("Damage: %d | Penetration: %d | Critical Modifier: %s",
 				data.damage, data.penetration, CriticalModifierString(data.criticalMultiplier)))
 		}
+
+		// Stat bonuses
 		for _, line := range data.stats.ToStringArray(true) {
 			world.MessagePlayer(playerKey, line)
+		}
+
+		// Immunities
+		if len(data.immunities) > 0 {
+			immunityNames := make([]string, 0, len(data.immunities))
+			for index := range len(data.immunities) {
+				immunityNames = append(immunityNames, data.immunities[index].Name)
+			}
+			world.MessagePlayer(playerKey, fmt.Sprintf("Grants immunity to %s.", util.CombineNames(immunityNames)))
+		}
+
+		// Infusions
+		for index := range INFUSION_SLOT_COUNT {
+			slot := InfusionSlot(index)
+			infusion := item.Infusions[slot]
+			if infusion == nil {
+				continue
+			}
+
+			world.MessagePlayer(playerKey, "\n")
+			if slot == INFUSION_SLOT_TEMPORARY {
+				world.MessagePlayer(playerKey, fmt.Sprintf("Infusion: %s (%d uses remaining)", infusion.Name, item.InfusionTemporaryUsesRemaining))
+			} else {
+				world.MessagePlayer(playerKey, fmt.Sprintf("Enchantment: %s", infusion.Name))
+			}
+			for effectIndex := range len(infusion.Effects) {
+				effect := &infusion.Effects[effectIndex]
+				for _, line := range effect.Description() {
+					world.MessagePlayer(playerKey, fmt.Sprintf("  %s", line))
+				}
+			}
 		}
 	}
 }
@@ -298,8 +359,8 @@ func (itemType *ItemType) CanStack() bool {
 	}
 }
 
-func (itemType *ItemType) IsEquipment() bool {
-	switch itemType.Kind {
+func (kind ItemKind) IsEquipment() bool {
+	switch kind {
 		case ITEM_KIND_SWORD_1H,
 		ITEM_KIND_SWORD_2H,
 		ITEM_KIND_AXE_1H,
@@ -320,12 +381,8 @@ func (itemType *ItemType) IsEquipment() bool {
 	}
 }
 
-func (itemType *ItemType) IsWeapon() bool {
-	return itemType.IsOneHandedWeapon() || itemType.IsTwoHandedWeapon()
-}
-
-func (itemType *ItemType) IsOneHandedWeapon() bool {
-	switch itemType.Kind {
+func (kind ItemKind) IsOneHandedWeapon() bool {
+	switch kind {
 	 	case ITEM_KIND_SWORD_1H,
 	   		 ITEM_KIND_AXE_1H,
 			 ITEM_KIND_HAMMER_1H,
@@ -336,8 +393,8 @@ func (itemType *ItemType) IsOneHandedWeapon() bool {
 	}
 }
 
-func (itemType *ItemType) IsTwoHandedWeapon() bool {
-	switch itemType.Kind {
+func (kind ItemKind) IsTwoHandedWeapon() bool {
+	switch kind {
 	 	case ITEM_KIND_SWORD_2H,
 	   		 ITEM_KIND_AXE_2H,
 			 ITEM_KIND_HAMMER_2H,
@@ -349,8 +406,12 @@ func (itemType *ItemType) IsTwoHandedWeapon() bool {
 	}
 }
 
-func (itemType *ItemType) IsOutfit() bool {
-	switch itemType.Kind {
+func (kind ItemKind) IsWeapon() bool {
+	return kind.IsOneHandedWeapon() || kind.IsTwoHandedWeapon()
+}
+
+func (kind ItemKind) IsOutfit() bool {
+	switch kind {
 	 	case ITEM_KIND_CLOTHING,
 	   		 ITEM_KIND_LIGHT_ARMOR,
 			 ITEM_KIND_HEAVY_ARMOR:
@@ -358,6 +419,26 @@ func (itemType *ItemType) IsOutfit() bool {
 		default:
 			 return false
 	}
+}
+
+func (itemType *ItemType) IsEquipment() bool {
+	return itemType.Kind.IsEquipment()
+}
+
+func (itemType *ItemType) IsWeapon() bool {
+	return itemType.IsOneHandedWeapon() || itemType.IsTwoHandedWeapon()
+}
+
+func (itemType *ItemType) IsOneHandedWeapon() bool {
+	return itemType.Kind.IsOneHandedWeapon()
+}
+
+func (itemType *ItemType) IsTwoHandedWeapon() bool {
+	return itemType.Kind.IsTwoHandedWeapon()
+}
+
+func (itemType *ItemType) IsOutfit() bool {
+	return itemType.Kind.IsOutfit()
 }
 
 func (itemType *ItemType) IsShield() bool {
@@ -433,4 +514,44 @@ func (itemType *ItemType) GetReinforcedPrefix() (string, bool) {
 	}
 
 	return "", false
+}
+
+func (item *Item) getStatBonuses() StatBlock {
+	if !item.IsEquipment() {
+		return StatBlock{}
+	}
+
+	equipmentData := item.Data.(ItemDataEquipment)
+	stats := equipmentData.stats
+
+	for slotIndex := range INFUSION_SLOT_COUNT {
+		infusion := item.Infusions[slotIndex]
+		if infusion == nil {
+			continue
+		}
+
+		for effectIndex := range len(infusion.Effects) {
+			effect := &infusion.Effects[effectIndex]
+			if effect.Type == INFUSION_EFFECT_TYPE_STAT_CHANGE {
+				stats = stats.Add(effect.value.(StatBlock))
+			}
+		}
+	}
+
+	return stats
+}
+
+// The stat bonuses of the equipment's own data, as ToBonusStrings entries, without the effects of its infusions
+// Returns an empty list for items that aren't equipment
+func (item *Item) BaseStatBonuses() []string {
+	if !item.IsEquipment() {
+		return []string{}
+	}
+
+	stats := item.Data.(ItemDataEquipment).stats
+	return stats.ToBonusStrings()
+}
+
+func (item *Item) acceptsInfusion(infusion *Infusion) bool {
+	return slices.Contains(infusion.CompatibleItemKinds, item.Kind)
 }
