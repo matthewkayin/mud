@@ -100,6 +100,9 @@ type Mob struct {
 	Target MobTarget
 	flags MobFlag
 
+	// STANCE_NONE unless a warrior takes a stance. Not saved
+	Stance Stance
+
 	// Created on first use by getLuaHandle so that each mob has one handle userdata
 	luaHandle *lua.UserData
 
@@ -142,6 +145,7 @@ func newMob(mobData *MobData) Mob {
 			Value: nil,
 		},
 		HasPendingAction: false,
+		Stance: STANCE_NONE,
 
 		escapeChance: MOB_ESCAPE_CHANCE_MAX,
 	}

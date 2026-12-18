@@ -33,6 +33,8 @@ type Character struct {
 
 	RecipesKnown []*Recipe
 
+	KnownStances []Stance
+
 	RoomsDiscovered []byte
 
 	Wimpy int32
@@ -84,6 +86,7 @@ func (world *World) NewCharacter(playerKey string, characterSheet *CharacterShee
 	character.Equipment = NewEquipment()
 	character.SpellsKnown = make([]*Spell, 0, 1)
 	character.SpellsPrepared = make([]*Spell, 0, 1)
+	character.KnownStances = make([]Stance, 0, 1)
 	character.calculateStats()
 
 	// Set health and mana

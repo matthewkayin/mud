@@ -107,6 +107,7 @@ world.Skill = {
 	RITUALS = "Rituals",
 	ALCHEMY = "Alchemy",
 	DUAL_WIELD = "Dual Wield",
+	STANCES = "Stances",
 }
 
 ---@enum NpcDisposition
@@ -174,6 +175,14 @@ world.ITEM_KIND_GROUP_SIMPLE_WEAPON = { "Simple Weapon (One-Handed)", "Simple We
 ---
 ---@return integer
 function world.get_ticks() end
+
+--- Returns true if the item accepts the specified infusion
+---
+---@param holder MobHandle
+---@param item ItemId
+---@param infusion string
+---@return bool
+function world.item_accepts_infusion(holder, item, infusion) end
 
 --- Grants the specified enchantment to the item
 ---
@@ -418,6 +427,13 @@ function world.player_learn_recipe(player, recipe) end
 ---@param spell string
 ---@return bool
 function world.player_learn_spell(player, spell) end
+
+--- Teaches the player the specified stance. Returns true if the teaching was successful
+---
+---@param player MobHandle
+---@param stance string
+---@return bool
+function world.player_learn_stance(player, stance) end
 
 --- Sets the player's job. You must use the job's lowercase name in order for this function to work.
 ---

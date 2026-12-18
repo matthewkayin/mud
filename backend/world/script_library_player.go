@@ -116,9 +116,42 @@ var SCRIPT_LIBRARY_PLAYER = map[string]lua.NativeFunc {
 		recipe := frameGetRecipeArg(&frame, 1)
 		return frame.ReturnBool(playerMob.Character.LearnRecipe(__world, recipe))
 	},
+
+	// Teaches the player the specified stance. Returns true if the teaching was successful
+	//
+	// @param player MobHandle
+	// @param stance string
+	// @return bool
+	"player_learn_stance": func(frame lua.Frame) lua.Outcome {
+		playerMob := frameGetPlayerArg(&frame, 0)
+		stance := frameGetStanceArg(&frame, 1)
+		character := playerMob.Character
+
+		if !character.LearnStance(stance) {
+			__world.MessagePlayer(character.PlayerKey, fmt.Sprintf("You already know <g>%s</g>.", StanceToString(stance)))
+			return frame.ReturnBool(false)
+		}
+
+		__world.MessagePlayer(character.PlayerKey, fmt.Sprintf("You learned <g>%s</g>!", StanceToString(stance)))
+		return frame.ReturnBool(true)
+	},
 }
 
 // HELPERS
+
+// STANCE_NONE can't be learned, so it's refused like an unknown name
+func frameGetStanceArg(frame *lua.Frame, index int) Stance {
+	stanceName, ok := frame.String(index)
+	if !ok {
+		frame.ThrowArgTypeError(index, lua.StringKind)
+	}
+	stance, ok := StanceFromString(stanceName)
+	if !ok || stance == STANCE_NONE {
+		frame.ThrowArgError(index, fmt.Sprintf("unrecognized stance '%s'", stanceName))
+	}
+
+	return stance
+}
 
 func frameGetSpellArg(frame *lua.Frame, index int) *Spell {
 	spellName, ok := frame.String(index)

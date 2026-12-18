@@ -82,7 +82,7 @@ Keep fixtures minimal and name their contents for what the test needs (e.g. a "T
 
 | Folder | Contents |
 |---|---|
-| `base` | The human race, the warrior class (with Dual Wield) and the Firebolt spell. |
+| `base` | The human race, the warrior class (with Dual Wield and Stances) and the Firebolt spell. |
 | `arena` | One room, "Arena", with no exits. It spawns one neutral "Training Dummy" (15 HP, 1 damage, worth 10 experience, drops 1 Leather). It has the Leather item. |
 | `conditions` | One room, "Pantry", with no exits, whose loot is two Moldy Apples (each poisons for 10 updates) and an Antidote (removes Poison). It has the Poison condition (1 damage every 3 updates). |
 | `immunities` | One room, "Crypt", with no exits. It spawns a neutral "Rat" and a neutral "Skeleton" (1000 HP, 1 damage, 100 accuracy), and the Skeleton is immune to Debuff and Poison. Its loot is two Moldy Apples (poison for 10 updates), a Concoction (Debuff and Poison for 10 updates), a Plague Mask (accessory, immunity to Poison) and two Scrolls of Venom (Enemy-target spell, Poison and Debuff for 10 updates) and a Ward Charm (Warded for 5 updates). It has the Poison (1 damage every 3 updates), Debuff and Warded (immunity to Poison) conditions. |
@@ -100,6 +100,7 @@ Keep fixtures minimal and name their contents for what the test needs (e.g. a "T
 | `crafting` | Two rooms. "Workshop" (the start, a safe zone) has 5 Herbs, 2 Water Flasks, 4 Iron Ingots, an Alchemy Manual (teaches the Healing Salve, Iron Sword and Anvil recipes), a Torn Page (teaches Healing Salve) and an Advanced Tome (teaches Greater Salve). "Yard" (north) is not a safe zone. Recipes, all needing Alchemy: Healing Salve (2 Herb and 1 Water Flask make 2 stacking Healing Salves), Iron Sword (2 Iron Ingots make a non-stacking Iron Sword), Anvil (1 Iron Ingot makes a size 60 Anvil) and Greater Salve (`required_level = 2`). Adds the "Alchemist" class (Alchemy). |
 | `infusions` | One room, "Workshop", with no exits. It spawns a neutral "Dummy" (1000 HP). Its "Workbench" holds an Iron Sword, Leather Armor (+2 Resistance), two Moldy Apples (poison for 10 updates), Antivenom Oil (infuses a sword with Antivenom, immunity to Poison, for 5 uses), two Venom Oils (infuse a sword with Venom, 50% chance to poison on hit for 10 updates, for 2 uses, and refuse other items with `world.item_accepts_infusion`) and a Sturdy Rune (enchants light armor with Sturdy, +3 Resistance). Used by the infusion and equipment view scenarios. |
 | `dual_wield` | One room, "Armory", whose "Equipment Rack" holds a Dagger and a Wooden Shield. Adds the "Guard" class (Shields, no Dual Wield). Used with the base warrior (Dual Wield) and priest (no Dual Wield) to check which items can go in the off hand. |
+| `stances` | One room, "Training Hall", with no exits, whose loot is two Guard Stance Tomes (each teaches Guard Stance with `world.player_learn_stance`). Used with the base warrior (Stances) and priest (no Stances). |
 
 ## Determinism
 

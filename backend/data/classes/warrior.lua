@@ -22,6 +22,7 @@ class.skills = {
     world.Skill.SHIELDS,
     world.Skill.TAUNT,
     world.Skill.DUAL_WIELD,
+    world.Skill.STANCES,
 }
 
 return class

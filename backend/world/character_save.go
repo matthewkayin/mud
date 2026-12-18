@@ -36,6 +36,8 @@ type CharacterJson struct {
 	SpellsKnown []string
 	SpellsPrepared []string
 	RecipesKnown []string
+	// Old saves without this field load with no stances
+	KnownStances []string
 
 	// Old saves without this field load it as 0, which means wimpy is off
 	Wimpy int32
@@ -163,6 +165,7 @@ func (world *World) characterToJson(character *Character) CharacterJson {
 		SpellsKnown: world.SpellListToStringArray(character.SpellsKnown),
 		SpellsPrepared: make([]string, 0, len(character.SpellsPrepared)),
 		RecipesKnown: make([]string, 0, len(character.RecipesKnown)),
+		KnownStances: make([]string, 0, len(character.KnownStances)),
 
 		Wimpy: character.Wimpy,
 	}
@@ -212,6 +215,11 @@ func (world *World) characterToJson(character *Character) CharacterJson {
 	// Recipes
 	for index := range len(character.RecipesKnown) {
 		characterJson.RecipesKnown = append(characterJson.RecipesKnown, character.RecipesKnown[index].Name)
+	}
+
+	// Stances
+	for index := range len(character.KnownStances) {
+		characterJson.KnownStances = append(characterJson.KnownStances, StanceToString(character.KnownStances[index]))
 	}
 
 	return characterJson
@@ -337,6 +345,18 @@ func (world *World) characterFromJson(characterJson *CharacterJson) (*Character,
 		}
 
 		character.RecipesKnown = append(character.RecipesKnown, recipe)
+	}
+
+	// Stances
+	character.KnownStances = make([]Stance, 0, max(1, len(characterJson.KnownStances)))
+	for index := range len(characterJson.KnownStances) {
+		stanceName := characterJson.KnownStances[index]
+		stance, ok := StanceFromString(stanceName)
+		if !ok || stance == STANCE_NONE {
+			return nil, fmt.Errorf("Character knows stance %s which does not exist.", stanceName)
+		}
+
+		character.LearnStance(stance)
 	}
 
 	// Stats depend on attributes and equipment, so they are calculated once both are loaded
