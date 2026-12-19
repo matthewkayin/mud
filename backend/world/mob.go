@@ -785,12 +785,14 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 		}
 	}
 
-	// Counterattack with the first weapon. Only players counter and only NPCs attack them, so a counter is never countered
+	// Counterattack. Only players counter and only NPCs attack them, so a counter is never countered
 	if countered && !targetMob.isDead() {
 		counterAttacks := targetMob.GetAttacks()
 		if len(counterAttacks) != 0 {
 			world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> counterattacks!", targetMob.Name))
-			targetMob.attackTarget(world, mob, counterAttacks[0])
+			for _, counterAttack := range counterAttacks {
+				targetMob.attackTarget(world, mob, counterAttack)
+			}
 		}
 	}
 }
