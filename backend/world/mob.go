@@ -26,9 +26,6 @@ const MOB_TAUNT_COOLDOWN_RATE float32 = 0.1
 // Each point of deflection above the attack's penetration adds this much percent chance to deflect
 const MOB_DEFLECTION_PER_POINT = 5
 
-// Chance that a player in Guard counterattacks after deflecting
-const MOB_GUARD_COUNTER_CHANCE float32 = 0.5
-
 const MOB_BOW_CHARGE_DURATION = 2
 
 type MobFlag uint32
@@ -714,7 +711,7 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 	// Players in Guard may counter a deflected attack
 	countered := false
 	if deflect && targetMob.IsPlayer() && targetMob.Stance == STANCE_GUARD {
-		countered = rollCheck(world, CHECK_COUNTER, MOB_GUARD_COUNTER_CHANCE)
+		countered = rollCheck(world, CHECK_COUNTER, STANCE_GUARD_COUNTER_CHANCE)
 	}
 
 	// Subtract flat-damage resistance

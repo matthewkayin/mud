@@ -104,7 +104,7 @@ var MENU_WORLD_ENTRIES_COMBAT = map[string]MenuEntry {
 
 			// Check that the character knows the stance
 			if stance != world.STANCE_NONE && !player.character.HasStance(stance) {
-				player.send(fmt.Sprintf("You don't know <g>%s</g>.", world.StanceToString(stance)))
+				player.send(fmt.Sprintf("You don't know <g>%s</g> stance.", world.StanceToString(stance)))
 				return true
 			}
 
@@ -113,7 +113,7 @@ var MENU_WORLD_ENTRIES_COMBAT = map[string]MenuEntry {
 			if stance == world.STANCE_NONE {
 				player.send("You leave your stance.")
 			} else {
-				player.send(fmt.Sprintf("You take up <g>%s</g>.", world.StanceToString(stance)))
+				player.send(fmt.Sprintf("You enter <g>%s</g> stance.", world.StanceToString(stance)))
 			}
 
 			return true

@@ -128,11 +128,11 @@ var SCRIPT_LIBRARY_PLAYER = map[string]lua.NativeFunc {
 		character := playerMob.Character
 
 		if !character.LearnStance(stance) {
-			__world.MessagePlayer(character.PlayerKey, fmt.Sprintf("You already know <g>%s</g>.", StanceToString(stance)))
+			__world.MessagePlayer(character.PlayerKey, fmt.Sprintf("You already know <g>%s</g> stance.", StanceToString(stance)))
 			return frame.ReturnBool(false)
 		}
 
-		__world.MessagePlayer(character.PlayerKey, fmt.Sprintf("You learned <g>%s</g>!", StanceToString(stance)))
+		__world.MessagePlayer(character.PlayerKey, fmt.Sprintf("You learned <g>%s</g> stance!", StanceToString(stance)))
 		return frame.ReturnBool(true)
 	},
 }

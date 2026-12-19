@@ -40,13 +40,13 @@ func TestStanceMustBeKnown(test *testing.T) {
 	player := newStanceGame(test, "warrior")
 
 	player.do("stance berzerker")
-	player.expectSaw("You don't know Berzerker.")
-	player.expectNotSaw("You take up")
+	player.expectSaw("You don't know Berzerker stance.")
+	player.expectNotSaw("You enter")
 
 	// Names ignore case
 	player.do("stance GUARD")
-	player.expectSaw("You don't know Guard.")
-	player.expectNotSaw("You take up")
+	player.expectSaw("You don't know Guard stance.")
+	player.expectNotSaw("You enter")
 }
 
 func TestStanceNoneIsAlwaysAllowed(test *testing.T) {
@@ -77,18 +77,18 @@ func TestStanceTomeTeachesGuardStance(test *testing.T) {
 	game, player := newStanceTomeGame(test, "warrior")
 
 	player.do("stance guard")
-	player.expectSaw("You don't know Guard.")
+	player.expectSaw("You don't know Guard stance.")
 
 	player.do("use tome")
 	game.tick(1)
-	player.expectSaw("You learned Guard!")
+	player.expectSaw("You learned Guard stance!")
 
 	player.do("stance guard")
-	player.expectSaw("You take up Guard.")
+	player.expectSaw("You enter Guard stance.")
 
 	// Only the taught stance is known
 	player.do("stance berzerker")
-	player.expectSaw("You don't know Berzerker.")
+	player.expectSaw("You don't know Berzerker stance.")
 
 	player.do("stance none")
 	player.expectSaw("You leave your stance.")
@@ -99,11 +99,11 @@ func TestStanceTomeTwiceSaysAlreadyKnown(test *testing.T) {
 
 	player.do("use tome")
 	game.tick(1)
-	player.expectSaw("You learned Guard!")
+	player.expectSaw("You learned Guard stance!")
 
 	player.do("use tome")
 	game.tick(1)
-	player.expectSaw("You already know Guard.")
+	player.expectSaw("You already know Guard stance.")
 	player.expectNotSaw("You learned")
 }
 
@@ -112,7 +112,7 @@ func TestKnownStancesAreSavedWithTheCharacter(test *testing.T) {
 
 	player.do("use tome")
 	game.tick(1)
-	player.expectSaw("You learned Guard!")
+	player.expectSaw("You learned Guard stance!")
 
 	// Logging out saves the character. Reload every save from disk, so Hero logs back in from the save file
 	player.do("logout")
@@ -123,7 +123,7 @@ func TestKnownStancesAreSavedWithTheCharacter(test *testing.T) {
 	player.login("Hero")
 
 	player.do("stance guard")
-	player.expectSaw("You take up Guard.")
+	player.expectSaw("You enter Guard stance.")
 }
 
 // The hook doesn't check the skill, so anyone can learn a stance, but only those with Stances can take one
@@ -132,7 +132,7 @@ func TestStanceTomeDoesNotGrantTheSkill(test *testing.T) {
 
 	player.do("use tome")
 	game.tick(1)
-	player.expectSaw("You learned Guard!")
+	player.expectSaw("You learned Guard stance!")
 
 	player.do("stance guard")
 	player.expectSaw("You don't know how to do that.")
@@ -144,20 +144,20 @@ func TestStanceShortNames(test *testing.T) {
 
 	player.do("use tome")
 	game.tick(1)
-	player.expectSaw("You learned Guard!")
+	player.expectSaw("You learned Guard stance!")
 
 	player.do("stance g")
-	player.expectSaw("You take up Guard.")
+	player.expectSaw("You enter Guard stance.")
 	player.do("stance GUA")
-	player.expectSaw("You take up Guard.")
+	player.expectSaw("You enter Guard stance.")
 	player.do("stance n")
 	player.expectSaw("You leave your stance.")
 
 	// Short names of unknown stances still say which stance was meant
 	player.do("stance berz")
-	player.expectSaw("You don't know Berzerker.")
+	player.expectSaw("You don't know Berzerker stance.")
 	player.do("stance duel")
-	player.expectSaw("You don't know Dueling.")
+	player.expectSaw("You don't know Dueling stance.")
 }
 
 func TestStanceAmbiguousName(test *testing.T) {
@@ -166,7 +166,7 @@ func TestStanceAmbiguousName(test *testing.T) {
 	// "e" is in none, Berzerker and Dueling
 	player.do("stance e")
 	player.expectSaw("There are multiple stances matching the name 'e'.")
-	player.expectNotSaw("You take up")
+	player.expectNotSaw("You enter")
 	player.expectNotSaw("You leave your stance.")
 }
 
@@ -176,7 +176,7 @@ func TestCurrentStanceIsSavedWithTheCharacter(test *testing.T) {
 	player.do("use tome")
 	game.tick(1)
 	player.do("stance guard")
-	player.expectSaw("You take up Guard.")
+	player.expectSaw("You enter Guard stance.")
 
 	// Reload every save from disk, so the stance must come from the save file
 	player.do("logout")
@@ -306,7 +306,7 @@ func newGuardCounterGame(test *testing.T, stance string) (*testGame, *testClient
 
 	if stance != "" {
 		player.do("stance " + stance)
-		player.expectSaw("You take up")
+		player.expectSaw("You enter")
 	}
 
 	// Hero hits, the Dummy misses

@@ -14,6 +14,16 @@ const (
 	STANCE_COUNT
 )
 
+// Stance bonuses
+const STANCE_BERZERK_ACCURACY_BONUS int32 = 2
+const STANCE_BERZERK_STRENGTH_BONUS int32 = 2
+
+const STANCE_GUARD_DEFLECTION_BONUS int32 = 2
+const STANCE_GUARD_COUNTER_CHANCE float32 = 0.5
+
+const STANCE_DUEL_ACCURACY_BONUS int32 = 4
+const STANCE_DUEL_EVASION_BONUS int32 = 2
+
 // Also the name saved in KnownStances
 func StanceToString(stance Stance) string {
 	switch stance {
@@ -47,12 +57,12 @@ func (stance Stance) GetStats() StatBlock {
 	switch stance {
 		case STANCE_NONE:
 		case STANCE_BERZERK:
-			stats.Values[STAT_ACCURACY] = 2
+			stats.Values[STAT_ACCURACY] = STANCE_BERZERK_ACCURACY_BONUS
 		case STANCE_GUARD:
-			stats.Values[STAT_DEFLECTION] = 2
+			stats.Values[STAT_DEFLECTION] = STANCE_GUARD_DEFLECTION_BONUS
 		case STANCE_DUEL:
-			stats.Values[STAT_ACCURACY] = 4
-			stats.Values[STAT_EVASION] = 2
+			stats.Values[STAT_ACCURACY] = STANCE_DUEL_ACCURACY_BONUS
+			stats.Values[STAT_EVASION] = STANCE_DUEL_EVASION_BONUS
 	}
 
 	return stats
@@ -82,8 +92,6 @@ func (mob *Mob) ChangeStance(stance Stance) {
 	mob.Stance = stance
 	mob.calculateStats()
 }
-
-const STANCE_BERZERK_STRENGTH_BONUS int32 = 2
 
 // Strength for attack damage. Berzerker attacks as if stronger
 func (character *Character) attackStrength() int32 {
