@@ -33,6 +33,9 @@ type Character struct {
 
 	RecipesKnown []*Recipe
 
+	// Skill-specific abilities
+	KnownStances []Stance
+
 	RoomsDiscovered []byte
 
 	Wimpy int32
@@ -84,6 +87,7 @@ func (world *World) NewCharacter(playerKey string, characterSheet *CharacterShee
 	character.Equipment = NewEquipment()
 	character.SpellsKnown = make([]*Spell, 0, 1)
 	character.SpellsPrepared = make([]*Spell, 0, 1)
+	character.KnownStances = make([]Stance, 0, 1)
 	character.calculateStats()
 
 	// Set health and mana
@@ -160,7 +164,7 @@ func (character *Character) GetWeapons() []CharacterWeapon {
 	// Unarmed, only if main and off hand both did not produce a weapon and character has a free hand
 	if len(weapons) == 0 && (mainItem == nil || offItem == nil) {
 		weapons = append(weapons, CharacterWeapon {
-			Damage: character.Attribute(ATTR_STR) / 2 + character.Stats.Values[STAT_DAMAGE],
+			Damage: character.attackStrength() / 2 + character.Stats.Values[STAT_DAMAGE],
 			Penetration: 0,
 			CriticalMultiplier: 100,
 			Infusions: [INFUSION_SLOT_COUNT]*Infusion { nil, nil },
@@ -176,7 +180,7 @@ func (character *Character) weaponDamageWithModifiers(slot EquipmentSlot) int32 
 	if slot == EQUIPMENT_SLOT_MAIN_HAND || slot == EQUIPMENT_SLOT_OFF_HAND {
 		weaponData := character.Equipment.Get(slot).ItemType.Data.(ItemDataEquipment)
 		bonusDamage := character.Stats.Values[STAT_DAMAGE]
-		attackDamage = ((weaponData.damage + bonusDamage) * character.Attribute(ATTR_STR)) / 10
+		attackDamage = ((weaponData.damage + bonusDamage) * character.attackStrength()) / 10
 	}
 
 	if slot == EQUIPMENT_SLOT_OFF_HAND {
@@ -286,6 +290,7 @@ func (character *Character) calculateStats() {
 	}
 
 	stats = stats.Add(character.getConditionStatChanges())
+	stats = stats.Add(character.Stance.GetStats())
 
 	character.Stats = stats
 }

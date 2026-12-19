@@ -9,6 +9,9 @@ type MobData struct {
 
 	Conditions []Condition
 
+	// STANCE_NONE unless a warrior takes a stance. Saved with the character
+	Stance Stance
+
 	// This is a cached stat block that is recalculated by either character or NPC when needed
 	Stats StatBlock
 }

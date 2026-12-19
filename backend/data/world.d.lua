@@ -107,6 +107,7 @@ world.Skill = {
 	RITUALS = "Rituals",
 	ALCHEMY = "Alchemy",
 	DUAL_WIELD = "Dual Wield",
+	STANCES = "Stances",
 }
 
 ---@enum NpcDisposition
@@ -418,6 +419,13 @@ function world.player_learn_recipe(player, recipe) end
 ---@param spell string
 ---@return bool
 function world.player_learn_spell(player, spell) end
+
+--- Teaches the player the specified stance. Returns true if the teaching was successful
+---
+---@param player MobHandle
+---@param stance string
+---@return bool
+function world.player_learn_stance(player, stance) end
 
 --- Sets the player's job. You must use the job's lowercase name in order for this function to work.
 ---

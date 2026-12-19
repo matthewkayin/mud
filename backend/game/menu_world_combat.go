@@ -85,6 +85,41 @@ var MENU_WORLD_ENTRIES_COMBAT = map[string]MenuEntry {
 		},
 	},
 
+	"stance": {
+		usage: "stance <stance|none>",
+		description: "Change to a specific stance, such as 'stance guard', or drop your stance with 'stance none'. Requires the Stances skill specific to Warriors.",
+		categories: []string { "combat" },
+		handler: func (gamestate *GameState, player *Player, args []string) bool {
+			// Check that the player knows stances
+			if !player.character.Skills().Has(world.SKILL_STANCES) {
+				player.send("You don't know how to do that.")
+				return true
+			}
+
+			stance, err := fuzzyFindStance(args)
+			if err != nil {
+				player.send(err.Error())
+				return true
+			}
+
+			// Check that the character knows the stance
+			if stance != world.STANCE_NONE && !player.character.HasStance(stance) {
+				player.send(fmt.Sprintf("You don't know <g>%s</g> stance.", world.StanceToString(stance)))
+				return true
+			}
+
+			playerMob := gamestate.world.Mobs.Get(player.mobHandle)
+			playerMob.ChangeStance(stance)
+			if stance == world.STANCE_NONE {
+				player.send("You leave your stance.")
+			} else {
+				player.send(fmt.Sprintf("You enter <g>%s</g> stance.", world.StanceToString(stance)))
+			}
+
+			return true
+		},
+	},
+
 	"stop": {
 		usage: "stop",
 		description: "Cancel your current action, such as attacking or casting a spell.",

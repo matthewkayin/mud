@@ -679,6 +679,11 @@ func (mob *Mob) magicHeal(world *World, caster *Mob, baseHealing int32) int32 {
 }
 
 func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
+	// A counterattack can kill the attacker before its other attacks
+	if mob.isDead() {
+		return
+	}
+
 	// Roll to hit
 	hit := mob.rollToHit(world, targetMob)
 	if !hit {
@@ -701,6 +706,12 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 	// On deflect, subtract armor
 	if deflect {
 		attack.damage -= (attack.damage * targetMob.Stat(STAT_DEFLECTION_AMOUNT)) / 100
+	}
+
+	// Players in Guard may counter a deflected attack
+	countered := false
+	if deflect && targetMob.IsPlayer() && targetMob.Stance == STANCE_GUARD {
+		countered = rollCheck(world, CHECK_COUNTER, STANCE_GUARD_COUNTER_CHANCE)
 	}
 
 	// Subtract flat-damage resistance
@@ -771,6 +782,17 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 		shield := targetMob.Character.Equipment.GetShield()
 		if shield != nil {
 			targetMob.Character.subtractDurabilityFromEquipment(world, EQUIPMENT_SLOT_OFF_HAND)
+		}
+	}
+
+	// Counterattack. Only players counter and only NPCs attack them, so a counter is never countered
+	if countered && !targetMob.isDead() {
+		counterAttacks := targetMob.GetAttacks()
+		if len(counterAttacks) != 0 {
+			world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> counterattacks!", targetMob.Name))
+			for _, counterAttack := range counterAttacks {
+				targetMob.attackTarget(world, mob, counterAttack)
+			}
 		}
 	}
 }

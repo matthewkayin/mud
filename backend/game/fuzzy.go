@@ -283,6 +283,34 @@ func fuzzyFindEquipmentSlot(searchWords []string) (world.EquipmentSlot, error) {
 	return world.EquipmentSlot(slotIndex), nil
 }
 
+// Searches every stance, known or not, including "none"
+func fuzzyFindStance(searchWords []string) (world.Stance, error) {
+	// Check for empty search words
+	if len(searchWords) == 0 {
+		return world.STANCE_NONE, fmt.Errorf("You must specify a stance, or say 'stance none'.")
+	}
+
+	// Fuzzy find
+	stanceNames := make([]string, 0, world.STANCE_COUNT)
+	for stance := range world.STANCE_COUNT {
+		stanceNames = append(stanceNames, world.StanceToString(stance))
+	}
+	index, result := fuzzyFind(stanceNames, searchWords, FUZZY_NUMBER_NOT_SPECIFIED)
+
+	// Handle result
+	switch result {
+		case FUZZY_RESULT_OK:
+			return world.Stance(index), nil
+		case FUZZY_RESULT_NOT_FOUND:
+			return world.STANCE_NONE, fmt.Errorf("There is no stance called '%s'.", strings.Join(searchWords, " "))
+		case FUZZY_RESULT_AMBIGUOUS:
+			return world.STANCE_NONE, fmt.Errorf("There are multiple stances matching the name '%s'.", strings.Join(searchWords, " "))
+		default:
+			log.Printf("warn: fuzzy result %d not handled in fuzzyFindStance().", result)
+			return world.STANCE_NONE, fmt.Errorf("Something strange happened.")
+	}
+}
+
 
 func fuzzyFindEquipmentSlotByItem(equipment *world.Equipment, searchWords []string) (world.EquipmentSlot, error) {
 	if len(searchWords) == 0 {
