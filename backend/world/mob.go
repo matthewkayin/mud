@@ -26,6 +26,9 @@ const MOB_TAUNT_COOLDOWN_RATE float32 = 0.1
 // Each point of deflection above the attack's penetration adds this much percent chance to deflect
 const MOB_DEFLECTION_PER_POINT = 5
 
+// Chance that a player in Guard counterattacks after deflecting
+const MOB_GUARD_COUNTER_CHANCE float32 = 0.5
+
 const MOB_BOW_CHARGE_DURATION = 2
 
 type MobFlag uint32
@@ -100,9 +103,6 @@ type Mob struct {
 	Target MobTarget
 	flags MobFlag
 
-	// STANCE_NONE unless a warrior takes a stance. Not saved
-	Stance Stance
-
 	// Created on first use by getLuaHandle so that each mob has one handle userdata
 	luaHandle *lua.UserData
 
@@ -145,7 +145,6 @@ func newMob(mobData *MobData) Mob {
 			Value: nil,
 		},
 		HasPendingAction: false,
-		Stance: STANCE_NONE,
 
 		escapeChance: MOB_ESCAPE_CHANCE_MAX,
 	}
@@ -683,14 +682,10 @@ func (mob *Mob) magicHeal(world *World, caster *Mob, baseHealing int32) int32 {
 }
 
 func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
-	// Get stance data
-	stanceAcc,
-	stanceEva,
-	stanceDef,
-	stancePen,
-	stanceStr,
-	StanceDam,
-	StanceRes := 0
+	// A counterattack can kill the attacker before its other attacks
+	if mob.isDead() {
+		return
+	}
 
 	// Roll to hit
 	hit := mob.rollToHit(world, targetMob)
@@ -714,6 +709,12 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 	// On deflect, subtract armor
 	if deflect {
 		attack.damage -= (attack.damage * targetMob.Stat(STAT_DEFLECTION_AMOUNT)) / 100
+	}
+
+	// Players in Guard may counter a deflected attack
+	countered := false
+	if deflect && targetMob.IsPlayer() && targetMob.Stance == STANCE_GUARD {
+		countered = rollCheck(world, CHECK_COUNTER, MOB_GUARD_COUNTER_CHANCE)
 	}
 
 	// Subtract flat-damage resistance
@@ -784,6 +785,15 @@ func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
 		shield := targetMob.Character.Equipment.GetShield()
 		if shield != nil {
 			targetMob.Character.subtractDurabilityFromEquipment(world, EQUIPMENT_SLOT_OFF_HAND)
+		}
+	}
+
+	// Counterattack with the first weapon. Only players counter and only NPCs attack them, so a counter is never countered
+	if countered && !targetMob.isDead() {
+		counterAttacks := targetMob.GetAttacks()
+		if len(counterAttacks) != 0 {
+			world.MessageRoom(mob.Room, fmt.Sprintf("<y>%s</y> counterattacks!", targetMob.Name))
+			targetMob.attackTarget(world, mob, counterAttacks[0])
 		}
 	}
 }

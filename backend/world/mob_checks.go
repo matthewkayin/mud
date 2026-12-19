@@ -18,6 +18,7 @@ const (
 	CHECK_CONCENTRATION
 	CHECK_LUCKY
 	CHECK_APPLY_CONDITION
+	CHECK_COUNTER
 	CHECK_TYPE_COUNT
 )
 
@@ -47,6 +48,8 @@ func (checkType CheckType) String() string {
 			return "lucky"
 		case CHECK_APPLY_CONDITION:
 			return "apply_condition"
+		case CHECK_COUNTER:
+			return "counter"
 		default:
 			return "unknown"
 	}

@@ -109,7 +109,7 @@ var MENU_WORLD_ENTRIES_COMBAT = map[string]MenuEntry {
 			}
 
 			playerMob := gamestate.world.Mobs.Get(player.mobHandle)
-			playerMob.Stance = stance
+			playerMob.ChangeStance(stance)
 			if stance == world.STANCE_NONE {
 				player.send("You leave your stance.")
 			} else {

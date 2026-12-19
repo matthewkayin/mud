@@ -1,6 +1,7 @@
 package scenarios
 
 import (
+	"mud/world"
 	"testing"
 )
 
@@ -167,4 +168,33 @@ func TestStanceAmbiguousName(test *testing.T) {
 	player.expectSaw("There are multiple stances matching the name 'e'.")
 	player.expectNotSaw("You take up")
 	player.expectNotSaw("You leave your stance.")
+}
+
+func TestCurrentStanceIsSavedWithTheCharacter(test *testing.T) {
+	game, player := newStanceTomeGame(test, "warrior")
+
+	player.do("use tome")
+	game.tick(1)
+	player.do("stance guard")
+	player.expectSaw("You take up Guard.")
+
+	// Reload every save from disk, so the stance must come from the save file
+	player.do("logout")
+	err := game.world.LoadCharacters()
+	if err != nil {
+		test.Fatalf("Failed to reload character saves: %s", err.Error())
+	}
+	character, exists := game.world.GetCharacterIfExists("Hero")
+	if !exists {
+		test.Fatalf("Hero is missing after reloading saves")
+	}
+	if character.Stance != world.STANCE_GUARD {
+		test.Fatalf("expected Hero to be in Guard after reloading, got %s", world.StanceToString(character.Stance))
+	}
+
+	// Logging back in keeps the stance
+	player.login("Hero")
+	if character.Stance != world.STANCE_GUARD {
+		test.Fatalf("expected Hero to be in Guard after logging in, got %s", world.StanceToString(character.Stance))
+	}
 }

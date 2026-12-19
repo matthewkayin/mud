@@ -38,6 +38,8 @@ type CharacterJson struct {
 	RecipesKnown []string
 	// Old saves without this field load with no stances
 	KnownStances []string
+	// Old saves without this field load out of stance
+	Stance string
 
 	// Old saves without this field load it as 0, which means wimpy is off
 	Wimpy int32
@@ -166,6 +168,7 @@ func (world *World) characterToJson(character *Character) CharacterJson {
 		SpellsPrepared: make([]string, 0, len(character.SpellsPrepared)),
 		RecipesKnown: make([]string, 0, len(character.RecipesKnown)),
 		KnownStances: make([]string, 0, len(character.KnownStances)),
+		Stance: StanceToString(character.Stance),
 
 		Wimpy: character.Wimpy,
 	}
@@ -357,6 +360,19 @@ func (world *World) characterFromJson(characterJson *CharacterJson) (*Character,
 		}
 
 		character.LearnStance(stance)
+	}
+
+	// Current stance
+	character.Stance = STANCE_NONE
+	if characterJson.Stance != "" {
+		stance, ok := StanceFromString(characterJson.Stance)
+		if !ok {
+			return nil, fmt.Errorf("Character is in stance %s which does not exist.", characterJson.Stance)
+		}
+		if stance != STANCE_NONE && !character.HasStance(stance) {
+			return nil, fmt.Errorf("Character is in stance %s which they do not know.", characterJson.Stance)
+		}
+		character.Stance = stance
 	}
 
 	// Stats depend on attributes and equipment, so they are calculated once both are loaded
