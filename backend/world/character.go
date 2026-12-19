@@ -33,6 +33,7 @@ type Character struct {
 
 	RecipesKnown []*Recipe
 
+	// Skill-specific abilities
 	KnownStances []Stance
 
 	RoomsDiscovered []byte

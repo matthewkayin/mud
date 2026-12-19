@@ -176,14 +176,6 @@ world.ITEM_KIND_GROUP_SIMPLE_WEAPON = { "Simple Weapon (One-Handed)", "Simple We
 ---@return integer
 function world.get_ticks() end
 
---- Returns true if the item accepts the specified infusion
----
----@param holder MobHandle
----@param item ItemId
----@param infusion string
----@return bool
-function world.item_accepts_infusion(holder, item, infusion) end
-
 --- Grants the specified enchantment to the item
 ---
 ---@param holder MobHandle

@@ -683,6 +683,15 @@ func (mob *Mob) magicHeal(world *World, caster *Mob, baseHealing int32) int32 {
 }
 
 func (mob *Mob) attackTarget(world *World, targetMob *Mob, attack MobAttack) {
+	// Get stance data
+	stanceAcc,
+	stanceEva,
+	stanceDef,
+	stancePen,
+	stanceStr,
+	StanceDam,
+	StanceRes := 0
+
 	// Roll to hit
 	hit := mob.rollToHit(world, targetMob)
 	if !hit {

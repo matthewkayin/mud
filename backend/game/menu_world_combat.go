@@ -87,7 +87,7 @@ var MENU_WORLD_ENTRIES_COMBAT = map[string]MenuEntry {
 
 	"stance": {
 		usage: "stance <stance|none>",
-		description: "Take up a stance you have learned, such as 'stance guard stance', or drop your stance with 'stance none'. Requires the Stances skill.",
+		description: "Change to a specific stance, such as 'stance guard', or drop your stance with 'stance none'. Requires the Stances skill specific to Warriors.",
 		categories: []string { "combat" },
 		handler: func (gamestate *GameState, player *Player, args []string) bool {
 			// Check that the player knows stances
@@ -96,15 +96,9 @@ var MENU_WORLD_ENTRIES_COMBAT = map[string]MenuEntry {
 				return true
 			}
 
-			if len(args) == 0 {
-				player.send("You must specify a stance, or say 'stance none'.")
-				return true
-			}
-
-			stanceName := strings.Join(args, " ")
-			stance, ok := world.StanceFromString(stanceName)
-			if !ok {
-				player.send(fmt.Sprintf("There is no stance called '%s'.", stanceName))
+			stance, err := fuzzyFindStance(args)
+			if err != nil {
+				player.send(err.Error())
 				return true
 			}
 
@@ -117,7 +111,7 @@ var MENU_WORLD_ENTRIES_COMBAT = map[string]MenuEntry {
 			playerMob := gamestate.world.Mobs.Get(player.mobHandle)
 			playerMob.Stance = stance
 			if stance == world.STANCE_NONE {
-				player.send("You drop your stance.")
+				player.send("You leave your stance.")
 			} else {
 				player.send(fmt.Sprintf("You take up <g>%s</g>.", world.StanceToString(stance)))
 			}

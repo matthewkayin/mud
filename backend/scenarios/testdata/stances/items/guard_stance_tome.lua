@@ -8,7 +8,7 @@ item.size = 1
 item.target_type = world.TargetType.NONE
 
 function item.on_use(self)
-    world.player_learn_stance(self, "Guard Stance")
+    world.player_learn_stance(self, "Guard")
 end
 
 return item

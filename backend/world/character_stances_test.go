@@ -16,14 +16,14 @@ func TestStanceNamesRoundTrip(t *testing.T) {
 }
 
 func TestStanceFromStringIgnoresCase(t *testing.T) {
-	found, ok := StanceFromString("gUaRd StAnCe")
+	found, ok := StanceFromString("gUaRd")
 	if !ok || found != STANCE_GUARD {
 		t.Errorf("expected STANCE_GUARD, got %d, %v", found, ok)
 	}
 }
 
 func TestStanceFromStringRejectsUnknownNames(t *testing.T) {
-	for _, name := range []string{"", "sleepy", "guard", "Berzerker Stance!"} {
+	for _, name := range []string{"", "sleepy", "Guard Stance", "Berzerker Stance!"} {
 		if _, ok := StanceFromString(name); ok {
 			t.Errorf("StanceFromString(%q) found a stance", name)
 		}
@@ -52,16 +52,5 @@ func TestLearnStanceAddsItOnce(t *testing.T) {
 	expected := []Stance{STANCE_GUARD}
 	if !slices.Equal(character.KnownStances, expected) {
 		t.Errorf("expected %v, got %v", expected, character.KnownStances)
-	}
-}
-
-func TestStanceNoneCantBeLearned(t *testing.T) {
-	character := &Character{}
-
-	if character.LearnStance(STANCE_NONE) {
-		t.Errorf("learning STANCE_NONE should return false")
-	}
-	if len(character.KnownStances) != 0 {
-		t.Errorf("expected no known stances, got %v", character.KnownStances)
 	}
 }

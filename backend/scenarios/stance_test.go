@@ -18,7 +18,7 @@ func newStanceGame(test *testing.T, class string) *testClient {
 func TestStanceNeedsTheStancesSkill(test *testing.T) {
 	player := newStanceGame(test, "priest")
 
-	player.do("stance guard stance")
+	player.do("stance guard")
 	player.expectSaw("You don't know how to do that.")
 	player.do("stance none")
 	player.expectSaw("You don't know how to do that.")
@@ -38,13 +38,13 @@ func TestStanceNeedsAStanceName(test *testing.T) {
 func TestStanceMustBeKnown(test *testing.T) {
 	player := newStanceGame(test, "warrior")
 
-	player.do("stance berzerker stance")
-	player.expectSaw("You don't know Berzerker Stance.")
+	player.do("stance berzerker")
+	player.expectSaw("You don't know Berzerker.")
 	player.expectNotSaw("You take up")
 
 	// Names ignore case
-	player.do("stance GUARD Stance")
-	player.expectSaw("You don't know Guard Stance.")
+	player.do("stance GUARD")
+	player.expectSaw("You don't know Guard.")
 	player.expectNotSaw("You take up")
 }
 
@@ -52,7 +52,7 @@ func TestStanceNoneIsAlwaysAllowed(test *testing.T) {
 	player := newStanceGame(test, "warrior")
 
 	player.do("stance none")
-	player.expectSaw("You drop your stance.")
+	player.expectSaw("You leave your stance.")
 }
 
 func newStanceTomeGame(test *testing.T, class string) (*testGame, *testClient) {
@@ -75,22 +75,22 @@ func newStanceTomeGame(test *testing.T, class string) (*testGame, *testClient) {
 func TestStanceTomeTeachesGuardStance(test *testing.T) {
 	game, player := newStanceTomeGame(test, "warrior")
 
-	player.do("stance guard stance")
-	player.expectSaw("You don't know Guard Stance.")
+	player.do("stance guard")
+	player.expectSaw("You don't know Guard.")
 
 	player.do("use tome")
 	game.tick(1)
-	player.expectSaw("You learned Guard Stance!")
+	player.expectSaw("You learned Guard!")
 
-	player.do("stance guard stance")
-	player.expectSaw("You take up Guard Stance.")
+	player.do("stance guard")
+	player.expectSaw("You take up Guard.")
 
 	// Only the taught stance is known
-	player.do("stance berzerker stance")
-	player.expectSaw("You don't know Berzerker Stance.")
+	player.do("stance berzerker")
+	player.expectSaw("You don't know Berzerker.")
 
 	player.do("stance none")
-	player.expectSaw("You drop your stance.")
+	player.expectSaw("You leave your stance.")
 }
 
 func TestStanceTomeTwiceSaysAlreadyKnown(test *testing.T) {
@@ -98,11 +98,11 @@ func TestStanceTomeTwiceSaysAlreadyKnown(test *testing.T) {
 
 	player.do("use tome")
 	game.tick(1)
-	player.expectSaw("You learned Guard Stance!")
+	player.expectSaw("You learned Guard!")
 
 	player.do("use tome")
 	game.tick(1)
-	player.expectSaw("You already know Guard Stance.")
+	player.expectSaw("You already know Guard.")
 	player.expectNotSaw("You learned")
 }
 
@@ -111,7 +111,7 @@ func TestKnownStancesAreSavedWithTheCharacter(test *testing.T) {
 
 	player.do("use tome")
 	game.tick(1)
-	player.expectSaw("You learned Guard Stance!")
+	player.expectSaw("You learned Guard!")
 
 	// Logging out saves the character. Reload every save from disk, so Hero logs back in from the save file
 	player.do("logout")
@@ -121,8 +121,8 @@ func TestKnownStancesAreSavedWithTheCharacter(test *testing.T) {
 	}
 	player.login("Hero")
 
-	player.do("stance guard stance")
-	player.expectSaw("You take up Guard Stance.")
+	player.do("stance guard")
+	player.expectSaw("You take up Guard.")
 }
 
 // The hook doesn't check the skill, so anyone can learn a stance, but only those with Stances can take one
@@ -131,8 +131,40 @@ func TestStanceTomeDoesNotGrantTheSkill(test *testing.T) {
 
 	player.do("use tome")
 	game.tick(1)
-	player.expectSaw("You learned Guard Stance!")
+	player.expectSaw("You learned Guard!")
 
-	player.do("stance guard stance")
+	player.do("stance guard")
 	player.expectSaw("You don't know how to do that.")
+}
+
+// Stance names are fuzzy matched against every stance, known or not
+func TestStanceShortNames(test *testing.T) {
+	game, player := newStanceTomeGame(test, "warrior")
+
+	player.do("use tome")
+	game.tick(1)
+	player.expectSaw("You learned Guard!")
+
+	player.do("stance g")
+	player.expectSaw("You take up Guard.")
+	player.do("stance GUA")
+	player.expectSaw("You take up Guard.")
+	player.do("stance n")
+	player.expectSaw("You leave your stance.")
+
+	// Short names of unknown stances still say which stance was meant
+	player.do("stance berz")
+	player.expectSaw("You don't know Berzerker.")
+	player.do("stance duel")
+	player.expectSaw("You don't know Dueling.")
+}
+
+func TestStanceAmbiguousName(test *testing.T) {
+	player := newStanceGame(test, "warrior")
+
+	// "e" is in none, Berzerker and Dueling
+	player.do("stance e")
+	player.expectSaw("There are multiple stances matching the name 'e'.")
+	player.expectNotSaw("You take up")
+	player.expectNotSaw("You leave your stance.")
 }
