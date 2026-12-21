@@ -24,6 +24,8 @@ type NpcMovementType int
 const (
 	NPC_MOVEMENT_TYPE_STATIONARY NpcMovementType = iota
 	NPC_MOVEMENT_TYPE_WANDER
+	// Summons only. Follows its master when they walk
+	NPC_MOVEMENT_TYPE_FOLLOW
 	NPC_MOVEMENT_TYPE_COUNT
 )
 
@@ -43,11 +45,27 @@ type Npc struct {
 
 	threats []NpcThreat
 	movementTimer int
+
+	// Summons vanish when they die, their master no longer exists or their lifetime (in updates) runs out
+	isSummon bool
+	master MobHandle
+	lifetime int
 }
 
 type NpcSpawnParams struct {
 	data *NpcData
 	room int
+	movementType NpcMovementType
+	// Replaces the data's name when set
+	name string
+}
+
+// A summon waiting in its room's queue. Rooms spawn them after their occupants' turns, so that no mob pointer is held
+// while the mob array grows
+type PendingSummon struct {
+	data *NpcData
+	master MobHandle
+	lifetime int
 	movementType NpcMovementType
 }
 
@@ -57,6 +75,8 @@ func (movementType NpcMovementType) String() string {
 			return "Stationary"
 		case NPC_MOVEMENT_TYPE_WANDER:
 			return "Wander"
+		case NPC_MOVEMENT_TYPE_FOLLOW:
+			return "Follow"
 		default:
 			return ""
 	}
@@ -64,10 +84,15 @@ func (movementType NpcMovementType) String() string {
 
 func (world *World) spawnNpc(params NpcSpawnParams) MobHandle {
 	// Init NPC
+	name := params.data.name
+	if params.name != "" {
+		name = params.name
+	}
+
 	npc := &Npc {
 		data: params.data,
 		MobData: MobData {
-			Name: params.data.name,
+			Name: name,
 			Room: params.room,
 
 			Health: params.data.stats.Values[STAT_MAX_HEALTH],
@@ -97,6 +122,45 @@ func (world *World) spawnNpc(params NpcSpawnParams) MobHandle {
 	return npc.mobHandle
 }
 
+// Queues npcId to be summoned into the master's room as a summon that lasts lifetime updates.
+// It appears at the end of that room's next update
+func (world *World) SpawnSummon(npcId string, masterHandle MobHandle, lifetime int, movementType NpcMovementType) bool {
+	data, exists := world.NpcData[npcId]
+	if !exists {
+		log.Printf("warn: tried to summon NPC %s, which does not exist.", npcId)
+		return false
+	}
+	master, exists := world.Mobs.GetIfExists(masterHandle)
+	if !exists {
+		return false
+	}
+
+	room := &world.Rooms[master.Room]
+	room.pendingSummons = append(room.pendingSummons, PendingSummon {
+		data: data,
+		master: masterHandle,
+		lifetime: lifetime,
+		movementType: movementType,
+	})
+
+	return true
+}
+
+func (npc *Npc) isFriendlySummon() bool {
+	return npc.isSummon && npc.disposition == NPC_DISPOSITION_FRIENDLY
+}
+
+func (npc *Npc) hasSummonExpired(world *World) bool {
+	if !npc.isSummon {
+		return false
+	}
+	if npc.Health <= 0 || npc.lifetime <= 0 {
+		return true
+	}
+	_, masterExists := world.Mobs.GetIfExists(npc.master)
+	return !masterExists
+}
+
 // MOB FUNCTIONS
 // Called through the Mob functions of the same name
 
@@ -119,6 +183,10 @@ func (npc *Npc) InventoryCapacity() int32 {
 // UPDATE
 
 func (npc *Npc) update(world *World) {
+	if npc.isSummon {
+		npc.lifetime--
+	}
+
 	// Update threats
 	index := 0
 	for index < len(npc.threats) {
@@ -153,8 +221,8 @@ func (npc *Npc) update(world *World) {
 		npcMob.SetModeAttack(world, target)
 	}
 
-	// If hostile and idle, find a target to attack
-	if npc.disposition == NPC_DISPOSITION_HOSTILE && npcMob.Target.Type == MOB_TARGET_NONE {
+	// If hostile or a friendly summon, and idle, find a target to attack
+	if (npc.disposition == NPC_DISPOSITION_HOSTILE || npc.isFriendlySummon()) && npcMob.Target.Type == MOB_TARGET_NONE {
 		room := &world.Rooms[npc.Room]
 
 		// Find a target enemy

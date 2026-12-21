@@ -128,4 +128,25 @@ var SCRIPT_LIBRARY_NPC = map[string]lua.NativeFunc {
 		mob := frameGetNpcArg(&frame, 0)
 		return frame.ReturnBool(len(mob.Npc.threats) != 0)
 	},
+
+	// Returns the mob who summoned this NPC, or nil if the NPC isn't a summon or its master no longer exists
+	// @param handle MobHandle
+	// @return MobHandle|nil
+	"npc_get_master": func(frame lua.Frame) lua.Outcome {
+		mob := frameGetNpcArg(&frame, 0)
+		if !mob.Npc.isSummon {
+			return frame.ReturnNil()
+		}
+		_, masterExists := __world.Mobs.GetIfExists(mob.Npc.master)
+		if !masterExists {
+			return frame.ReturnNil()
+		}
+
+		masterLuaHandle, ok := __world.GetMobLuaHandle(mob.Npc.master)
+		if !ok {
+			frame.ThrowError(fmt.Errorf("Failed to alloc master lua handle."))
+		}
+
+		return frame.ReturnValue(masterLuaHandle)
+	},
 }

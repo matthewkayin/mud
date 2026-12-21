@@ -1,0 +1,8 @@
+{
+    "start": { "x": 0, "y": 0, "z": 0 },
+    "rooms": [
+        { "position": { "x": 0, "y": 0, "z": 0 }, "path": "room_1.lua", "exits": ["east", "north"] },
+        { "position": { "x": 1, "y": 0, "z": 0 }, "path": "room_2.lua", "exits": ["west"] },
+        { "position": { "x": 0, "y": -1, "z": 0 }, "path": "arena.lua", "exits": ["south"] }
+    ]
+}

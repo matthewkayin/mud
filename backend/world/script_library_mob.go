@@ -248,4 +248,39 @@ var SCRIPT_LIBRARY_MOB = map[string]lua.NativeFunc {
 		mob := frameGetMobArg(&frame, 0)
 		return frame.ReturnBool(mob.NarrateHide(__world))
 	},
+
+	// Summons the NPC into the master's room at the end of that room's update. With world.NpcMovement.FOLLOW it
+	// follows its master when they walk, but not when they flee from wimpy. It vanishes into the ether when it dies,
+	// when its master no longer exists, or after lifetime updates
+	//
+	// @param master MobHandle
+	// @param npc_id string
+	// @param lifetime integer
+	// @param movement string
+	"mob_summon": func(frame lua.Frame) lua.Outcome {
+		masterHandle := frameGetMobArg(&frame, 0).Handle
+		npcId, ok := frame.String(1)
+		if !ok {
+			frame.ThrowArgTypeError(1, lua.StringKind)
+		}
+		_, ok = __world.NpcData[npcId]
+		if !ok {
+			frame.ThrowArgError(1, fmt.Sprintf("Unrecognized NPC '%s'.", npcId))
+		}
+		lifetime := frameGetIntegerArg(&frame, 2, "lifetime")
+		movementString, ok := frame.String(3)
+		if !ok {
+			frame.ThrowArgTypeError(3, lua.StringKind)
+		}
+		movementType, ok := util.EnumFromString(movementString, NPC_MOVEMENT_TYPE_COUNT)
+		if !ok {
+			frame.ThrowArgError(3, fmt.Sprintf("Unrecognized NPC movement '%s'.", movementString))
+		}
+
+		if !__world.SpawnSummon(npcId, masterHandle, lifetime, movementType) {
+			frame.ThrowError(fmt.Errorf("Failed to summon %s.", npcId))
+		}
+
+		return frame.Return()
+	},
 }

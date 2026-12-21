@@ -249,6 +249,9 @@ func (parser *ScriptParser) getRoomNpcs(world *World, table *lua.Table, key stri
 			if !ok {
 				parser.addProblem("npcs", fmt.Errorf("npcs[%d] has movement '%s' which is not a valid NPC movement.", index, movementString))
 			}
+			if movementType == NPC_MOVEMENT_TYPE_FOLLOW {
+				parser.addProblem("npcs", fmt.Errorf("npcs[%d] has movement '%s', which only summons can have.", index, movementString))
+			}
 		}
 
 		npcData, exists := world.NpcData[id]

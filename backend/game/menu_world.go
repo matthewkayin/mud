@@ -165,8 +165,11 @@ func handleMove(gamestate *GameState, player *Player, direction world.Direction)
 		return
 	}
 
-	// They attempt to walk in that direction
-	playerMob.Walk(gamestate.world, direction)
+	// They attempt to walk in that direction, and their following summons come along
+	oldRoom := playerMob.Room
+	if playerMob.Walk(gamestate.world, direction) {
+		playerMob.PullFollowers(gamestate.world, oldRoom, direction)
+	}
 }
 
 func findTarget(gamestate *GameState, player *Player, params FindTargetParams) (world.MobTarget, error) {

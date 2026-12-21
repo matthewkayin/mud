@@ -251,7 +251,12 @@ func (mob *Mob) isHostileTo(other *Mob) bool {
 	if !mob.IsNpc() {
 		return false
 	}
-	if mob.Npc.disposition == NPC_DISPOSITION_HOSTILE && other.IsPlayer() {
+	otherIsFriendlySummon := other.IsNpc() && other.Npc.isFriendlySummon()
+	if mob.Npc.disposition == NPC_DISPOSITION_HOSTILE && (other.IsPlayer() || otherIsFriendlySummon) {
+		return true
+	}
+	// Friendly summons fight hostile NPCs on sight
+	if mob.Npc.isFriendlySummon() && other.IsNpc() && other.Npc.disposition == NPC_DISPOSITION_HOSTILE {
 		return true
 	}
 	return mob.Npc.getThreat(other.Handle) > 0
@@ -441,6 +446,21 @@ func (mob *Mob) Walk(world *World, direction Direction) bool {
 	}
 
 	return true
+}
+
+// Brings the mob's Follow summons from fromRoom through the same exit. Wimpy flees don't call this, so summons stay
+// behind when their master panics
+func (mob *Mob) PullFollowers(world *World, fromRoom int, direction Direction) {
+	followers := world.Rooms[fromRoom].FilterOccupants(world, func (occupant *Mob) bool {
+		return occupant.IsNpc() && occupant.Npc.isSummon && occupant.Npc.master == mob.Handle &&
+			occupant.Npc.movementType == NPC_MOVEMENT_TYPE_FOLLOW
+	})
+	for _, followerHandle := range followers {
+		follower := world.Mobs.Get(followerHandle)
+		if follower.Walk(world, direction) {
+			follower.PullFollowers(world, fromRoom, direction)
+		}
+	}
 }
 
 // UPDATE

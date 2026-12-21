@@ -36,6 +36,7 @@ type Room struct {
 	Inventory Inventory
 	lootTable LootTable
 	npcSpawners []NpcSpawner
+	pendingSummons []PendingSummon
 
 	State lua.Value
 	Occupants []MobHandle
@@ -193,12 +194,16 @@ func (room *Room) update(world *World) {
 		occupant.update(world)
 	}
 
-	// Remove dead occupants
+	// Remove dead occupants and expired summons
 	index := 0
 	for index < len(room.Occupants) {
 		occupantHandle := room.Occupants[index]
 		occupant := world.Mobs.Get(occupantHandle)
-		if occupant.isDead() {
+		if occupant.IsNpc() && occupant.Npc.hasSummonExpired(world) {
+			world.MessageRoom(room.index, fmt.Sprintf("<y>%s</y> vanishes into the ether.", occupant.Name))
+			room.removeOccupantByIndex(index)
+			world.Mobs.Remove(occupantHandle)
+		} else if occupant.isDead() {
 			room.removeOccupantByIndex(index)
 			room.grantExperienceFrom(world, occupant)
 			room.createCorpse(world, occupant)
@@ -207,6 +212,30 @@ func (room *Room) update(world *World) {
 			index++
 		}
 	}
+
+	// Spawn queued summons. A summon's init may summon again, so the queue can grow during this loop
+	for summonIndex := 0; summonIndex < len(room.pendingSummons); summonIndex++ {
+		pending := room.pendingSummons[summonIndex]
+
+		// Skip summons whose master died this update
+		master, masterExists := world.Mobs.GetIfExists(pending.master)
+		if !masterExists {
+			continue
+		}
+
+		handle := world.spawnNpc(NpcSpawnParams {
+			data: pending.data,
+			room: room.index,
+			movementType: pending.movementType,
+			name: fmt.Sprintf("%s's %s", master.Name, pending.data.name),
+		})
+
+		npc := world.Mobs.Get(handle).Npc
+		npc.isSummon = true
+		npc.master = pending.master
+		npc.lifetime = pending.lifetime
+	}
+	room.pendingSummons = room.pendingSummons[:0]
 
 	// Update chests
 	index = 0
@@ -265,6 +294,11 @@ func (room *Room) grantExperienceFrom(world *World, deadMob *Mob) {
 		if occupant.IsPlayer() {
 			players = append(players, occupant)
 		}
+	}
+
+	// Nobody is here to get the experience, such as when poison kills an NPC after its attacker left
+	if len(players) == 0 {
+		return
 	}
 
 	expPerPlayer := deadMob.Npc.data.experienceWorth / int32(len(players))

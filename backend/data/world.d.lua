@@ -120,6 +120,7 @@ world.NpcDisposition = {
 world.NpcMovement = {
 	STATIONARY = "Stationary",
 	WANDER = "Wander",
+	FOLLOW = "Follow",
 }
 
 ---@enum ConditionKind
@@ -174,6 +175,14 @@ world.ITEM_KIND_GROUP_SIMPLE_WEAPON = { "Simple Weapon (One-Handed)", "Simple We
 ---
 ---@return integer
 function world.get_ticks() end
+
+--- Returns true if the item accepts the specified infusion
+---
+---@param holder MobHandle
+---@param item ItemId
+---@param infusion string
+---@return bool
+function world.item_accepts_infusion(holder, item, infusion) end
 
 --- Grants the specified enchantment to the item
 ---
@@ -318,6 +327,16 @@ function world.mob_remove_condition(mob, condition) end
 ---@param kind string
 function world.mob_remove_conditions_of_kind(mob, kind) end
 
+--- Summons the NPC into the master's room at the end of that room's update. With world.NpcMovement.FOLLOW it
+--- follows its master when they walk, but not when they flee from wimpy. It vanishes into the ether when it dies,
+--- when its master no longer exists, or after lifetime updates
+---
+---@param master MobHandle
+---@param npc_id string
+---@param lifetime integer
+---@param movement string
+function world.mob_summon(master, npc_id, lifetime, movement) end
+
 --- Returns the NPC's disposition
 ---
 ---@param handle MobHandle
@@ -329,6 +348,11 @@ function world.npc_get_disposition(handle) end
 ---@param handle MobHandle
 ---@return MobHandle|nil
 function world.npc_get_highest_threat(handle) end
+
+--- Returns the mob who summoned this NPC, or nil if the NPC isn't a summon or its master no longer exists
+---@param handle MobHandle
+---@return MobHandle|nil
+function world.npc_get_master(handle) end
 
 --- Returns true if the NPC has any threats
 ---@param handle MobHandle

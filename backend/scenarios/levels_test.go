@@ -1,6 +1,7 @@
 package scenarios
 
 import (
+	"mud/world"
 	"testing"
 )
 
@@ -24,6 +25,27 @@ func newLevelsGame(test *testing.T) (*testGame, *testClient) {
 	}
 
 	return game, player
+}
+
+// Poison can kill an NPC after every player has left its room. There is nobody to give its experience to, which used
+// to divide by zero and crash the server. Setting its health to 0 stands in for the poison
+func TestNpcDyingWithNoPlayersPresent(test *testing.T) {
+	game, player := newLevelsGame(test)
+
+	var pinata world.MobHandle
+	for _, room := range game.world.Rooms {
+		for _, handle := range room.Occupants {
+			if game.world.Mobs.Get(handle).Name == "Pinata" {
+				pinata = handle
+			}
+		}
+	}
+	game.world.Mobs.Get(pinata).Health = 0
+	game.tick(1)
+
+	player.do("north")
+	player.expectSaw("You moved into Pit")
+	player.expectNotSaw("Pinata is here.")
 }
 
 func TestLevelRequirementsAreShown(test *testing.T) {
